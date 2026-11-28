@@ -4,7 +4,7 @@ import { Link } from 'react-router';
 import { formatMessage } from '../../localization';
 import { useLocale, useLocalizedPath } from '../../localization/hooks';
 import { paragraphAnchorId } from '../../shared/articleOutline';
-import type { CitedSource } from '../../shared/articleSources';
+import { ARTICLE_SOURCES_ANCHOR, sourceAnchorId, type CitedSource } from '../../shared/articleSources';
 import { articleHref } from '../../shared/slug';
 import { VerifiedMark } from './VerifiedMark';
 
@@ -70,11 +70,12 @@ export const ArticleFooter = ({ sources, childArticles, relatedArticles, previou
       data-testid="article-footer"
     >
       {hasSources && (
-        <section aria-labelledby="article-sources-title" data-testid="article-sources">
+        <section id={ARTICLE_SOURCES_ANCHOR} aria-labelledby="article-sources-title" className="scroll-mt-24" data-testid="article-sources">
           <h2 id="article-sources-title" className={headingClass}>{t.sources}</h2>
           <ol className="m-0 list-decimal space-y-1.5 ps-5 text-[14px] leading-6 text-[var(--color-ink-default)]">
             {sources.map(({ source, citations }) => (
-              <li key={source.id} className="[overflow-wrap:anywhere]">
+              // A footnote marker in the text leads here (E-09); the highlight shows which entry it was.
+              <li key={source.id} id={sourceAnchorId(source.id)} className="scroll-mt-24 rounded [overflow-wrap:anywhere] target:bg-[var(--color-brand-forest-soft)]">
                 {source.author ? formatMessage(t.sourceAuthor, { author: source.author }) : null}
                 {source.url
                   ? <a href={source.url} target="_blank" rel="noopener noreferrer" className={linkClass}><cite className="not-italic">{source.title}</cite></a>

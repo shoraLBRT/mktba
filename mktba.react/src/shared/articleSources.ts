@@ -1,4 +1,4 @@
-import type { ParagraphDto, SourceDto } from './types/ApiTypes';
+import type { OpinionSourceDto, ParagraphDto, SourceDto } from './types/ApiTypes';
 
 /** One place the article cites a source from. */
 export type SourceCitation = {
@@ -51,3 +51,41 @@ export const collectCitedSources = (paragraphs: ParagraphDto[], sources: SourceD
 /** «Author. Title» — how a source is named in one line (the editor's list, the revision diff). */
 export const sourceLabel = (source: Pick<SourceDto, 'title' | 'author'>): string =>
   source.author ? `${source.author}. ${source.title}` : source.title;
+
+/** Id of the «Источники» block at the bottom of the article; the table of contents leads to it. */
+export const ARTICLE_SOURCES_ANCHOR = 'article-sources';
+
+/** Id of one entry of the «Источники» block; a footnote marker in the text leads to it. */
+export const sourceAnchorId = (sourceId: number): string => `source-${sourceId}`;
+
+/** One source an opinion cites, as its footnote marker shows it. */
+export type OpinionSourceRef = {
+  /** The source's number in the «Источники» block (1-based). */
+  number: number;
+  source: SourceDto;
+  /** The places inside the source the opinion cites, in order; empty for the work as a whole. */
+  locators: string[];
+};
+
+/**
+ * The sources one opinion cites (E-09, #145), each once, in the order of its first citation,
+ * numbered as in the article's «Источники» block (`collectCitedSources` of the same article). A
+ * source the block does not list (an unknown id) is left out.
+ */
+export const opinionSourceRefs = (citations: OpinionSourceDto[], cited: CitedSource[]): OpinionSourceRef[] => {
+  const numberById = new Map(cited.map((entry, index) => [entry.source.id, { number: index + 1, source: entry.source }]));
+  const refs = new Map<number, OpinionSourceRef>();
+  citations.forEach(({ sourceId, locator }) => {
+    const known = numberById.get(sourceId);
+    if (!known) {
+      return;
+    }
+    const ref = refs.get(sourceId) ?? { ...known, locators: [] };
+    refs.set(sourceId, ref);
+    const place = locator?.trim();
+    if (place && !ref.locators.includes(place)) {
+      ref.locators.push(place);
+    }
+  });
+  return [...refs.values()];
+};

@@ -20,6 +20,7 @@ import AdminScholarReviewPage from '../pages/admin/AdminScholarReviewPage';
 import AdminScholarReviewDetailPage from '../pages/admin/AdminScholarReviewDetailPage';
 import AdminReviewQueuePage from '../pages/admin/AdminReviewQueuePage';
 import AdminSessionsPage from '../pages/admin/AdminSessionsPage';
+import AdminSourcesPage from '../pages/admin/AdminSourcesPage';
 import AdminTagsPage from '../pages/admin/AdminTagsPage';
 import AdminTrashPage from '../pages/admin/AdminTrashPage';
 import AdminAuditLogPage from '../pages/admin/AdminAuditLogPage';
@@ -38,6 +39,7 @@ const SECTION_PAGES: Record<AdminSectionId, ReactElement> = {
   articles: <AdminArticlesPage />,
   mine: <AdminMyArticlesPage />,
   tags: <AdminTagsPage />,
+  sources: <AdminSourcesPage />,
   review: <AdminReviewQueuePage />,
   comments: <AdminCommentsPage />,
   users: <AdminUsersPage />,

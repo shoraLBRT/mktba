@@ -1,7 +1,7 @@
-import { ArchiveRestore, BadgeCheck, Bell, Bot, ClipboardCheck, ClipboardList, FolderTree, GraduationCap, KeyRound, LayoutDashboard, MessageSquareWarning, MonitorSmartphone, NotebookPen, ScrollText, Tags, Trash2, UserRound, type LucideIcon } from 'lucide-react';
+import { ArchiveRestore, BadgeCheck, Bell, Bot, ClipboardCheck, ClipboardList, FolderTree, GraduationCap, KeyRound, LayoutDashboard, Library, MessageSquareWarning, MonitorSmartphone, NotebookPen, ScrollText, Tags, Trash2, UserRound, type LucideIcon } from 'lucide-react';
 import type { RolePolicy } from '../auth/roleAccess';
 
-export type AdminSectionId = 'dashboard' | 'articles' | 'mine' | 'tags' | 'review' | 'comments' | 'users' | 'scholarReview' | 'articleReviews' | 'sessions' | 'notifications' | 'profile' | 'scholar' | 'ai' | 'trash' | 'audit' | 'maintenance';
+export type AdminSectionId = 'dashboard' | 'articles' | 'mine' | 'tags' | 'sources' | 'review' | 'comments' | 'users' | 'scholarReview' | 'articleReviews' | 'sessions' | 'notifications' | 'profile' | 'scholar' | 'ai' | 'trash' | 'audit' | 'maintenance';
 
 export type AdminSection = {
   id: AdminSectionId;
@@ -18,6 +18,8 @@ export const ADMIN_SECTIONS: readonly AdminSection[] = [
   { id: 'articles', path: '/admin/articles', policy: 'canEditArticles', icon: FolderTree },
   { id: 'mine', path: '/admin/my-articles', policy: 'canEditArticles', icon: NotebookPen },
   { id: 'tags', path: '/admin/tags', policy: 'canEditAnyArticle', icon: Tags },
+  // E-09 (#145): the shared directory of sources; editing or deleting an entry is the admins' (as in the API).
+  { id: 'sources', path: '/admin/sources', policy: 'canEditAnyArticle', icon: Library },
   { id: 'review', path: '/admin/review', policy: 'canReviewArticles', icon: ClipboardCheck },
   // C-02 (#128): comments held for moderation, reported or hidden, and comment bans.
   { id: 'comments', path: '/admin/comments', policy: 'canModerateComments', icon: MessageSquareWarning },

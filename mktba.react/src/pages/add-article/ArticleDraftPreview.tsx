@@ -57,7 +57,8 @@ export const ArticleDraftPreview = ({ draft, article, schools, navigationTree, o
   const content = useMemo(() => buildArticlePreviewContent(draft), [draft]);
   const { renderedParagraphs, setAlternative } = useRenderedParagraphs(content.paragraphs, schools, schoolId);
   const outline = useArticleOutline(renderedParagraphs);
-  const tocItems = useTocItems(outline);
+  const citedSources = useMemo(() => collectCitedSources(content.paragraphs, content.sources), [content]);
+  const tocItems = useTocItems(outline, citedSources.length > 0);
 
   const parentPath = useMemo(() => {
     if (article) return findArticlePath(navigationTree, article.id).slice(0, -1);
@@ -73,7 +74,6 @@ export const ArticleDraftPreview = ({ draft, article, schools, navigationTree, o
     () => draft.relatedLinks.map((link) => toFooterArticle(link, navigationTree)),
     [draft.relatedLinks, navigationTree],
   );
-  const citedSources = useMemo(() => collectCitedSources(content.paragraphs, content.sources), [content]);
   const readingMinutes = useMemo(
     () =>
       estimateReadingMinutes(content.paragraphs.map((paragraph) =>
@@ -160,6 +160,7 @@ export const ArticleDraftPreview = ({ draft, article, schools, navigationTree, o
                     paragraphs={renderedParagraphs}
                     outline={outline}
                     onSelect={(paragraphId, index, total) => setAlternative(paragraphId, Math.max(0, Math.min(index, total - 1)))}
+                    citedSources={citedSources}
                   />
                 </div>
                 <ArticleFooter

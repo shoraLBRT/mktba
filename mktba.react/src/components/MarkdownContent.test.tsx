@@ -243,3 +243,36 @@ describe('MarkdownContent ayah and hadith blocks (E-08)', () => {
     expect(html).not.toContain('<b>');
   });
 });
+
+describe('MarkdownContent footnote markers of sources (E-09)', () => {
+  const markers = [
+    { text: '[1]', href: '#source-2', label: 'Источник 1: Коран, 2:255' },
+    { text: '[2]', href: '#source-1', label: 'Источник 2: аль-Бухари. Сахих' },
+  ];
+
+  it('given markers, when the text ends with a paragraph, then they end that paragraph as named links to the entries', () => {
+    const { container } = render(<MarkdownContent content={'Первый\n\nВторой'} sourceMarkers={markers} />);
+    const [first, last] = Array.from(container.querySelectorAll('p'));
+    const links = Array.from(last.querySelectorAll('sup.source-refs > a'));
+
+    expect(first.querySelector('sup')).toBeNull();
+    expect(links.map((link) => [link.textContent, link.getAttribute('href'), link.getAttribute('aria-label')])).toEqual([
+      ['[1]', '#source-2', 'Источник 1: Коран, 2:255'],
+      ['[2]', '#source-1', 'Источник 2: аль-Бухари. Сахих'],
+    ]);
+  });
+
+  it('given markers, when the text ends with a list, then they get a paragraph of their own after it', () => {
+    const { container } = render(<MarkdownContent content={'- пункт'} sourceMarkers={markers} />);
+
+    expect(container.querySelector('li sup')).toBeNull();
+    expect(container.lastElementChild?.matches('p.source-refs-line')).toBe(true);
+  });
+
+  it('given a marker with markup in its text, when rendered on the server, then it stays text', () => {
+    const html = renderToString(<MarkdownContent content="Текст" sourceMarkers={[{ text: '<b>1</b>', href: '#source-1', label: '"><img>' }]} />);
+
+    expect(html).not.toContain('<b>');
+    expect(html).not.toContain('<img');
+  });
+});

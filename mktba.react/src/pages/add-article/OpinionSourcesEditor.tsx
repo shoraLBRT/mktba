@@ -1,6 +1,6 @@
-import { useState } from 'react';
+import { useRef, useState, type KeyboardEvent } from 'react';
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { BookOpen, Plus, X } from 'lucide-react';
+import { ArrowDown, ArrowUp, BookOpen, Check, Plus, X } from 'lucide-react';
 import { formatMessage } from '../../localization';
 import { useLocale } from '../../localization/hooks';
 import { createSource, searchSources } from '../../services/sourceService';
@@ -27,27 +27,84 @@ const smallInputClass = 'rounded-lg px-2 py-1 text-[12px]';
 const textButtonClass =
   'inline-flex items-center gap-1 rounded-lg px-2 py-1 text-[11px] font-semibold text-[var(--color-brand-forest)] hover:bg-[var(--color-brand-forest-soft)] disabled:opacity-40';
 
+const iconButtonClass =
+  'rounded-lg p-1 text-[var(--color-ink-muted)] hover:bg-surface hover:text-[var(--color-ink-strong)] disabled:opacity-30';
+
+/** The citation at `index` moved by `step` places (−1 up, +1 down); the list is kept as is at its ends. */
+const moveCitation = (citations: CitationDraft[], index: number, step: -1 | 1): CitationDraft[] => {
+  const target = index + step;
+  if (target < 0 || target >= citations.length) {
+    return citations;
+  }
+  const next = [...citations];
+  [next[index], next[target]] = [next[target], next[index]];
+  return next;
+};
+
 /**
- * The sources one opinion cites (M-07): the attached ones with their locators, and a panel that
- * attaches an entry of the shared directory or adds a new entry to it. Footnote markers inside the
- * text and a richer picker belong to E-09 (#145).
+ * The sources one opinion cites (M-07, E-09): the attached ones with their locators, in the order
+ * the reader sees their footnote markers (moved up and down here), and a panel that attaches an
+ * entry of the shared directory or adds a new entry to it. In the panel the arrow keys move
+ * between the search field and the results, Escape closes it, a kind narrows the search, and an
+ * entry the opinion already cites is marked (it can still be cited again, at another place).
  */
 export const OpinionSourcesEditor = ({ citations, disabled, onChange }: OpinionSourcesEditorProps) => {
   const t = useLocale().addArticleEditor.sources;
   const queryClient = useQueryClient();
   const [isOpen, setIsOpen] = useState(false);
   const [query, setQuery] = useState('');
+  const [kind, setKind] = useState<SourceKind | ''>('');
   const [isCreating, setIsCreating] = useState(false);
   const [draft, setDraft] = useState<SourceWriteDto>(emptyDraft);
+  const toggleRef = useRef<HTMLButtonElement>(null);
+  const searchRef = useRef<HTMLInputElement>(null);
+  const resultsRef = useRef<HTMLUListElement>(null);
 
   const searchQuery = useQuery({
-    queryKey: ['sources', 'search', query.trim()],
-    queryFn: () => searchSources(query),
+    queryKey: ['sources', 'search', query.trim(), kind],
+    queryFn: () => searchSources(query, undefined, kind || undefined),
     enabled: isOpen,
     placeholderData: keepPreviousData,
   });
 
   const attach = (source: SourceDto) => onChange([...citations, createCitation(source)]);
+  const citedIds = new Set(citations.map((citation) => citation.source.id));
+
+  /** The result buttons, in order, for the arrow keys. */
+  const resultButtons = () => [...(resultsRef.current?.querySelectorAll<HTMLButtonElement>('button') ?? [])];
+
+  const onPanelKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
+    if (event.key === 'Escape') {
+      event.preventDefault();
+      event.stopPropagation();
+      setIsOpen(false);
+      toggleRef.current?.focus();
+      return;
+    }
+    if (event.key !== 'ArrowDown' && event.key !== 'ArrowUp') {
+      return;
+    }
+    const buttons = resultButtons();
+    const target = event.target as HTMLElement;
+    const index = buttons.indexOf(target as HTMLButtonElement);
+    if (target === searchRef.current) {
+      if (event.key === 'ArrowDown' && buttons.length > 0) {
+        event.preventDefault();
+        buttons[0].focus();
+      }
+      return;
+    }
+    if (index < 0) {
+      return;
+    }
+    event.preventDefault();
+    const next = event.key === 'ArrowDown' ? index + 1 : index - 1;
+    if (next < 0) {
+      searchRef.current?.focus();
+    } else {
+      buttons[Math.min(next, buttons.length - 1)].focus();
+    }
+  };
 
   const createMutation = useMutation({
     mutationFn: createSource,
@@ -68,10 +125,34 @@ export const OpinionSourcesEditor = ({ citations, disabled, onChange }: OpinionS
     <div className="mt-2" data-testid="opinion-sources">
       {citations.length > 0 && (
         <ul className="m-0 mb-1 list-none space-y-1 p-0" aria-label={t.title}>
-          {citations.map((citation) => (
+          {citations.map((citation, index) => (
             <li key={citation.localId} className="flex flex-wrap items-center gap-2 text-[12px] text-[var(--color-ink-default)]">
               <BookOpen size={12} aria-hidden="true" className="shrink-0 text-[var(--color-ink-subtle)]" />
               <span className="min-w-0 flex-1 [overflow-wrap:anywhere]">{sourceLabel(citation.source)}</span>
+              {citations.length > 1 && (
+                <span className="inline-flex">
+                  <button
+                    type="button"
+                    disabled={disabled || index === 0}
+                    aria-label={formatMessage(t.moveUp, { title: citation.source.title })}
+                    title={formatMessage(t.moveUp, { title: citation.source.title })}
+                    className={iconButtonClass}
+                    onClick={() => onChange(moveCitation(citations, index, -1))}
+                  >
+                    <ArrowUp size={12} aria-hidden="true" />
+                  </button>
+                  <button
+                    type="button"
+                    disabled={disabled || index === citations.length - 1}
+                    aria-label={formatMessage(t.moveDown, { title: citation.source.title })}
+                    title={formatMessage(t.moveDown, { title: citation.source.title })}
+                    className={iconButtonClass}
+                    onClick={() => onChange(moveCitation(citations, index, 1))}
+                  >
+                    <ArrowDown size={12} aria-hidden="true" />
+                  </button>
+                </span>
+              )}
               <Input
                 value={citation.locator}
                 disabled={disabled}
@@ -99,6 +180,7 @@ export const OpinionSourcesEditor = ({ citations, disabled, onChange }: OpinionS
       )}
 
       <button
+        ref={toggleRef}
         type="button"
         disabled={disabled}
         aria-expanded={isOpen}
@@ -115,36 +197,67 @@ export const OpinionSourcesEditor = ({ citations, disabled, onChange }: OpinionS
       </button>
 
       {isOpen && (
-        <div className="mt-1 space-y-2 rounded-xl border border-[var(--color-border-soft)] bg-surface p-2" data-testid="source-picker">
-          <Input
-            type="search"
-            value={query}
-            disabled={disabled}
-            aria-label={t.searchLabel}
-            placeholder={t.searchPlaceholder}
-            className={smallInputClass}
-            onChange={(event) => setQuery(event.target.value)}
-          />
+        <div
+          className="mt-1 space-y-2 rounded-xl border border-[var(--color-border-soft)] bg-surface p-2"
+          data-testid="source-picker"
+          onKeyDown={onPanelKeyDown}
+        >
+          <div className="flex flex-wrap gap-1.5">
+            <Input
+              ref={searchRef}
+              type="search"
+              value={query}
+              disabled={disabled}
+              aria-label={t.searchLabel}
+              placeholder={t.searchPlaceholder}
+              className={`min-w-0 flex-1 ${smallInputClass}`}
+              onChange={(event) => setQuery(event.target.value)}
+            />
+            <select
+              value={kind}
+              disabled={disabled}
+              aria-label={t.kindFilterLabel}
+              className="rounded-lg border border-[var(--color-border-soft)] bg-surface px-2 py-1 text-[12px]"
+              onChange={(event) => setKind(event.target.value as SourceKind | '')}
+            >
+              <option value="">{t.kindFilterAll}</option>
+              {SOURCE_KINDS.map((option) => (
+                <option key={option} value={option}>{t.kinds[option]}</option>
+              ))}
+            </select>
+          </div>
 
           {searchQuery.isError && <p className="m-0 text-[11px] text-red-600" role="alert">{extractApiErrorMessage(searchQuery.error)}</p>}
           {searchQuery.data && searchQuery.data.length === 0 && (
             <p className="m-0 text-[11px] text-[var(--color-ink-subtle)]">{t.noResults}</p>
           )}
           {searchQuery.data && searchQuery.data.length > 0 && (
-            <ul className="m-0 max-h-48 list-none space-y-0.5 overflow-y-auto p-0" aria-label={t.resultsLabel}>
-              {searchQuery.data.map((source) => (
-                <li key={source.id}>
-                  <button
-                    type="button"
-                    disabled={disabled}
-                    className="flex w-full items-baseline justify-between gap-2 rounded-lg px-2 py-1 text-start text-[12px] hover:bg-[var(--color-brand-forest-soft)] disabled:opacity-40"
-                    onClick={() => attach(source)}
-                  >
-                    <span className="min-w-0 [overflow-wrap:anywhere]">{sourceLabel(source)}</span>
-                    <span className="shrink-0 text-[10px] text-[var(--color-ink-subtle)]">{t.kinds[source.kind]}</span>
-                  </button>
-                </li>
-              ))}
+            <ul ref={resultsRef} className="m-0 max-h-48 list-none space-y-0.5 overflow-y-auto p-0" aria-label={t.resultsLabel}>
+              {searchQuery.data.map((source) => {
+                const isCited = citedIds.has(source.id);
+                return (
+                  <li key={source.id}>
+                    <button
+                      type="button"
+                      disabled={disabled}
+                      aria-label={isCited ? formatMessage(t.alreadyCitedLabel, { title: sourceLabel(source) }) : undefined}
+                      className="flex w-full items-baseline justify-between gap-2 rounded-lg px-2 py-1 text-start text-[12px] hover:bg-[var(--color-brand-forest-soft)] focus-visible:bg-[var(--color-brand-forest-soft)] disabled:opacity-40"
+                      onClick={() => attach(source)}
+                    >
+                      <span className="min-w-0 [overflow-wrap:anywhere]">{sourceLabel(source)}</span>
+                      <span className="inline-flex shrink-0 items-center gap-1 text-[10px] text-[var(--color-ink-muted)]">
+                        {isCited && (
+                          <span className="inline-flex items-center gap-0.5 font-semibold text-[var(--color-brand-forest)]" data-testid="source-already-cited">
+                            <Check size={10} aria-hidden="true" />
+                            {t.alreadyCited}
+                          </span>
+                        )}
+                        {t.kinds[source.kind]}
+                      </span>
+                    </button>
+                  </li>
+                );
+              })}
             </ul>
           )}
 

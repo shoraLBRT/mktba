@@ -48,6 +48,9 @@ describe('ArticleFooter', () => {
     ]);
     expect(hrefs(block)).toEqual(['https://example.com/sahih', '#p-10', '#p-20', '#p-10']);
     expect(within(block).getByRole('link', { name: 'Сахих' }).getAttribute('rel')).toBe('noopener noreferrer');
+    // E-09 (#145): the table of contents and the text's footnote markers lead to the block and its entries.
+    expect(block.id).toBe('article-sources');
+    expect(within(block).getAllByRole('listitem').map((item) => item.id)).toEqual(['source-1', 'source-2']);
   });
 
   it('given child articles, when rendered, then they are listed in order under a second-level heading', () => {
