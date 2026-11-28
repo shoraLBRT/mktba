@@ -49,6 +49,9 @@ public static class AppErrors
     // Users
     public static AppError RoleInvalid => new("role_invalid", "Unknown role.");
     public static AppError LastAdminDemotion => new("last_admin_demotion", "The last admin cannot be given another role.");
+    public static AppError LastAdminBlock => new("last_admin_block", "The last admin cannot be blocked.");
+    public static AppError UserBlockSelf => new("user_block_self", "You cannot block yourself.");
+    public static AppError AccountBlocked => new("account_blocked", "This account has been blocked.");
     public static AppError SessionInvalid => new("session_invalid", "The session has ended. Sign in again.");
     public static AppError SessionNotFound => new("session_not_found", "Session not found.");
     public static AppError SessionCsrfHeaderMissing => new("session_csrf_header_missing", "The request must carry the X-Requested-With header.");

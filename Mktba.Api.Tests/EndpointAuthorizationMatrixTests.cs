@@ -41,6 +41,8 @@ public abstract class EndpointAuthorizationMatrixTests
         ["POST /auth/password-reset/confirm"] = Public,
         ["GET /users/"] = Policies.CanManageUsers,
         ["PUT /users/{id:int}/role"] = Policies.CanManageUsers,
+        ["POST /users/{id:int}/block"] = Policies.CanManageUsers,
+        ["POST /users/{id:int}/unblock"] = Policies.CanManageUsers,
         ["GET /profile/"] = Policies.Authenticated,
         ["PUT /profile/"] = Policies.Authenticated,
         ["GET /profile/activity"] = Policies.Authenticated,
@@ -57,6 +59,7 @@ public abstract class EndpointAuthorizationMatrixTests
         ["GET /invites/"] = Policies.CanManageUsers,
         ["POST /invites/"] = Policies.CanManageUsers,
         ["POST /invites/{id:int}/revoke"] = Policies.CanManageUsers,
+        ["POST /invites/{id:int}/reissue"] = Policies.CanManageUsers,
 
         ["GET /navigationTree/tree"] = Public,
         ["GET /articles/"] = Public,

@@ -11,7 +11,7 @@ namespace Mktba.Application.Services;
 
 /// <summary>
 /// Admin side of invites (U-04, #32): create one for a role, list them with their status, revoke an
-/// unused one. Registering with an invite is <see cref="AdminAuthService.RegisterAsync"/>.
+/// unused one, give an unused one a new code (U-10, #136). Registering with an invite is <see cref="AdminAuthService.RegisterAsync"/>.
 /// </summary>
 public class InviteService
 {
@@ -37,11 +37,7 @@ public class InviteService
             throw new ValidationException(AppErrors.RoleInvalid);
         }
 
-        var lifetimeHours = request.LifetimeHours ?? _authOptions.InviteTokenLifetimeHours;
-        if (lifetimeHours < 1 || lifetimeHours > MaxLifetimeHours)
-        {
-            throw new ValidationException(AppErrors.InviteLifetimeInvalid(MaxLifetimeHours));
-        }
+        var lifetimeHours = LifetimeHours(request.LifetimeHours);
 
         var note = string.IsNullOrWhiteSpace(request.Note) ? null : request.Note.Trim();
         if (note?.Length > Invite.NoteMaxLength)
@@ -65,6 +61,55 @@ public class InviteService
         await _invites.SaveChangesAsync();
 
         return new InviteCreatedDto { Id = invite.Id, Token = rawToken, Role = invite.Role, ExpiresAtUtc = invite.ExpiresAtUtc };
+    }
+
+    /// <summary>
+    /// Gives an unused invite a new code and a new lifetime from now (U-10, #136), for when the code was
+    /// lost or ran out before it was used. The old code stops working, since only the new one's hash is
+    /// kept; the role and the note stay. A used or revoked invite cannot be reissued: a used one has its
+    /// user, and a revoked one was withdrawn on purpose (create a new invite instead).
+    /// </summary>
+    public async Task<InviteCreatedDto> ReissueAsync(int id, InviteReissueRequestDto request)
+    {
+        var lifetimeHours = LifetimeHours(request.LifetimeHours);
+        var invite = await _invites.GetByIdAsync(id)
+            ?? throw new NotFoundException(AppErrors.InviteNotFound);
+
+        if (invite.UsedAtUtc.HasValue)
+        {
+            throw new ValidationException(AppErrors.InviteUsed);
+        }
+
+        if (invite.RevokedAtUtc.HasValue)
+        {
+            throw new ValidationException(AppErrors.InviteRevoked);
+        }
+
+        var rawToken = Convert.ToHexString(RandomNumberGenerator.GetBytes(32));
+        invite.TokenHash = SessionService.HashToken(rawToken);
+        invite.ExpiresAtUtc = _clock.GetUtcNow().UtcDateTime.AddHours(lifetimeHours);
+        try
+        {
+            await _invites.SaveChangesAsync();
+        }
+        catch (DbUpdateConcurrencyException)
+        {
+            // Someone registered with the old code (or an admin revoked it) between the read and the update.
+            throw new ValidationException(AppErrors.InviteUsed);
+        }
+
+        return new InviteCreatedDto { Id = invite.Id, Token = rawToken, Role = invite.Role, ExpiresAtUtc = invite.ExpiresAtUtc };
+    }
+
+    private int LifetimeHours(int? requested)
+    {
+        var lifetimeHours = requested ?? _authOptions.InviteTokenLifetimeHours;
+        if (lifetimeHours < 1 || lifetimeHours > MaxLifetimeHours)
+        {
+            throw new ValidationException(AppErrors.InviteLifetimeInvalid(MaxLifetimeHours));
+        }
+
+        return lifetimeHours;
     }
 
     /// <summary>Every invite, newest first, with its status now.</summary>

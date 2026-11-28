@@ -97,6 +97,7 @@
     "internal_error": "Internal server error. Please try again later.",
     "email_and_password_required": "Enter your email and password.",
     "invalid_credentials": "Wrong email or password.",
+    "account_blocked": "This account has been blocked by an administrator.",
     "password_too_short": "The password must be at least {minLength} characters long.",
     "password_too_long": "The password cannot be longer than {maxLength} characters.",
     "password_too_simple": "The password is too simple: it repeats the email or a single character.",

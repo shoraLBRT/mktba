@@ -43,6 +43,13 @@ public class User
     public DateTime? EmailConfirmedAtUtc { get; set; }
 
     /// <summary>
+    /// When an admin blocked the user (U-10, #136); null while they are not blocked. A blocked user
+    /// cannot sign in, and blocking ends every session they had, so their access tokens stop working
+    /// at once. Their content and profile stay as they are.
+    /// </summary>
+    public DateTime? BlockedAtUtc { get; set; }
+
+    /// <summary>
     /// The name readers see (U-07, #72); null until the user fills in their profile. A user without
     /// one is shown nowhere in public: nothing ever falls back to the email.
     /// </summary>
