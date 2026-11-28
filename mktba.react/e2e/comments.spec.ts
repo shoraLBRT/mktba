@@ -146,3 +146,34 @@ test('a reader comments on a paragraph and the comment shows that paragraph in t
 
   expect((await request.delete(`${API_URL}/articles/${article.id}`, { headers: article.headers })).ok()).toBe(true);
 });
+
+// C-04 (#130): the article's author (here the admin who published it) pins a reader's comment; it opens the list for everyone.
+test('the article\'s author pins a comment and it is listed first', async ({ page, request }, testInfo) => {
+  const stamp = `pin-${Date.now()}-${testInfo.project.name}`;
+  const article = await publishArticle(request, `Закреплённый комментарий E2E ${stamp}`, [
+    { order: 1, opinions: [{ content: 'Текст статьи.', isDefault: true, schoolIds: [] }] },
+  ]);
+  const { reader } = await readerAccount(request, article.headers, stamp);
+  const ids: number[] = [];
+  for (const body of ['Первый вопрос.', 'Второй вопрос.']) {
+    const created = await request.post(`${API_URL}/articles/${article.id}/comments`, { headers: reader, data: { body, website: '' } });
+    expect(created.ok()).toBe(true);
+    const { id } = await created.json() as { id: number };
+    // A new reader's comments wait for a moderator (C-02): the admin approves them.
+    expect((await request.post(`${API_URL}/comments/${id}/moderation`, { headers: article.headers, data: { action: 'Approve' } })).ok()).toBe(true);
+    ids.push(id);
+  }
+
+  await logIn(page);
+  await page.goto(`/${article.slug}`);
+  const comments = page.getByRole('region', { name: 'Комментарии' });
+  await comments.scrollIntoViewIfNeeded();
+  const second = comments.locator(`[data-testid="comment"][data-comment-id="${ids[1]}"]`);
+  await second.getByRole('button', { name: 'Закрепить' }).click();
+  await expect(comments.getByTestId('comment').first()).toHaveAttribute('data-comment-id', String(ids[1]));
+  await expect(second.getByTestId('comment-pinned')).toHaveText('Закреплён');
+  await expect(second.getByRole('button', { name: 'Открепить' })).toBeVisible();
+  expect(await seriousViolations(page)).toEqual([]);
+
+  expect((await request.delete(`${API_URL}/articles/${article.id}`, { headers: article.headers })).ok()).toBe(true);
+});

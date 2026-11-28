@@ -7,6 +7,7 @@ import {
   createArticleComment,
   deleteArticleComment,
   getArticleComments,
+  pinArticleComment,
   reportArticleComment,
   updateArticleComment,
 } from '../../services/commentService';
@@ -21,6 +22,7 @@ vi.mock('../../services/commentService', async (importOriginal) => ({
   updateArticleComment: vi.fn(),
   deleteArticleComment: vi.fn(),
   reportArticleComment: vi.fn(),
+  pinArticleComment: vi.fn(),
 }));
 
 const comment = (id: number, patch: Partial<ArticleCommentDto> = {}): ArticleCommentDto => ({
@@ -37,6 +39,10 @@ const comment = (id: number, patch: Partial<ArticleCommentDto> = {}): ArticleCom
   canReport: false,
   createdAt: '2026-11-26T10:00:00Z',
   editedAt: null,
+  isArticleAuthor: false,
+  isScholar: false,
+  isPinned: false,
+  canPin: false,
   ...patch,
 });
 
@@ -72,6 +78,7 @@ afterEach(() => {
   vi.mocked(updateArticleComment).mockReset();
   vi.mocked(deleteArticleComment).mockReset();
   vi.mocked(reportArticleComment).mockReset();
+  vi.mocked(pinArticleComment).mockReset();
 });
 
 describe('ArticleComments', () => {
@@ -253,5 +260,33 @@ describe('ArticleComments', () => {
 
     expect((await screen.findByTestId('comments-banned')).textContent).toMatch(/^Модератор запретил вам комментировать до .*2026/);
     expect(screen.queryByLabelText('Ваш комментарий')).toBeNull();
+  });
+});
+
+describe('ArticleComments badges and pinning (C-04)', () => {
+  it('marks the article\'s author and a verified scholar, shows the pinned comment and lets the author pin another', async () => {
+    vi.mocked(getArticleComments).mockResolvedValue(page(
+      [
+        comment(3, { isPinned: true, canPin: true, authorName: 'Читатель' }),
+        comment(1, { isArticleAuthor: true, authorName: 'Автор', canPin: true }),
+        comment(2, { parentId: 1, isScholar: true, authorName: 'Учёный' }),
+      ],
+      canComment,
+    ));
+    vi.mocked(pinArticleComment).mockResolvedValue();
+
+    renderComments();
+
+    const items = await screen.findAllByTestId('comment');
+    expect(items[0].dataset.pinned).toBe('true');
+    expect(within(items[0]).getByTestId('comment-pinned').textContent).toBe('Закреплён');
+    expect(within(items[1]).getByTestId('comment-badge-author').textContent).toBe('Автор статьи');
+    expect(within(items[2]).getByTestId('comment-badge-scholar').textContent).toBe('Учёный');
+    expect(within(items[2]).queryByRole('button', { name: 'Закрепить' })).toBeNull();
+    fireEvent.click(within(items[0]).getByRole('button', { name: 'Открепить' }));
+    fireEvent.click(within(items[1]).getByRole('button', { name: 'Закрепить' }));
+
+    await waitFor(() => expect(pinArticleComment).toHaveBeenCalledTimes(2));
+    expect(vi.mocked(pinArticleComment).mock.calls).toEqual([[3, false], [1, true]]);
   });
 });

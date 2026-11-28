@@ -43,3 +43,12 @@ export const deleteArticleComment = async (commentId: number): Promise<void> => 
 export const reportArticleComment = async (commentId: number, report: ArticleCommentReportCreateDto): Promise<void> => {
   await apiClient.post(`/comments/${commentId}/reports`, report);
 };
+
+/** Pins a published top-level comment first in the article's comments, or unpins it (C-04, #130). */
+export const pinArticleComment = async (commentId: number, pinned: boolean): Promise<void> => {
+  if (pinned) {
+    await apiClient.put(`/comments/${commentId}/pin`);
+  } else {
+    await apiClient.delete(`/comments/${commentId}/pin`);
+  }
+};

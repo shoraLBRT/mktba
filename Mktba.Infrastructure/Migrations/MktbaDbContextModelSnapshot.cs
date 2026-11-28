@@ -585,6 +585,12 @@ namespace Mktba.Infrastructure.Migrations
                     b.Property<int?>("ParentId")
                         .HasColumnType("integer");
 
+                    b.Property<DateTime?>("PinnedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<int?>("PinnedById")
+                        .HasColumnType("integer");
+
                     b.Property<string>("Status")
                         .IsRequired()
                         .ValueGeneratedOnAdd()
@@ -601,6 +607,8 @@ namespace Mktba.Infrastructure.Migrations
                     b.HasIndex("ParagraphId");
 
                     b.HasIndex("ParentId");
+
+                    b.HasIndex("PinnedById");
 
                     b.HasIndex("AuthorId", "CreatedAt");
 
@@ -2089,6 +2097,11 @@ namespace Mktba.Infrastructure.Migrations
                         .HasForeignKey("ParentId")
                         .OnDelete(DeleteBehavior.Cascade);
 
+                    b.HasOne("Mktba.Domain.Entities.User", "PinnedBy")
+                        .WithMany()
+                        .HasForeignKey("PinnedById")
+                        .OnDelete(DeleteBehavior.SetNull);
+
                     b.Navigation("Article");
 
                     b.Navigation("Author");
@@ -2098,6 +2111,8 @@ namespace Mktba.Infrastructure.Migrations
                     b.Navigation("ModeratedBy");
 
                     b.Navigation("Parent");
+
+                    b.Navigation("PinnedBy");
                 });
 
             modelBuilder.Entity("Mktba.Domain.Entities.ArticleCommentReport", b =>

@@ -978,6 +978,154 @@
         }
       }
     },
+    "/comments/{id}/pin": {
+      "put": {
+        "tags": [
+          "ArticleComments"
+        ],
+        "summary": "Pins a published top-level comment first in the article's comments (C-04); it unpins the one pinned before.",
+        "description": "The article's author, a co-author or an admin. 204 also when it is pinned already. 403 forbidden; 404 comment_not_found; 409 comment_pin_reply, comment_deleted, comment_hidden or comment_pending.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiProblemDetails"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too Many Requests",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "ArticleComments"
+        ],
+        "summary": "Unpins a comment (C-04).",
+        "description": "The article's author, a co-author or an admin. 204 also when it is not pinned. 403 forbidden; 404 comment_not_found.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiProblemDetails"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too Many Requests",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/comments/moderation": {
       "get": {
         "tags": [
@@ -7580,13 +7728,17 @@
         "required": [
           "canDelete",
           "canEdit",
+          "canPin",
           "canReport",
           "createdAt",
           "id",
+          "isArticleAuthor",
           "isDeleted",
           "isHidden",
           "isMine",
-          "isPending"
+          "isPending",
+          "isPinned",
+          "isScholar"
         ],
         "type": "object",
         "properties": {
@@ -7639,6 +7791,18 @@
           },
           "paragraph": {
             "$ref": "#/components/schemas/ArticleCommentParagraphDto"
+          },
+          "isArticleAuthor": {
+            "type": "boolean"
+          },
+          "isScholar": {
+            "type": "boolean"
+          },
+          "isPinned": {
+            "type": "boolean"
+          },
+          "canPin": {
+            "type": "boolean"
           }
         },
         "additionalProperties": false

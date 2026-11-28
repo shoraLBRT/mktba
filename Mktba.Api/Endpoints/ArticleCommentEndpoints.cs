@@ -94,6 +94,28 @@ public static class ArticleCommentEndpoints
             .Produces(StatusCodes.Status204NoContent)
             .ProducesApiProblem(StatusCodes.Status400BadRequest, StatusCodes.Status401Unauthorized, StatusCodes.Status403Forbidden, StatusCodes.Status404NotFound, StatusCodes.Status409Conflict, StatusCodes.Status429TooManyRequests);
 
+        // Pinning (C-04, #130): the article's author, a co-author or an admin; checked by the service.
+        foreach (var pinned in new[] { true, false })
+        {
+            var endpoint = pinned
+                ? comments.MapPut("/{id:int}/pin", (int id, ClaimsPrincipal principal, ArticleCommentService service, CancellationToken cancellationToken) =>
+                    PinAsync(id, true, principal, service, cancellationToken))
+                : comments.MapDelete("/{id:int}/pin", (int id, ClaimsPrincipal principal, ArticleCommentService service, CancellationToken cancellationToken) =>
+                    PinAsync(id, false, principal, service, cancellationToken));
+            endpoint
+                .RequireAuthorization(Policies.Authenticated)
+                .RequireRateLimiting(RateLimitingSetup.CommentsPolicy)
+                .WithSummary(pinned
+                    ? "Pins a published top-level comment first in the article's comments (C-04); it unpins the one pinned before."
+                    : "Unpins a comment (C-04).")
+                .WithDescription(pinned
+                    ? "The article's author, a co-author or an admin. 204 also when it is pinned already. 403 forbidden; 404 comment_not_found; "
+                        + "409 comment_pin_reply, comment_deleted, comment_hidden or comment_pending."
+                    : "The article's author, a co-author or an admin. 204 also when it is not pinned. 403 forbidden; 404 comment_not_found.")
+                .Produces(StatusCodes.Status204NoContent)
+                .ProducesApiProblem(StatusCodes.Status401Unauthorized, StatusCodes.Status403Forbidden, StatusCodes.Status404NotFound, StatusCodes.Status409Conflict, StatusCodes.Status429TooManyRequests);
+        }
+
         // Moderation (C-02, #128): the queues, the decisions and the bans.
         var moderation = comments.MapGroup(string.Empty).RequireAuthorization(Policies.CanModerateComments);
 
@@ -145,5 +167,16 @@ public static class ArticleCommentEndpoints
             .ProducesApiProblem(StatusCodes.Status401Unauthorized, StatusCodes.Status403Forbidden);
 
         return builder;
+    }
+
+    private static async Task<IResult> PinAsync(int id, bool pinned, ClaimsPrincipal principal, ArticleCommentService service, CancellationToken cancellationToken)
+    {
+        if (principal.GetUserId() is not int userId)
+        {
+            return ApiProblemResults.Problem(StatusCodes.Status401Unauthorized, AppErrors.Unauthorized);
+        }
+
+        await service.PinAsync(id, userId, pinned, cancellationToken);
+        return Results.NoContent();
     }
 }

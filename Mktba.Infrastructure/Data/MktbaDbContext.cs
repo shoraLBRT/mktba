@@ -888,6 +888,11 @@ namespace Mktba.Infrastructure.Data
                     .HasForeignKey(c => c.ParagraphId)
                     .OnDelete(DeleteBehavior.SetNull);
                 comment.Property(c => c.ParagraphExcerpt).HasMaxLength(ArticleRemark.ExcerptMaxLength);
+                // Pinning (C-04, #130): the pin stays when the user who pinned is deleted.
+                comment.HasOne(c => c.PinnedBy)
+                    .WithMany()
+                    .HasForeignKey(c => c.PinnedById)
+                    .OnDelete(DeleteBehavior.SetNull);
             });
 
             // Reports of a comment (C-02, #128): one per reporter; they go with the comment or the reporter.

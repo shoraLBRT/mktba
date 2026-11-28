@@ -25,6 +25,10 @@ const comment = (id: number, parentId: number | null, patch: Partial<ArticleComm
   canReport: false,
   createdAt: '2026-11-26T10:00:00Z',
   editedAt: null,
+  isArticleAuthor: false,
+  isScholar: false,
+  isPinned: false,
+  canPin: false,
   ...patch,
 });
 

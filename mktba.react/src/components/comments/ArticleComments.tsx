@@ -9,6 +9,7 @@ import {
   createArticleComment,
   deleteArticleComment,
   getArticleComments,
+  pinArticleComment,
   reportArticleComment,
   updateArticleComment,
 } from '../../services/commentService';
@@ -298,12 +299,14 @@ const CommentItem: React.FC<CommentItemProps> = ({ t, row, articleId, numbers, c
   const [mode, setMode] = useState<'view' | 'reply' | 'edit' | 'confirmDelete' | 'report'>('view');
   const [reported, setReported] = useState(false);
   const removal = useMutation({ mutationFn: () => deleteArticleComment(comment.id), onSuccess: onChanged });
+  const pinning = useMutation({ mutationFn: () => pinArticleComment(comment.id, !comment.isPinned), onSuccess: onChanged });
 
   return (
     <li
       data-testid="comment"
       data-comment-id={comment.id}
-      className={level > 0 ? 'border-s-2 border-[var(--color-border-soft)] ps-3' : undefined}
+      data-pinned={comment.isPinned || undefined}
+      className={level > 0 ? 'border-s-2 border-[var(--color-border-soft)] ps-3' : comment.isPinned ? 'rounded-xl bg-[var(--color-page-panel)] px-3 py-2' : undefined}
       style={{ marginInlineStart: `${Math.max(level - 1, 0) * INDENT_REM}rem` }}
     >
       {comment.isDeleted ? (
@@ -343,6 +346,11 @@ const CommentItem: React.FC<CommentItemProps> = ({ t, row, articleId, numbers, c
               {comment.canEdit ? (
                 <Button variant="ghost" className="px-2 py-1 text-xs" onClick={() => setMode('edit')}>{t.edit}</Button>
               ) : null}
+              {comment.canPin ? (
+                <Button variant="ghost" className="px-2 py-1 text-xs" disabled={pinning.isPending} onClick={() => pinning.mutate()}>
+                  {comment.isPinned ? t.unpin : t.pin}
+                </Button>
+              ) : null}
               {comment.canReport && !reported && mode !== 'report' ? (
                 <Button variant="ghost" className="px-2 py-1 text-xs" onClick={() => setMode('report')}>{t.report}</Button>
               ) : null}
@@ -361,6 +369,7 @@ const CommentItem: React.FC<CommentItemProps> = ({ t, row, articleId, numbers, c
             </div>
           ) : null}
           {removal.isError ? <p role="alert" className="text-sm text-red-600">{extractApiErrorMessage(removal.error)}</p> : null}
+          {pinning.isError ? <p role="alert" className="text-sm text-red-600">{extractApiErrorMessage(pinning.error)}</p> : null}
           {reported ? <p role="status" className="text-xs text-[var(--color-ink-muted)]">{t.reported}</p> : null}
           {mode === 'report' ? (
             <ReportForm
@@ -458,9 +467,15 @@ const ParagraphQuote: React.FC<{ t: Strings; paragraph: ArticleCommentParagraphD
   );
 };
 
+const BADGE_CLASS = 'rounded-full border border-[var(--color-border-soft)] px-2 text-xs font-medium text-[var(--color-ink-strong)]';
+
+/** The comment's author, badges (C-04, #130: the article's author, a verified scholar), date and marks. */
 const CommentHeader: React.FC<{ t: Strings; comment: ArticleCommentDto; replyTo: string | null; date: string }> = ({ t, comment, replyTo, date }) => (
-  <p className="mb-1 flex flex-wrap items-baseline gap-x-2 text-sm">
+  <p className="mb-1 flex flex-wrap items-baseline gap-x-2 gap-y-1 text-sm">
+    {comment.isPinned ? <span data-testid="comment-pinned" className="text-xs font-semibold text-[var(--color-ink-muted)]">{t.pinned}</span> : null}
     <span className="font-semibold text-[var(--color-ink-strong)]">{comment.authorName ?? t.noName}</span>
+    {comment.isArticleAuthor ? <span data-testid="comment-badge-author" className={BADGE_CLASS}>{t.badgeAuthor}</span> : null}
+    {comment.isScholar ? <span data-testid="comment-badge-scholar" className={BADGE_CLASS}>{t.badgeScholar}</span> : null}
     {replyTo ? <span className="text-[var(--color-ink-muted)]">{formatMessage(t.replyTo, { name: replyTo })}</span> : null}
     <time dateTime={comment.createdAt} className="text-xs text-[var(--color-ink-subtle)]">{date}</time>
     {comment.editedAt ? <span className="text-xs text-[var(--color-ink-subtle)]">{t.edited}</span> : null}

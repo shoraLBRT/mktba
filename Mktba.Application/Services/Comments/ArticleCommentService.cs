@@ -53,6 +53,12 @@ namespace Mktba.Application.Services.Comments;
 /// as plain text — is kept with the comment, so the comment still says what it was about once the
 /// paragraph is edited or deleted. The list counts the published threads of each paragraph.
 /// </para>
+/// <para>
+/// Badges and pinning (C-04, #130; defaults chosen by the agent, open for the owner in #130): a comment
+/// by the article's author or a co-author carries the «автор» badge, one by a verified scholar the
+/// «учёный» badge. The author, a co-author or an admin pins one published top-level comment, which
+/// then opens the first page; pinning another unpins it.
+/// </para>
 /// </remarks>
 public sealed class ArticleCommentService
 {
@@ -86,14 +92,16 @@ public sealed class ArticleCommentService
 
         var shape = await _db.ArticleComments.AsNoTracking()
             .Where(comment => comment.ArticleId == articleId)
-            .Select(comment => new CommentShape(comment.Id, comment.ParentId, comment.AuthorId, comment.Status, comment.DeletedAt != null, comment.CreatedAt, comment.ParagraphId))
+            .Select(comment => new CommentShape(comment.Id, comment.ParentId, comment.AuthorId, comment.Status, comment.DeletedAt != null, comment.CreatedAt, comment.ParagraphId, comment.PinnedAt))
             .ToListAsync(cancellationToken);
         var listed = Listed(shape, caller?.Id);
         var children = shape.Where(comment => comment.ParentId is not null && listed.Contains(comment.Id))
             .GroupBy(comment => comment.ParentId!.Value)
             .ToDictionary(group => group.Key, group => group.OrderBy(c => c.CreatedAt).ThenBy(c => c.Id).Select(c => c.Id).ToList());
+        // The pinned thread (C-04, #130) opens the first page; the rest stay oldest first.
         var roots = shape.Where(comment => comment.ParentId is null && listed.Contains(comment.Id))
-            .OrderBy(comment => comment.CreatedAt).ThenBy(comment => comment.Id)
+            .OrderBy(comment => Pinned(comment.ParentId, comment.Status, comment.Deleted, comment.PinnedAt) ? 0 : 1)
+            .ThenBy(comment => comment.CreatedAt).ThenBy(comment => comment.Id)
             .Select(comment => comment.Id)
             .ToList();
 
@@ -116,7 +124,8 @@ public sealed class ArticleCommentService
                 comment.CreatedAt,
                 comment.EditedAt,
                 comment.ParagraphId,
-                comment.ParagraphExcerpt))
+                comment.ParagraphExcerpt,
+                comment.PinnedAt))
             .ToDictionaryAsync(row => row.Id, cancellationToken);
         // A deleted paragraph's comments keep their excerpt; the id goes (the FK clears it, and on
         // providers without one the paragraph is simply not there).
@@ -124,9 +133,10 @@ public sealed class ArticleCommentService
             .Where(paragraph => paragraph.ArticleId == articleId)
             .Select(paragraph => paragraph.Id)
             .ToListAsync(cancellationToken)).ToHashSet();
+        var badges = await BadgesAsync(articleId, rows.Values.Select(row => row.AuthorId), caller, cancellationToken);
 
         return new ArticleCommentPageDto(
-            order.Select(id => rows[id]).Select(row => ToDto(row.ParagraphId is int id && !paragraphs.Contains(id) ? row with { ParagraphId = null } : row, caller)).ToList(),
+            order.Select(id => rows[id]).Select(row => ToDto(row.ParagraphId is int id && !paragraphs.Contains(id) ? row with { ParagraphId = null } : row, caller, badges)).ToList(),
             shape.Count(comment => !comment.Deleted && comment.Status == ArticleCommentStatus.Published),
             roots.Count,
             page,
@@ -218,7 +228,8 @@ public sealed class ArticleCommentService
             _logger.LogInformation("Comment {CommentId} held for moderation: {Reason}.", created.Id, hold);
         }
 
-        return ToDto(new CommentRow(created.Id, created.ParentId, userId, caller.DisplayName, body, created.Status, false, now, null, created.ParagraphId, excerpt), caller);
+        var badges = await BadgesAsync(articleId, [userId], caller, cancellationToken);
+        return ToDto(new CommentRow(created.Id, created.ParentId, userId, caller.DisplayName, body, created.Status, false, now, null, created.ParagraphId, excerpt, null), caller, badges);
     }
 
     /// <summary>The new text of <paramref name="userId"/>'s own comment.</summary>
@@ -265,8 +276,82 @@ public sealed class ArticleCommentService
             await _db.SaveChangesAsync(cancellationToken);
         }
 
+        var badges = await BadgesAsync(comment.ArticleId, [userId], caller, cancellationToken);
         return ToDto(new CommentRow(
-            comment.Id, comment.ParentId, userId, caller.DisplayName, comment.Body, comment.Status, false, comment.CreatedAt, comment.EditedAt, comment.ParagraphId, comment.ParagraphExcerpt), caller);
+            comment.Id, comment.ParentId, userId, caller.DisplayName, comment.Body, comment.Status, false, comment.CreatedAt, comment.EditedAt, comment.ParagraphId, comment.ParagraphExcerpt, comment.PinnedAt), caller, badges);
+    }
+
+    /// <summary>
+    /// Pins a published top-level comment over the others (C-04, #130), or unpins it: the article's
+    /// author, a co-author or an admin. At most one comment of an article is pinned — pinning one
+    /// unpins the one before. Pinning a pinned comment, or unpinning one that is not, changes nothing.
+    /// </summary>
+    /// <exception cref="NotFoundException">No such comment the caller can see on an article readers are served.</exception>
+    /// <exception cref="ForbiddenException">The caller is not the article's author, a co-author or an admin.</exception>
+    /// <exception cref="ConflictException">Pinning a reply, or a comment deleted, hidden or held for a moderator.</exception>
+    public async Task PinAsync(int commentId, int userId, bool pinned, CancellationToken cancellationToken)
+    {
+        var comment = await RequireCommentAsync(commentId, cancellationToken);
+        var caller = await CallerAsync(userId, cancellationToken) ?? throw new NotFoundException(AppErrors.CommentNotFound);
+        if (comment.Status == ArticleCommentStatus.Pending && comment.AuthorId != userId)
+        {
+            throw new NotFoundException(AppErrors.CommentNotFound);
+        }
+
+        if (caller.Role != UserRole.Admin && !(await ArticleAuthorsAsync(comment.ArticleId, cancellationToken)).Contains(userId))
+        {
+            throw new ForbiddenException(AppErrors.Forbidden);
+        }
+
+        if (!pinned)
+        {
+            if (comment.PinnedAt is not null)
+            {
+                comment.PinnedAt = null;
+                comment.PinnedById = null;
+                await _db.SaveChangesAsync(cancellationToken);
+            }
+
+            return;
+        }
+
+        if (comment.ParentId is not null)
+        {
+            throw new ConflictException(AppErrors.CommentPinReply);
+        }
+
+        if (comment.DeletedAt is not null)
+        {
+            throw new ConflictException(AppErrors.CommentDeleted);
+        }
+
+        if (comment.Status == ArticleCommentStatus.Hidden)
+        {
+            throw new ConflictException(AppErrors.CommentHidden);
+        }
+
+        if (comment.Status == ArticleCommentStatus.Pending)
+        {
+            throw new ConflictException(AppErrors.CommentPending);
+        }
+
+        if (comment.PinnedAt is not null)
+        {
+            return;
+        }
+
+        var others = await _db.ArticleComments
+            .Where(other => other.ArticleId == comment.ArticleId && other.PinnedAt != null && other.Id != commentId)
+            .ToListAsync(cancellationToken);
+        foreach (var other in others)
+        {
+            other.PinnedAt = null;
+            other.PinnedById = null;
+        }
+
+        comment.PinnedAt = _clock.GetUtcNow().UtcDateTime;
+        comment.PinnedById = userId;
+        await _db.SaveChangesAsync(cancellationToken);
     }
 
     /// <summary>
@@ -432,7 +517,10 @@ public sealed class ArticleCommentService
 
     private sealed record Caller(int Id, UserRole Role, string? DisplayName, bool EmailConfirmed, bool Banned, DateTime? BannedUntil);
 
-    private sealed record CommentShape(int Id, int? ParentId, int? AuthorId, ArticleCommentStatus Status, bool Deleted, DateTime CreatedAt, int? ParagraphId);
+    private sealed record CommentShape(int Id, int? ParentId, int? AuthorId, ArticleCommentStatus Status, bool Deleted, DateTime CreatedAt, int? ParagraphId, DateTime? PinnedAt);
+
+    /// <summary>Who of the comments' authors gets a badge, and whether the caller may pin (C-04, #130).</summary>
+    private sealed record Badges(IReadOnlySet<int> ArticleAuthors, IReadOnlySet<int> Scholars, bool CanPin);
 
     private sealed record CommentRow(
         int Id,
@@ -445,7 +533,52 @@ public sealed class ArticleCommentService
         DateTime CreatedAt,
         DateTime? EditedAt,
         int? ParagraphId,
-        string? ParagraphExcerpt);
+        string? ParagraphExcerpt,
+        DateTime? PinnedAt);
+
+    /// <summary>The article's author and its co-authors.</summary>
+    private async Task<HashSet<int>> ArticleAuthorsAsync(int articleId, CancellationToken cancellationToken)
+    {
+        var author = await _db.Articles.AsNoTracking()
+            .Where(article => article.Id == articleId)
+            .Select(article => article.AuthorId)
+            .FirstOrDefaultAsync(cancellationToken);
+        var authors = (await _db.ArticleCoAuthors.AsNoTracking()
+            .Where(coAuthor => coAuthor.ArticleId == articleId)
+            .Select(coAuthor => coAuthor.UserId)
+            .ToListAsync(cancellationToken)).ToHashSet();
+        if (author is int id)
+        {
+            authors.Add(id);
+        }
+
+        return authors;
+    }
+
+    /// <summary>
+    /// The badges of the comments' authors and the caller's right to pin. A verified scholar is the
+    /// Scholar role and an approved application, the rule of reviews (V-03): a role set by hand is not enough.
+    /// </summary>
+    private async Task<Badges> BadgesAsync(int articleId, IEnumerable<int?> commentAuthors, Caller? caller, CancellationToken cancellationToken)
+    {
+        var authors = await ArticleAuthorsAsync(articleId, cancellationToken);
+        var ids = commentAuthors.OfType<int>().Distinct().ToList();
+        var scholars = ids.Count == 0
+            ? []
+            : (await _db.Users.AsNoTracking()
+                .Where(user => ids.Contains(user.Id)
+                    && user.Role == UserRole.Scholar
+                    && _db.ScholarApplications.Any(application =>
+                        application.UserId == user.Id && application.Status == ScholarApplicationStatus.Approved))
+                .Select(user => user.Id)
+                .ToListAsync(cancellationToken)).ToHashSet();
+        var canPin = caller is not null && (caller.Role == UserRole.Admin || authors.Contains(caller.Id));
+        return new Badges(authors, scholars, canPin);
+    }
+
+    /// <summary>Whether a comment is the article's pinned one: pinned, top-level, published and not deleted.</summary>
+    private static bool Pinned(int? parentId, ArticleCommentStatus status, bool deleted, DateTime? pinnedAt) =>
+        pinnedAt is not null && parentId is null && !deleted && status == ArticleCommentStatus.Published;
 
     private async Task<Caller?> CallerAsync(int? userId, CancellationToken cancellationToken)
     {
@@ -486,7 +619,7 @@ public sealed class ArticleCommentService
         !deleted && (status == ArticleCommentStatus.Published
             || (status == ArticleCommentStatus.Pending && callerId is not null && authorId == callerId));
 
-    private static ArticleCommentDto ToDto(CommentRow row, Caller? caller)
+    private static ArticleCommentDto ToDto(CommentRow row, Caller? caller, Badges badges)
     {
         if (!Visible(row.Status, row.Deleted, row.AuthorId, caller?.Id))
         {
@@ -508,7 +641,11 @@ public sealed class ArticleCommentService
             caller is not null && !mine && row.Status == ArticleCommentStatus.Published,
             row.CreatedAt,
             row.EditedAt,
-            row.ParagraphExcerpt is null ? null : new ArticleCommentParagraphDto(row.ParagraphId, row.ParagraphExcerpt));
+            row.ParagraphExcerpt is null ? null : new ArticleCommentParagraphDto(row.ParagraphId, row.ParagraphExcerpt),
+            row.AuthorId is int author && badges.ArticleAuthors.Contains(author),
+            row.AuthorId is int scholar && badges.Scholars.Contains(scholar),
+            Pinned(row.ParentId, row.Status, row.Deleted, row.PinnedAt),
+            badges.CanPin && row.ParentId is null && row.Status == ArticleCommentStatus.Published);
     }
 
     /// <summary>

@@ -34,6 +34,10 @@ public enum ArticleCommentBlock
 /// <param name="CanReport">The caller may report it: someone else's published comment.</param>
 /// <param name="EditedAt">When the text was last changed; null if never.</param>
 /// <param name="Paragraph">The paragraph a top-level comment is about (C-03, #129); null for a comment on the whole article, a reply, or a placeholder.</param>
+/// <param name="IsArticleAuthor">Written by the article's author or one of its co-authors (C-04, #130): the «автор» badge.</param>
+/// <param name="IsScholar">Written by a verified scholar — the Scholar role and an approved application, as for reviews (C-04, #130): the «учёный» badge.</param>
+/// <param name="IsPinned">The article's pinned comment, listed first (C-04, #130).</param>
+/// <param name="CanPin">The caller may pin or unpin it: the article's author, a co-author or an admin, on a published top-level comment.</param>
 public sealed record ArticleCommentDto(
     int Id,
     int? ParentId,
@@ -48,7 +52,11 @@ public sealed record ArticleCommentDto(
     bool CanReport,
     DateTime CreatedAt,
     DateTime? EditedAt,
-    ArticleCommentParagraphDto? Paragraph = null);
+    ArticleCommentParagraphDto? Paragraph = null,
+    bool IsArticleAuthor = false,
+    bool IsScholar = false,
+    bool IsPinned = false,
+    bool CanPin = false);
 
 /// <summary>The paragraph a comment is about (C-03, #129).</summary>
 /// <param name="Id">The paragraph's id, as the article page's <c>paragraphs[].id</c>; null once it is deleted from the article.</param>
