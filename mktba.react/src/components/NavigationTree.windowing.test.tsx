@@ -312,7 +312,7 @@ describe('NavigationTree keyboard navigation in windowed mode', () => {
     expect(document.activeElement).toBe(link('Статья 0-0'));
   });
 
-  it('given a stub section without a link, when walking down, then its toggle takes the focus', () => {
+  it('given a stub section with articles under it, when walking up, then its link to the section page takes the focus (R-12)', () => {
     const tree = [...flatTree(NAVIGATION_TREE_WINDOWING_THRESHOLD), { ...node(9001, 'Закят', [node(9002, 'Нисаб')]), hasContent: false }];
     renderTree(tree);
     link('Статья 1').focus();
@@ -321,7 +321,7 @@ describe('NavigationTree keyboard navigation in windowed mode', () => {
 
     press('ArrowUp');
 
-    expect(document.activeElement).toBe(within(screen.getByText('Закят').closest('li') as HTMLElement).getByRole('button', { name: 'Свернуть раздел' }));
+    expect(document.activeElement).toBe(link('Закят'));
   });
 
   it('given a focused row, when the list is scrolled far away, then the row stays in the DOM and keeps the focus', () => {

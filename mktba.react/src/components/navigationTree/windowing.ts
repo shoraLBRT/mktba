@@ -1,4 +1,5 @@
 import type { NavigationArticleDto } from '../../shared/types/ApiTypes';
+import { hasReaderPage } from '../../shared/articleTree';
 
 /**
  * A tree with more articles than this is windowed once the page is hydrated: only the rows in view
@@ -71,7 +72,8 @@ export const rowRangeInView = (listTop: number, viewHeight: number, rowCount: nu
 };
 
 /**
- * An article without content is a stub (a Published section heading, say): not a link for readers,
+ * An article without content is a stub (a Published section heading, say): a link for readers only
+ * when articles with content are under it (a section page, R-12 #138),
  * but whoever may edit it must be able to open its editor to fill it in (see docs/backlog.md, A1).
  * The API says per article whether the caller may edit it (U-02).
  */
@@ -80,4 +82,4 @@ export const opensEditorOf = (article: NavigationArticleDto, showArticleEditActi
 
 /** Whether the arrow keys can land on the row: it has a link, or at least a toggle. */
 export const isRowFocusable = (article: NavigationArticleDto, showArticleEditActions: boolean, forceExpanded: boolean): boolean =>
-  article.hasContent || opensEditorOf(article, showArticleEditActions) || ((article.children?.length ?? 0) > 0 && !forceExpanded);
+  hasReaderPage(article) || opensEditorOf(article, showArticleEditActions) || ((article.children?.length ?? 0) > 0 && !forceExpanded);

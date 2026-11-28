@@ -79,6 +79,15 @@ describe('HomePage', () => {
     expect(within(sections).getByText('Вероубеждение').closest('a')).toBeNull();
   });
 
+  it('given a stub section with more articles than the card names, when rendered, then the section and «и ещё N» link to its section page (R-12)', () => {
+    const children = Array.from({ length: 7 }, (_, index) => article(10 + index, `Статья ${index}`, `statya-${index}`));
+    renderHome([article(9, 'Пост', 'post', children, false)]);
+
+    const sections = region('Разделы');
+    expect(within(sections).getByRole('link', { name: 'Пост' }).getAttribute('href')).toBe('/post');
+    expect(within(sections).getByRole('link', { name: 'и ещё 2' }).getAttribute('href')).toBe('/post');
+  });
+
   it('given new and updated articles, when rendered, then shows both lists with their dates', () => {
     renderHome();
 

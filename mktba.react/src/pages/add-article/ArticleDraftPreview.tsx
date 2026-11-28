@@ -13,7 +13,7 @@ import { useMazhab } from '../../context/mazhabContext';
 import { useLocale } from '../../localization/hooks';
 import { ARTICLE_OVERVIEW_ANCHOR } from '../../shared/articleOutline';
 import { collectCitedSources } from '../../shared/articleSources';
-import { findArticlePath } from '../../shared/articleTree';
+import { findArticlePath, hasReaderPage } from '../../shared/articleTree';
 import { estimateReadingMinutes } from '../../shared/readingTime';
 import type { ArticleAuthorDto, NavigationTreeDto, SchoolDto } from '../../shared/types/ApiTypes';
 import { buildArticlePreviewContent, PREVIEW_WIDTHS, type PreviewWidth } from './articlePreview';
@@ -141,7 +141,7 @@ export const ArticleDraftPreview = ({ draft, article, schools, navigationTree, o
             <article className="min-w-0 flex-1 overflow-hidden bg-white shadow-[0_24px_80px_rgba(28,27,24,0.05)] xl:border-e xl:border-[var(--color-border-soft)]">
               <div className="mx-auto max-w-[760px] px-4 py-6 pb-24 sm:px-6 lg:px-8 xl:px-10">
                 <ArticleBreadcrumbs
-                  ancestors={parentPath.map((node) => ({ id: node.id, slug: node.slug, title: node.title, hasContent: node.hasContent }))}
+                  ancestors={parentPath.map((node) => ({ id: node.id, slug: node.slug, title: node.title, hasContent: hasReaderPage(node) }))}
                   currentTitle={title}
                 />
                 <h1 className="mb-4 text-[28px] font-bold tracking-[-0.03em] text-[var(--color-ink-strong)]">{title}</h1>
@@ -164,7 +164,7 @@ export const ArticleDraftPreview = ({ draft, article, schools, navigationTree, o
                 </div>
                 <ArticleFooter
                   sources={citedSources}
-                  childArticles={childArticles.map((child) => ({ id: child.id, slug: child.slug, title: child.title, hasContent: child.hasContent }))}
+                  childArticles={childArticles.map((child) => ({ id: child.id, slug: child.slug, title: child.title, hasContent: hasReaderPage(child) }))}
                   relatedArticles={relatedArticles}
                   previous={null}
                   next={null}

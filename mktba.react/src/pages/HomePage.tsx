@@ -8,6 +8,7 @@ import { useNavigationTree } from '../hooks/useNavigationTree';
 import { useFormat, useLanguage, useLocale, useLocalizedPath } from '../localization/hooks';
 import { getPopularArticles, getRecentArticles } from '../services/Article/articleService';
 import { articleHref } from '../shared/slug';
+import { hasReaderPage } from '../shared/articleTree';
 import type { NavigationArticleDto, PopularArticleDto, RecentArticleDto } from '../shared/types/ApiTypes';
 import { homeSections } from './home/homeTree';
 
@@ -15,10 +16,10 @@ const linkClass = 'text-[var(--color-brand-forest)] underline-offset-2 hover:und
 const sectionTitleClass = 'm-0 text-lg font-semibold text-[var(--color-ink-strong)]';
 const panelClass = 'rounded-2xl border border-[var(--color-border-soft)] bg-white p-5';
 
-/** An article of the tree as a link, or as plain text for a stub with no page to open. */
+/** An article of the tree as a link (a section page included, R-12), or as plain text for a stub with nothing to read. */
 const TreeArticleLink = ({ article }: { article: NavigationArticleDto }) => {
   const localize = useLocalizedPath();
-  return article.hasContent ? (
+  return hasReaderPage(article) ? (
     <>
       <Link to={localize(articleHref(article.slug))} className={linkClass}>
         {article.title}
@@ -33,6 +34,7 @@ const TreeArticleLink = ({ article }: { article: NavigationArticleDto }) => {
 /** The top level of the tree: each section with its first nested articles. */
 const Sections = ({ tree }: { tree: NavigationArticleDto[] | undefined }) => {
   const t = useLocale().homePage.sections;
+  const localize = useLocalizedPath();
   const titleId = useId();
   const sections = useMemo(() => homeSections(tree), [tree]);
 
@@ -58,7 +60,13 @@ const Sections = ({ tree }: { tree: NavigationArticleDto[] | undefined }) => {
                     </li>
                   ))}
                   {moreCount > 0 && (
-                    <li className="text-[var(--color-ink-subtle)]">{t.more.replace('{count}', String(moreCount))}</li>
+                    <li className="text-[var(--color-ink-subtle)]">
+                      {hasReaderPage(article) ? (
+                        <Link to={localize(articleHref(article.slug))} className={linkClass}>
+                          {t.more.replace('{count}', String(moreCount))}
+                        </Link>
+                      ) : t.more.replace('{count}', String(moreCount))}
+                    </li>
                   )}
                 </ul>
               )}
