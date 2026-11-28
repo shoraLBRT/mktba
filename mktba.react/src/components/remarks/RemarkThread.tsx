@@ -69,7 +69,7 @@ export const RemarkThread = ({ remark, onJump }: RemarkThreadProps) => {
       id={remarkElementId(remark.id)}
       tabIndex={-1}
       aria-label={`${where}: ${t.status[remark.status]}`}
-      className="space-y-2 rounded-xl border border-[var(--color-border-soft)] p-3 text-sm focus:outline-none focus:ring-4 focus:ring-[var(--color-focus-ring)]"
+      className="space-y-2 rounded-xl border border-[var(--color-border-soft)] p-3 text-sm focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-focus-ring)]"
     >
       <div className="flex flex-wrap items-center justify-between gap-2">
         <p className="m-0 font-medium text-[var(--color-ink-strong)]">{where}</p>

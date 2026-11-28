@@ -14,7 +14,7 @@ export const Switch = ({ checked, onChange, disabled, className, ...props }: Swi
     disabled={disabled}
     onClick={() => onChange(!checked)}
     className={cn(
-      'relative inline-flex h-5 w-9 flex-shrink-0 rounded-full border-2 border-transparent transition-colors duration-200 focus:outline-none focus:ring-4 focus:ring-[var(--color-focus-ring)]',
+      'relative inline-flex h-5 w-9 flex-shrink-0 rounded-full border-2 border-transparent transition-colors duration-200 focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-focus-ring)]',
       checked ? 'bg-[var(--color-brand-forest)]' : 'bg-[var(--color-border-soft)]',
       disabled ? 'cursor-not-allowed opacity-50' : 'cursor-pointer',
       className,

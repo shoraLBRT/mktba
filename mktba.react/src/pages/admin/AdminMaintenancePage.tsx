@@ -62,7 +62,7 @@ const AdminMaintenancePage: React.FC = () => {
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-[rgba(20,20,18,0.35)] p-4 backdrop-blur-sm">
           <Card className="w-full max-w-xl">
             <div className="border-b border-[var(--color-border-soft)] px-6 py-5">
-              <p className="mb-1 text-[10px] font-bold uppercase tracking-[0.12em] text-red-500">{t.cleanupDangerZone}</p>
+              <p className="mb-1 text-[10px] font-bold uppercase tracking-[0.12em] text-red-700">{t.cleanupDangerZone}</p>
               <h2 className="m-0 text-xl font-semibold text-[var(--color-ink-strong)]">{t.cleanupModalTitle}</h2>
             </div>
             <div className="space-y-4 px-6 py-5">

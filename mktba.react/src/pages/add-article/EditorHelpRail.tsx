@@ -327,7 +327,7 @@ export const EditorHelpRail = ({
                   className="block w-full resize-none overflow-hidden border-0 bg-transparent p-0 text-[12px] leading-5 text-[var(--color-ink-strong)] placeholder:text-[var(--color-ink-subtle)] outline-none focus:ring-0 disabled:opacity-60"
                 />
                 {summary.length > 0 && (
-                  <p className={`mt-1 text-end text-[10px] ${summary.length >= SUMMARY_MAX ? 'text-amber-500' : 'text-[var(--color-ink-subtle)]'}`}>
+                  <p className={`mt-1 text-end text-[10px] ${summary.length >= SUMMARY_MAX ? 'text-amber-700' : 'text-[var(--color-ink-subtle)]'}`}>
                     {summary.length}/{SUMMARY_MAX}
                   </p>
                 )}

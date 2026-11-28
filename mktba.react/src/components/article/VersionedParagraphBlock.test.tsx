@@ -79,6 +79,22 @@ describe('VersionedParagraphBlock', () => {
     expect(document.activeElement).toBe(tabAt(0));
   });
 
+  it('given a right-to-left page, when the left arrow is pressed on a tab, then the next tab is selected', () => {
+    render(
+      <div dir="rtl">
+        <Block />
+      </div>,
+    );
+    const tabAt = (index: number) => screen.getAllByRole('tab')[index];
+
+    fireEvent.keyDown(tabAt(0), { key: 'ArrowLeft' });
+    expect(tabAt(1).getAttribute('aria-selected')).toBe('true');
+    expect(document.activeElement).toBe(tabAt(1));
+
+    fireEvent.keyDown(tabAt(1), { key: 'ArrowRight' });
+    expect(tabAt(0).getAttribute('aria-selected')).toBe('true');
+  });
+
   it('given a key that is not a navigation key, when pressed on a tab, then the selection stays', () => {
     render(<Block />);
 

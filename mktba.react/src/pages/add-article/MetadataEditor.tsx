@@ -114,7 +114,7 @@ export const MetadataEditor = ({
             placeholder={text.summaryPlaceholder}
             className="resize-none rounded-xl text-[13px] leading-6"
           />
-          <p className={`mt-1 text-end text-[11px] ${summary.length >= SUMMARY_MAX ? 'text-amber-500' : 'text-[var(--color-ink-subtle)]'}`}>
+          <p className={`mt-1 text-end text-[11px] ${summary.length >= SUMMARY_MAX ? 'text-amber-700' : 'text-[var(--color-ink-subtle)]'}`}>
             {summary.length}/{SUMMARY_MAX}
           </p>
         </div>
@@ -201,7 +201,7 @@ export const MetadataEditor = ({
                       disabled={disabled}
                       onClick={() => onRemoveRelatedLink(link.id)}
                       aria-label={text.removeRelatedLink}
-                      className="h-6 w-6 rounded-full px-0 py-0 text-red-400 hover:bg-red-50 hover:text-red-600"
+                      className="h-6 w-6 rounded-full px-0 py-0 text-red-600 hover:bg-red-50 hover:text-red-700"
                     >
                       <Trash2 size={11} />
                     </Button>

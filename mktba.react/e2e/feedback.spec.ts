@@ -6,9 +6,9 @@ test.beforeEach(async ({ page }) => {
   await declineAnalytics(page);
 });
 
-/** Serious and critical axe violations on the page. Colour contrast is R-17 (#141). */
+/** Serious and critical axe violations on the page. Colour contrast included (R-17, #141). */
 const seriousViolations = async (page: Page): Promise<string[]> => {
-  const { violations } = await new AxeBuilder({ page }).disableRules(['color-contrast']).analyze();
+  const { violations } = await new AxeBuilder({ page }).analyze();
   return violations
     .filter((violation) => violation.impact === 'serious' || violation.impact === 'critical')
     .map((violation) => `${violation.id}: ${violation.nodes.map((node) => node.target.join(' ')).join(', ')}`);

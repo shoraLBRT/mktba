@@ -235,7 +235,7 @@ export const DocumentBlockEditor = ({
           type="button"
           data-testid={`block-remarks-${block.id}`}
           onClick={() => onShowRemark?.(remarks[0].id)}
-          className="mb-1 inline-flex items-center gap-1 rounded-full bg-amber-100 px-2 py-0.5 text-[11px] font-medium text-amber-900 hover:bg-amber-200 focus:outline-none focus:ring-4 focus:ring-[var(--color-focus-ring)]"
+          className="mb-1 inline-flex items-center gap-1 rounded-full bg-amber-100 px-2 py-0.5 text-[11px] font-medium text-amber-900 hover:bg-amber-200 focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-focus-ring)]"
         >
           <MessageSquare size={12} aria-hidden="true" />
           {formatMessage(locale.articleRemarks.blockBadge, { count: remarks.length })}

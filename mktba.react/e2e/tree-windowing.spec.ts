@@ -42,7 +42,7 @@ test('a tree of more than 300 articles keeps only the rows in view in the DOM an
     expect(rowsInDom).toBeLessThan(100);
     test.info().annotations.push({ type: 'rows in DOM', description: `${rowsInDom} of more than ${CHILDREN}` });
 
-    const { violations } = await new AxeBuilder({ page }).disableRules(['color-contrast']).analyze();
+    const { violations } = await new AxeBuilder({ page }).analyze();
     expect(violations
       .filter((violation) => violation.impact === 'serious' || violation.impact === 'critical')
       .map((violation) => violation.id)).toEqual([]);

@@ -50,7 +50,7 @@ test('an author with a published article has a public page with the profile and 
   await expect(page.getByTestId('author-avatar')).toHaveText('E');
   expect(await page.getByTestId('author-avatar').boundingBox()).toMatchObject({ width: 96, height: 96 });
 
-  const { violations } = await new AxeBuilder({ page }).disableRules(['color-contrast']).analyze();
+  const { violations } = await new AxeBuilder({ page }).analyze();
   expect(
     violations
       .filter((violation) => violation.impact === 'serious' || violation.impact === 'critical')
@@ -155,7 +155,7 @@ test('an article names its author and co-author with links to their pages, in th
   await page.goto(`/${article.slug}`);
   await expect(page.getByTestId('article-authors')).toHaveText(`Авторы: ${authorName}, ${coAuthorName}`);
   await expect(page.getByRole('link', { name: authorName })).toHaveAttribute('rel', 'author');
-  const { violations } = await new AxeBuilder({ page }).disableRules(['color-contrast']).analyze();
+  const { violations } = await new AxeBuilder({ page }).analyze();
   expect(
     violations
       .filter((violation) => violation.impact === 'serious' || violation.impact === 'critical')
