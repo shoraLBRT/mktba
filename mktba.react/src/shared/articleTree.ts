@@ -95,3 +95,47 @@ export const findAdjacentArticles = (
   walk(tree ?? []);
   return found ? { previous, next } : { previous: null, next: null };
 };
+
+const readableCache = new WeakMap<NavigationArticleDto, boolean>();
+
+/**
+ * Whether the article has a page worth opening, so it is shown as a link: it has content, or it is
+ * a section page ({@link isSectionPage}). A stub with nothing to read under it stays plain text.
+ * Remembered per tree node, so the tree's rows can ask for every article cheaply.
+ */
+export const hasReaderPage = (node: NavigationArticleDto): boolean => {
+  const cached = readableCache.get(node);
+  if (cached !== undefined) return cached;
+
+  const readable = node.hasContent || (node.children ?? []).some(hasReaderPage);
+  readableCache.set(node, readable);
+  return readable;
+};
+
+/**
+ * A section page (R-12, #138): a stub without content of its own that holds articles with content
+ * somewhere under it. Its page at `/{slug}` lists them instead of the stub's notice.
+ */
+export const isSectionPage = (node: NavigationArticleDto): boolean => !node.hasContent && hasReaderPage(node);
+
+/** An article of a section page's list, with the articles nested under it. */
+export type SectionEntry = {
+  article: NavigationArticleDto;
+  children: SectionEntry[];
+};
+
+/**
+ * What a section page lists: the articles under {@link section} in tree order, nested as in the
+ * tree. A stub with nothing to read under it is left out.
+ */
+export const sectionEntries = (section: NavigationArticleDto): SectionEntry[] =>
+  (section.children ?? [])
+    .filter(hasReaderPage)
+    .map((article) => ({ article, children: sectionEntries(article) }));
+
+/** How many articles with content a section's list holds, at any depth. */
+export const countSectionArticles = (entries: SectionEntry[]): number =>
+  entries.reduce(
+    (total, entry) => total + (entry.article.hasContent ? 1 : 0) + countSectionArticles(entry.children),
+    0,
+  );

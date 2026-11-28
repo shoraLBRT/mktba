@@ -105,6 +105,13 @@
     "paragraphComment": "Comment on paragraph {number}",
     "paragraphComments": "Comment on paragraph {number}; comments on it: {count}",
     "childArticles": "In this section",
+    "sectionKicker": "Section",
+    "sectionArticlesCount": {
+      "one": "{count} article in this section",
+      "other": "{count} articles in this section"
+    },
+    "sectionArticlesLabel": "Articles in this section",
+    "sectionDescription": "All articles in the section “{title}”.",
     "relatedArticles": "Related articles",
     "adjacentArticles": "Neighbouring articles",
     "previousArticle": "Previous article",

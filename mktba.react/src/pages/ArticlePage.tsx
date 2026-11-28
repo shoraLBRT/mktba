@@ -35,13 +35,27 @@ import NotFoundPage from './NotFoundPage';
 import { articleHref, authorHref, localizedArticleHref } from '../shared/slug';
 import { reviewersOf } from '../shared/articleVerification';
 import { feedbackHref } from '../shared/feedback';
-import { findAdjacentArticles, findArticlePath } from '../shared/articleTree';
+import { findAdjacentArticles, findArticlePath, hasReaderPage, isSectionPage, sectionEntries } from '../shared/articleTree';
+import type { ArticleContentDto, ArticleMetaDto } from '../shared/types/ApiTypes';
+import { ArticleSectionList } from '../components/article/ArticleSectionList';
 import { estimateReadingMinutes } from '../shared/readingTime';
 import { ARTICLE_OVERVIEW_ANCHOR } from '../shared/articleOutline';
 import { useHydrated } from '../shared/useHydrated';
 import { BackToTopButton } from '../components/article/BackToTopButton';
 import { ArticleCommentsSlot, type ParagraphCommentRequest } from '../components/comments/ArticleCommentsSlot';
 import { useHashAnchor } from '../components/article/useHashAnchor';
+
+/**
+ * A section page's metadata (R-12, #138). A stub is noindex (O-07), but a section page has its list
+ * to show, so it is indexed unless the editor marked the article noindex or it is not Published (an
+ * editor's tree holds drafts); with no description of its own it describes the list.
+ */
+const sectionMeta = (content: ArticleContentDto, published: boolean, descriptionTemplate: string): ArticleMetaDto => ({
+  title: content.meta?.title ?? content.title,
+  description: content.meta?.description ?? formatMessage(descriptionTemplate, { title: content.title }),
+  socialImageUrl: content.meta?.socialImageUrl ?? null,
+  noIndex: (content.seo?.noIndex ?? false) || !published,
+});
 
 const ArticlePage: React.FC = () => {
   const locale = useLocale();
@@ -131,23 +145,31 @@ const ArticlePage: React.FC = () => {
         id: article.id,
         slug: article.slug,
         title: article.title,
-        hasContent: article.hasContent,
+        hasContent: hasReaderPage(article),
       })),
     [articlePath],
+  );
+
+  // A stub with articles to read under it is a section page (R-12, #138): it lists them instead of
+  // the stub's notice, and the footer's «В этом разделе» would only repeat the list.
+  const treeNode = articlePath[articlePath.length - 1];
+  const sectionList = useMemo(
+    () => (treeNode && isSectionPage(treeNode) ? sectionEntries(treeNode) : null),
+    [treeNode],
   );
 
   // The bottom of the page reads the same tree as the breadcrumbs: the public one hides
   // non-Published articles, so neither the children nor the neighbours can name one.
   const childArticles = useMemo(
     () =>
-      (articlePath[articlePath.length - 1]?.children ?? []).map((child) => ({
+      sectionList ? [] : (treeNode?.children ?? []).map((child) => ({
         id: child.id,
         slug: child.slug,
         title: child.title,
-        hasContent: child.hasContent,
+        hasContent: hasReaderPage(child),
         isVerified: child.isVerified,
       })),
-    [articlePath],
+    [treeNode, sectionList],
   );
 
   const adjacentArticles = useMemo(
@@ -268,7 +290,9 @@ const ArticlePage: React.FC = () => {
     ? (
       <>
         <ArticleMeta
-          meta={articleContent.meta}
+          meta={sectionList && treeNode
+            ? sectionMeta(articleContent, treeNode.status === 'Published', locale.articlePage.sectionDescription)
+            : articleContent.meta}
           slug={articleContent.slug}
           locale={articleContent.locale}
           translations={articleContent.translations}
@@ -365,6 +389,11 @@ const ArticlePage: React.FC = () => {
             </p>
           ) : null}
 
+          {sectionList && (
+            <p className="m-0 mb-1 text-sm font-semibold uppercase tracking-[0.08em] text-[var(--color-ink-subtle)]">
+              {locale.articlePage.sectionKicker}
+            </p>
+          )}
           <h1 lang={contentLanguage} className="mb-4 text-[28px] font-bold tracking-[-0.03em] text-[var(--color-ink-strong)]">
             {articleContent.title}
           </h1>
@@ -388,13 +417,15 @@ const ArticlePage: React.FC = () => {
             <ArticleInfoboxPanel infobox={articleContent.infobox} />
           </div>
 
-          <ArticleParagraphList
-            paragraphs={renderedParagraphs}
-            outline={outline}
-            onSelect={selectAlternative}
-            onComment={commentOnParagraph}
-            commentCounts={paragraphCounts?.articleId === articleId ? paragraphCounts.counts : undefined}
-          />
+          {sectionList ? <ArticleSectionList entries={sectionList} /> : (
+            <ArticleParagraphList
+              paragraphs={renderedParagraphs}
+              outline={outline}
+              onSelect={selectAlternative}
+              onComment={commentOnParagraph}
+              commentCounts={paragraphCounts?.articleId === articleId ? paragraphCounts.counts : undefined}
+            />
+          )}
           {renderedParagraphs.length > 0 && <div ref={textEndRef} aria-hidden="true" />}
           </div>
 

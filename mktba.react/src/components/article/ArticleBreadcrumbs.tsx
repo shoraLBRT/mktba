@@ -8,7 +8,7 @@ export type BreadcrumbArticle = {
   id: number;
   slug: string;
   title: string;
-  /** False for a stub: it has no page worth opening, so its title is shown without a link. */
+  /** False for a stub with nothing to read under it (`hasReaderPage`): its title is shown without a link. */
   hasContent: boolean;
 };
 

@@ -1,5 +1,13 @@
 import { describe, expect, it } from 'vitest';
-import { collectValidParents, findAdjacentArticles, findArticlePath } from './articleTree';
+import {
+  collectValidParents,
+  countSectionArticles,
+  findAdjacentArticles,
+  findArticlePath,
+  hasReaderPage,
+  isSectionPage,
+  sectionEntries,
+} from './articleTree';
 import type { NavigationArticleDto } from './types/ApiTypes';
 
 const node = (id: number, title: string, children: NavigationArticleDto[] = [], hasContent = true) =>
@@ -86,5 +94,47 @@ describe('findAdjacentArticles', () => {
   it('given an article the tree does not hold or no tree, when looking, then both sides are empty', () => {
     expect(ids(99)).toEqual([null, null]);
     expect(findAdjacentArticles(undefined, 1)).toEqual({ previous: null, next: null });
+  });
+});
+
+describe('section pages', () => {
+  const section = node(1, 'Ибадат', [
+    node(2, 'Намаз', [node(3, 'Омовение'), node(4, 'Заглушка', [], false)]),
+    node(5, 'Пост', [node(6, 'Сухур')], false),
+    node(7, 'Пустой раздел', [node(8, 'Ещё заглушка', [], false)], false),
+  ], false);
+
+  it('given a stub holding articles with content, when asked, then it is a section page and has a page', () => {
+    expect(isSectionPage(section)).toBe(true);
+    expect(hasReaderPage(section)).toBe(true);
+  });
+
+  it('given a stub with nothing to read under it, when asked, then it has no page', () => {
+    const empty = section.children![2];
+
+    expect(isSectionPage(empty)).toBe(false);
+    expect(hasReaderPage(empty)).toBe(false);
+  });
+
+  it('given an article with content and children, when asked, then it has a page but is not a section page', () => {
+    const article = section.children![0];
+
+    expect(hasReaderPage(article)).toBe(true);
+    expect(isSectionPage(article)).toBe(false);
+  });
+
+  it('given a section, when listing, then keeps the tree order and nesting and leaves out empty stubs', () => {
+    const entries = sectionEntries(section);
+    const shape = (list: typeof entries): unknown[] =>
+      list.map((entry) => [entry.article.id, shape(entry.children)]);
+
+    expect(shape(entries)).toEqual([
+      [2, [[3, []]]],
+      [5, [[6, []]]],
+    ]);
+  });
+
+  it('given a section, when counting, then counts every article with content at any depth, not the stubs', () => {
+    expect(countSectionArticles(sectionEntries(section))).toBe(3);
   });
 });

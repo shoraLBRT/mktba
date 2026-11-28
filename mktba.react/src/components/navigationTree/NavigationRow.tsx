@@ -7,6 +7,7 @@ import { setSectionCollapsed } from '../../shared/navigationTreeState';
 import { localizedArticleHref } from '../../shared/slug';
 import type { NavigationArticleDto } from '../../shared/types/ApiTypes';
 import { opensEditorOf } from './windowing';
+import { hasReaderPage } from '../../shared/articleTree';
 
 /** What the tree hands to every row: the same in the nested and in the windowed mode. */
 export interface NavigationRowActions {
@@ -119,7 +120,7 @@ export const NavigationRow: React.FC<NavigationRowProps> = React.memo(
     const childCount = article.children?.length ?? 0;
     const hasChildren = childCount > 0;
     const opensEditor = opensEditorOf(article, showArticleEditActions);
-    const isClickable = article.hasContent || opensEditor;
+    const isClickable = hasReaderPage(article) || opensEditor;
     const dropPosition = dragAndDrop?.dropPositionOf(article.id) ?? null;
 
     return (

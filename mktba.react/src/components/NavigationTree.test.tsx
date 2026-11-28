@@ -266,12 +266,24 @@ describe('NavigationTree keyboard navigation', () => {
     expect(document.activeElement).toBe(link('Условия'));
   });
 
-  it('given a stub section without a link, when walking down, then its toggle takes the focus', () => {
+  it('given a stub section with articles under it, when walking down, then its link to the section page takes the focus (R-12)', () => {
     renderReaderTree();
     link('Пост').focus();
 
     press('ArrowDown');
 
+    expect(document.activeElement).toBe(link('Закят'));
+    expect(link('Закят').getAttribute('href')).toBe('/a6');
+  });
+
+  it('given a stub section with only stubs under it, when walking down, then it has no link and its toggle takes the focus', () => {
+    const navigationTree = [node(4, 'Пост'), { ...node(6, 'Закят', [{ ...node(7, 'Нисаб'), hasContent: false }]), hasContent: false }];
+    renderReaderTree('/', { navigationTree });
+    link('Пост').focus();
+
+    press('ArrowDown');
+
+    expect(screen.queryByRole('link', { name: 'Закят' })).toBeNull();
     expect(document.activeElement).toBe(screen.getByText('Закят').parentElement?.querySelector('button'));
   });
 

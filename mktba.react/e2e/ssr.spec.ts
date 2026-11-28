@@ -255,6 +255,49 @@ test('the server marks a published stub without content noindex and leaves it ou
   expect(await (await request.get('/sitemap.xml')).text()).not.toContain(`/${stub.slug}<`);
 });
 
+test('the server sends a stub with articles under it as an indexable section page listing them (R-12)', async ({ request }) => {
+  const stamp = Date.now();
+  const text = [{ order: 1, opinions: [{ content: 'Текст', isDefault: true, schoolIds: [] }] }];
+  const section = await publishArticle(request, `Раздел списка ${stamp}`, null);
+  const inSection = { parentArticleId: section.id };
+  const first = await publishArticle(request, `Первая раздела ${stamp}`, text, inSection);
+  const nested = await publishArticle(request, `Подраздел ${stamp}`, null, inSection);
+  const deep = await publishArticle(request, `Глубокая раздела ${stamp}`, text, { parentArticleId: nested.id });
+  const empty = await publishArticle(request, `Пустая заглушка ${stamp}`, null, inSection);
+  const draft = await request.post(`${API_URL}/articles/content`, {
+    headers: section.headers,
+    data: { title: `Черновик раздела ${stamp}`, paragraphs: text, ...inSection },
+  });
+  expect(draft.status()).toBe(201);
+  const draftId = (await draft.json() as { id: number }).id;
+
+  try {
+    const response = await request.get(`/${section.slug}`);
+    const html = await response.text();
+
+    expect(response.status()).toBe(200);
+    expect(metaContent(html, 'robots')).toBeNull();
+    expect(html).toMatch(new RegExp(`<link rel="canonical" href="https?://[^/"]+/${section.slug}"`));
+    const list = /<section[^>]*data-testid="section-articles"[^>]*>([^]*?)<\/section>/.exec(html)?.[1] ?? '';
+    expect(linkedSlugs(list)).toEqual([first.slug, nested.slug, deep.slug]);
+    expect(list).toContain('2 статьи в разделе');
+    expect(list).not.toContain(`Пустая заглушка ${stamp}`);
+    expect(list).not.toContain(`Черновик раздела ${stamp}`);
+    expect(html).not.toContain('Текст этой статьи ещё не написан.');
+    expect(html).not.toContain('data-testid="article-children"');
+
+    // The article under it links back to the section in its breadcrumbs.
+    const deepHtml = await (await request.get(`/${deep.slug}`)).text();
+    const trail = /<nav[^>]*data-testid="article-breadcrumbs"[^>]*>([\s\S]*?)<\/nav>/.exec(deepHtml)?.[1] ?? '';
+    expect(linkedSlugs(trail)).toEqual(expect.arrayContaining([section.slug, nested.slug]));
+  } finally {
+    // Later specs share the tree (the windowed tree spec counts on where its rows fall): leave it as it was.
+    for (const id of [deep.id, nested.id, first.id, empty.id, draftId, section.id]) {
+      await request.delete(`${API_URL}/articles/${id}`, { headers: section.headers });
+    }
+  }
+});
+
 /** The steps of the article's breadcrumb trail in raw HTML, in order (R-06). */
 const breadcrumbSteps = (html: string): string[] => {
   const trail = /<nav[^>]*data-testid="article-breadcrumbs"[^>]*>([\s\S]*?)<\/nav>/.exec(html)?.[1] ?? '';
