@@ -104,6 +104,8 @@ public abstract class EndpointAuthorizationMatrixTests
         ["PUT /comments/{id:int}"] = Policies.Authenticated,
         ["DELETE /comments/{id:int}"] = Policies.Authenticated,
         ["POST /comments/{id:int}/reports"] = Policies.Authenticated,
+        ["PUT /comments/{id:int}/pin"] = Policies.Authenticated,
+        ["DELETE /comments/{id:int}/pin"] = Policies.Authenticated,
         ["GET /comments/moderation"] = Policies.CanModerateComments,
         ["POST /comments/{id:int}/moderation"] = Policies.CanModerateComments,
         ["GET /comments/bans"] = Policies.CanModerateComments,

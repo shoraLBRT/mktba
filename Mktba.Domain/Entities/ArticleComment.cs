@@ -80,6 +80,18 @@ public class ArticleComment
     public int? ModeratedById { get; set; }
 
     public User? ModeratedBy { get; set; }
+
+    /// <summary>
+    /// When the article's author or an admin pinned this top-level comment over the others (C-04, #130;
+    /// UTC); null while it is not pinned. At most one comment of an article is pinned: pinning another
+    /// unpins it. The list puts it first only while it is published and not deleted.
+    /// </summary>
+    public DateTime? PinnedAt { get; set; }
+
+    /// <summary>Who pinned it; null while it is not pinned or once that user is deleted.</summary>
+    public int? PinnedById { get; set; }
+
+    public User? PinnedBy { get; set; }
 }
 
 /// <summary>Whether readers see a comment (C-02, #128). Stored by name.</summary>

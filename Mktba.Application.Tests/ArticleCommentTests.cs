@@ -319,6 +319,78 @@ public sealed class ArticleCommentTests : IDisposable
         page.Paragraphs.Should().Equal(new ArticleCommentParagraphCountDto(first, 2));
     }
 
+    [Fact]
+    public async Task GivenCommentsOfTheAuthorACoAuthorAndScholars_WhenListing_ThenOnlyTheArticlesAuthorsAndVerifiedScholarsCarryBadges()
+    {
+        var author = await UserAsync(UserRole.Author, "Автор");
+        var coAuthor = await UserAsync(UserRole.Author, "Соавтор");
+        var scholar = await UserAsync(UserRole.Scholar, "Учёный");
+        var roleOnly = await UserAsync(UserRole.Scholar, "Без заявки");
+        var reader = await UserAsync(name: "Читатель");
+        var articleId = await ArticleAsync(authorId: author);
+        _db.ArticleCoAuthors.Add(new ArticleCoAuthor { ArticleId = articleId, UserId = coAuthor });
+        _db.ScholarApplications.Add(new ScholarApplication
+        {
+            UserId = scholar, Degree = "Магистр", Institution = "Аль-Азхар", Specialization = "Фикх",
+            Status = ScholarApplicationStatus.Approved, SubmittedAt = Now, ClosedAt = Now,
+        });
+        await _db.SaveChangesAsync();
+
+        foreach (var user in new[] { author, coAuthor, scholar, roleOnly, reader })
+        {
+            await Service().CreateAsync(articleId, user, new ArticleCommentCreateDto("Комментарий", null, null), default);
+            _clock.Advance(TimeSpan.FromMinutes(1));
+        }
+
+        var page = await Service().ListAsync(articleId, null, 1, 20, default);
+        page.Items.Select(item => (item.AuthorName, item.IsArticleAuthor, item.IsScholar)).Should().Equal(
+            ("Автор", true, false), ("Соавтор", true, false), ("Учёный", false, true), ("Без заявки", false, false), ("Читатель", false, false));
+        var own = await Service().CreateAsync(articleId, scholar, new ArticleCommentCreateDto("Ещё", null, null), default);
+        own.IsScholar.Should().BeTrue();
+    }
+
+    [Fact]
+    public async Task GivenComments_WhenTheArticlesAuthorPinsOne_ThenItOpensTheFirstPageAnotherPinReplacesItAndOnlyAuthorsAndAdminsMayPin()
+    {
+        var author = await UserAsync(UserRole.Author, "Автор");
+        var reader = await UserAsync(name: "Читатель");
+        var admin = await UserAsync(UserRole.Admin, "Админ");
+        var articleId = await ArticleAsync(authorId: author);
+        var first = await Service().CreateAsync(articleId, reader, new ArticleCommentCreateDto("Первый", null, null), default);
+        _clock.Advance(TimeSpan.FromMinutes(1));
+        var reply = await Service().CreateAsync(articleId, author, new ArticleCommentCreateDto("Ответ", first.Id, null), default);
+        _clock.Advance(TimeSpan.FromMinutes(1));
+        var second = await Service().CreateAsync(articleId, reader, new ArticleCommentCreateDto("Второй", null, null), default);
+        _clock.Advance(TimeSpan.FromMinutes(1));
+        var third = await Service().CreateAsync(articleId, reader, new ArticleCommentCreateDto("Третий", null, null), default);
+
+        (await Service().ListAsync(articleId, author, 1, 20, default)).Items
+            .Select(item => (item.Id, item.CanPin)).Should().Equal((first.Id, true), (reply.Id, false), (second.Id, true), (third.Id, true));
+        (await Service().ListAsync(articleId, reader, 1, 20, default)).Items.Should().OnlyContain(item => !item.CanPin);
+        await FluentActions.Awaiting(() => Service().PinAsync(second.Id, reader, true, default))
+            .Should().ThrowAsync<ForbiddenException>();
+        (await FluentActions.Awaiting(() => Service().PinAsync(reply.Id, author, true, default))
+            .Should().ThrowAsync<ConflictException>()).Which.Error.Code.Should().Be("comment_pin_reply");
+
+        await Service().PinAsync(third.Id, author, true, default);
+        await Service().PinAsync(third.Id, author, true, default);
+        var pinned = await Service().ListAsync(articleId, null, 1, 2, default);
+        pinned.Items.Select(item => (item.Id, item.IsPinned)).Should().Equal((third.Id, true), (first.Id, false), (reply.Id, false));
+        (await Service().ListAsync(articleId, null, 2, 2, default)).Items.Select(item => item.Id).Should().Equal(second.Id);
+
+        await Service().PinAsync(second.Id, admin, true, default);
+        (await Service().ListAsync(articleId, null, 1, 20, default)).Items
+            .Select(item => (item.Id, item.IsPinned)).Should().Equal((second.Id, true), (first.Id, false), (reply.Id, false), (third.Id, false));
+
+        await Service().DeleteAsync(second.Id, reader, default);
+        (await Service().ListAsync(articleId, null, 1, 20, default)).Items.Select(item => item.Id).Should().Equal(first.Id, reply.Id, third.Id);
+        (await FluentActions.Awaiting(() => Service().PinAsync(second.Id, author, true, default))
+            .Should().ThrowAsync<ConflictException>()).Which.Error.Code.Should().Be("comment_deleted");
+        await Service().PinAsync(second.Id, author, false, default);
+        _db.ChangeTracker.Clear();
+        (await _db.ArticleComments.CountAsync(comment => comment.PinnedAt != null)).Should().Be(0);
+    }
+
     private async Task<int> ParagraphAsync(int articleId, int order, params (string Content, bool IsDefault)[] opinions)
     {
         var paragraph = new Paragraph
@@ -349,10 +421,11 @@ public sealed class ArticleCommentTests : IDisposable
         return user.Id;
     }
 
-    private async Task<int> ArticleAsync(ArticleStatus status = ArticleStatus.Published, bool trashed = false)
+    private async Task<int> ArticleAsync(ArticleStatus status = ArticleStatus.Published, bool trashed = false, int? authorId = null)
     {
         var article = new Article
         {
+            AuthorId = authorId,
             Title = "Намаз путника",
             Slug = $"a-{Guid.NewGuid():N}",
             Status = status,

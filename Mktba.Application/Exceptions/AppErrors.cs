@@ -476,6 +476,13 @@ public static class AppErrors
     public static AppError CommentParagraphInvalid =>
         new("comment_paragraph_invalid", "The paragraph is not in the article, or a reply names one.");
 
+    // Pinning a comment (C-04)
+    public static AppError CommentPinReply =>
+        new("comment_pin_reply", "Only a top-level comment can be pinned.");
+
+    public static AppError CommentPending =>
+        new("comment_pending", "The comment is waiting for a moderator.");
+
     public static AppError CommentAlreadyReported =>
         new("comment_already_reported", "You have already reported this comment.");
 

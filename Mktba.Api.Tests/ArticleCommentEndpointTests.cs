@@ -207,9 +207,32 @@ public abstract class ArticleCommentEndpointTests
     }
 
     /// <summary>A reader with a confirmed address and a display name: one who may comment.</summary>
-    private async Task<(HttpClient Client, int UserId)> ReaderAsync(string displayName)
+    [Fact]
+    public async Task GivenCommentsOfAReaderAndTheAuthor_WhenTheAuthorPinsOne_ThenItIsListedFirstAndTheAuthorsCommentCarriesTheBadge()
     {
-        var (client, userId) = await RoleClients.CreateAsync(_factory, UserRole.Reader);
+        var (admin, _) = await RoleClients.CreateAsync(_factory, UserRole.Admin);
+        var (author, _) = await ReaderAsync("Автор", UserRole.Author);
+        var (reader, _) = await ReaderAsync("Читатель");
+        var articleId = await PublishedArticleAsync(author, admin);
+        var first = await ReadAsync(await author.PostAsJsonAsync(
+            $"/articles/{articleId}/comments", new ArticleCommentCreateDto("От автора", null, null), ApiJson.Options));
+        var second = await ReadAsync(await reader.PostAsJsonAsync(
+            $"/articles/{articleId}/comments", new ArticleCommentCreateDto("Вопрос", null, null), ApiJson.Options));
+
+        (await reader.PutAsync($"/comments/{second.Id}/pin", null)).StatusCode.Should().Be(HttpStatusCode.Forbidden);
+        (await author.PutAsync($"/comments/{second.Id}/pin", null)).StatusCode.Should().Be(HttpStatusCode.NoContent);
+
+        var page = (await _factory.CreateClient().GetFromJsonAsync<ArticleCommentPageDto>($"/articles/{articleId}/comments", ApiJson.Options))!;
+        page.Items.Select(item => (item.Id, item.IsPinned, item.IsArticleAuthor, item.CanPin)).Should().Equal(
+            (second.Id, true, false, false), (first.Id, false, true, false));
+        (await author.DeleteAsync($"/comments/{second.Id}/pin")).StatusCode.Should().Be(HttpStatusCode.NoContent);
+        (await author.GetFromJsonAsync<ArticleCommentPageDto>($"/articles/{articleId}/comments", ApiJson.Options))!.Items
+            .Select(item => (item.Id, item.IsPinned, item.CanPin)).Should().Equal((first.Id, false, true), (second.Id, false, true));
+    }
+
+    private async Task<(HttpClient Client, int UserId)> ReaderAsync(string displayName, UserRole role = UserRole.Reader)
+    {
+        var (client, userId) = await RoleClients.CreateAsync(_factory, role);
         using var scope = _factory.Services.CreateScope();
         var db = scope.ServiceProvider.GetRequiredService<MktbaDbContext>();
         var user = await db.Users.SingleAsync(u => u.Id == userId);
