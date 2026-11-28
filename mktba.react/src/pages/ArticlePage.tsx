@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useMemo, useRef } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useLocation, useNavigate, useParams } from 'react-router';
 import { useQuery } from '@tanstack/react-query';
 import { getArticleContentById, getArticleContentBySlug, getArticleVerification } from '../services/Article/articleService';
@@ -40,7 +40,7 @@ import { estimateReadingMinutes } from '../shared/readingTime';
 import { ARTICLE_OVERVIEW_ANCHOR } from '../shared/articleOutline';
 import { useHydrated } from '../shared/useHydrated';
 import { BackToTopButton } from '../components/article/BackToTopButton';
-import { ArticleCommentsSlot } from '../components/comments/ArticleCommentsSlot';
+import { ArticleCommentsSlot, type ParagraphCommentRequest } from '../components/comments/ArticleCommentsSlot';
 import { useHashAnchor } from '../components/article/useHashAnchor';
 
 const ArticlePage: React.FC = () => {
@@ -172,6 +172,21 @@ const ArticlePage: React.FC = () => {
 
   const { renderedParagraphs, setAlternative } = useRenderedParagraphs(articleContent?.paragraphs, schools, selectedSchoolId);
   const outline = useArticleOutline(renderedParagraphs);
+
+  // Comments on a paragraph (C-03, #129): a paragraph's button asks the comments for a form about it;
+  // the comments, once loaded, tell how many each paragraph has. Both belong to the article shown.
+  const [paragraphComment, setParagraphComment] = useState<{ articleId: number; request: ParagraphCommentRequest } | null>(null);
+  const [paragraphCounts, setParagraphCounts] = useState<{ articleId: number; counts: ReadonlyMap<number, number> } | null>(null);
+  const commentParagraphs = useMemo(
+    () => renderedParagraphs.map((paragraph) => ({ id: paragraph.paragraphId, content: paragraph.activeOpinion?.content ?? '' })),
+    [renderedParagraphs],
+  );
+  const commentOnParagraph = useCallback((paragraphId: number) => {
+    setParagraphComment((current) => ({ articleId, request: { paragraphId, nonce: (current?.request.nonce ?? 0) + 1 } }));
+  }, [articleId]);
+  const receiveParagraphCounts = useCallback((counts: ReadonlyMap<number, number>) => {
+    setParagraphCounts({ articleId, counts });
+  }, [articleId]);
   const tocItems = useTocItems(outline);
 
   const hydrated = useHydrated();
@@ -373,7 +388,13 @@ const ArticlePage: React.FC = () => {
             <ArticleInfoboxPanel infobox={articleContent.infobox} />
           </div>
 
-          <ArticleParagraphList paragraphs={renderedParagraphs} outline={outline} onSelect={selectAlternative} />
+          <ArticleParagraphList
+            paragraphs={renderedParagraphs}
+            outline={outline}
+            onSelect={selectAlternative}
+            onComment={commentOnParagraph}
+            commentCounts={paragraphCounts?.articleId === articleId ? paragraphCounts.counts : undefined}
+          />
           {renderedParagraphs.length > 0 && <div ref={textEndRef} aria-hidden="true" />}
           </div>
 
@@ -390,7 +411,13 @@ const ArticlePage: React.FC = () => {
             }))}
           />
 
-          <ArticleCommentsSlot key={articleContent.id} articleId={articleContent.id} />
+          <ArticleCommentsSlot
+            key={articleContent.id}
+            articleId={articleContent.id}
+            paragraphs={commentParagraphs}
+            request={paragraphComment?.articleId === articleContent.id ? paragraphComment.request : null}
+            onParagraphCounts={receiveParagraphCounts}
+          />
         </div>
       </article>
 

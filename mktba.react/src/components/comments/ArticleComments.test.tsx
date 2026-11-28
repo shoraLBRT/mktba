@@ -12,6 +12,7 @@ import {
 } from '../../services/commentService';
 import type { ArticleCommentDto, ArticleCommentPageDto, ArticleCommentViewerDto } from '../../shared/types/ApiTypes';
 import ArticleComments from './ArticleComments';
+import type { ArticleCommentsProps } from './ArticleCommentsSlot';
 
 vi.mock('../../services/commentService', async (importOriginal) => ({
   ...(await importOriginal<typeof import('../../services/commentService')>()),
@@ -46,21 +47,23 @@ const page = (items: ArticleCommentDto[], viewer: ArticleCommentViewerDto, patch
   page: 1,
   pageSize: 20,
   viewer,
+  paragraphs: [],
   ...patch,
 });
 
 const canComment: ArticleCommentViewerDto = { canComment: true };
 
-const renderComments = () =>
-  render(
-    <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
-      <LocalizationProvider>
-        <MemoryRouter>
-          <ArticleComments articleId={12} />
-        </MemoryRouter>
-      </LocalizationProvider>
-    </QueryClientProvider>,
-  );
+const comments = (props: Partial<ArticleCommentsProps> = {}) => (
+  <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
+    <LocalizationProvider>
+      <MemoryRouter>
+        <ArticleComments articleId={12} {...props} />
+      </MemoryRouter>
+    </LocalizationProvider>
+  </QueryClientProvider>
+);
+
+const renderComments = (props: Partial<ArticleCommentsProps> = {}) => render(comments(props));
 
 afterEach(() => {
   cleanup();
@@ -118,8 +121,46 @@ describe('ArticleComments', () => {
     fireEvent.change(await screen.findByLabelText('Ваш комментарий'), { target: { value: 'Спасибо!' } });
     fireEvent.click(screen.getByRole('button', { name: 'Отправить' }));
 
-    await waitFor(() => expect(createArticleComment).toHaveBeenCalledWith(12, { body: 'Спасибо!', parentId: null, website: '' }));
+    await waitFor(() => expect(createArticleComment).toHaveBeenCalledWith(12, { body: 'Спасибо!', parentId: null, website: '', paragraphId: null }));
     await waitFor(() => expect(getArticleComments).toHaveBeenCalledTimes(2));
+  });
+
+  it('comments on the paragraph a button asked for, quotes the paragraphs of comments and reports the counts', async () => {
+    vi.mocked(getArticleComments).mockResolvedValue(page(
+      [
+        comment(1, { paragraph: { id: 21, excerpt: 'Второй абзац целиком' } }),
+        comment(2, { paragraph: { id: null, excerpt: 'Удалённый абзац' } }),
+      ],
+      canComment,
+      { paragraphs: [{ paragraphId: 21, count: 1 }] },
+    ));
+    vi.mocked(createArticleComment).mockResolvedValue(comment(5));
+    const onParagraphCounts = vi.fn();
+    const paragraphs = [{ id: 20, content: '## Начало' }, { id: 21, content: '**Второй** абзац' }];
+    document.body.insertAdjacentHTML('beforeend', '<section data-paragraph="21"></section>');
+
+    const view = renderComments({ paragraphs, onParagraphCounts });
+    const [onSecond, onRemoved] = await screen.findAllByTestId('comment');
+    expect(within(onSecond).getByText('К абзацу 2')).toBeTruthy();
+    expect(within(onSecond).getByText('Второй абзац целиком')).toBeTruthy();
+    fireEvent.click(within(onSecond).getByRole('button', { name: 'Показать абзац в статье' }));
+    expect(document.querySelector('[data-paragraph="21"]')?.getAttribute('data-highlighted')).toBe('true');
+    expect(within(onRemoved).getByText('К абзацу, которого больше нет в статье')).toBeTruthy();
+    expect(within(onRemoved).queryByRole('button', { name: 'Показать абзац в статье' })).toBeNull();
+    await waitFor(() => expect(onParagraphCounts).toHaveBeenCalledWith(new Map([[21, 1]])));
+
+    const select = screen.getByLabelText<HTMLSelectElement>('К чему');
+    expect([...select.options].map((option) => option.text)).toEqual(['Ко всей статье', 'Абзац 1: Начало', 'Абзац 2: Второй абзац']);
+    expect(select.value).toBe('');
+    view.rerender(comments({ paragraphs, onParagraphCounts, request: { paragraphId: 21, nonce: 1 } }));
+    expect(select.value).toBe('21');
+    expect(document.activeElement).toBe(screen.getByLabelText('Ваш комментарий'));
+    fireEvent.change(screen.getByLabelText('Ваш комментарий'), { target: { value: 'Про второй' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Отправить' }));
+
+    await waitFor(() => expect(createArticleComment).toHaveBeenCalledWith(12, { body: 'Про второй', parentId: null, website: '', paragraphId: 21 }));
+    await waitFor(() => expect(select.value).toBe(''));
+    document.querySelector('[data-paragraph="21"]')?.remove();
   });
 
   it('replies to a comment, edits one of the reader\'s own and deletes it after confirming', async () => {

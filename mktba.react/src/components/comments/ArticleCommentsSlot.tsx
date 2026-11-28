@@ -8,8 +8,23 @@ const LoadFailed: React.FC = () => {
   return <p role="alert" className="text-sm text-red-600">{t.loadError}</p>;
 };
 
+/** A paragraph of the article as the comments know it (C-03, #129): its id and the text shown now. */
+export type CommentParagraph = { id: number; content: string };
+
+/** The reader pressed a paragraph's comment button; `nonce` tells a second press on the same paragraph apart. */
+export type ParagraphCommentRequest = { paragraphId: number; nonce: number };
+
+export type ArticleCommentsProps = {
+  articleId: number;
+  /** The article's paragraphs in order, for the choice of paragraph and the quotes' numbers. */
+  paragraphs?: readonly CommentParagraph[];
+  request?: ParagraphCommentRequest | null;
+  /** Gets the published comments per paragraph id whenever the list loads. */
+  onParagraphCounts?: (counts: ReadonlyMap<number, number>) => void;
+};
+
 const ArticleComments = lazy(() =>
-  import('./ArticleComments').catch(() => ({ default: LoadFailed as React.FC<{ articleId: number }> })),
+  import('./ArticleComments').catch(() => ({ default: LoadFailed as React.FC<ArticleCommentsProps> })),
 );
 
 /** How far below the screen the comments start loading. */
@@ -21,10 +36,18 @@ const LOAD_MARGIN = '600px 0px';
  * the reader scrolls near them or presses the button, so the article's first load stays as it was
  * and search engines never see comments as the article's text (C-06, #132).
  */
-export const ArticleCommentsSlot: React.FC<{ articleId: number }> = ({ articleId }) => {
+export const ArticleCommentsSlot: React.FC<ArticleCommentsProps> = ({ articleId, paragraphs, request, onParagraphCounts }) => {
   const t = useLocale().articleComments;
-  const [open, setOpen] = useState(false);
+  const [loadAsked, setOpen] = useState(false);
+  // A paragraph's comment button (C-03, #129) opens the comments too, and brings them into view.
+  const open = loadAsked || request != null;
   const ref = useRef<HTMLElement>(null);
+
+  useEffect(() => {
+    if (request) {
+      ref.current?.scrollIntoView?.({ block: 'start' });
+    }
+  }, [request]);
 
   useEffect(() => {
     const node = ref.current;
@@ -49,7 +72,7 @@ export const ArticleCommentsSlot: React.FC<{ articleId: number }> = ({ articleId
       <h2 id="comments-title" className="mb-3 text-xl font-semibold text-[var(--color-ink-strong)]">{t.title}</h2>
       {open ? (
         <Suspense fallback={<p role="status" className="text-sm text-[var(--color-ink-muted)]">{t.loading}</p>}>
-          <ArticleComments articleId={articleId} />
+          <ArticleComments articleId={articleId} paragraphs={paragraphs} request={request} onParagraphCounts={onParagraphCounts} />
         </Suspense>
       ) : (
         <Button onClick={() => setOpen(true)}>{t.show}</Button>

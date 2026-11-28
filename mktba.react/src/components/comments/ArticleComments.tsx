@@ -1,4 +1,4 @@
-import React, { useId, useRef, useState } from 'react';
+import React, { useEffect, useId, useMemo, useRef, useState } from 'react';
 import { useInfiniteQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { Link } from 'react-router';
 import { APP_CONSTANTS } from '../../constants/AppConstants';
@@ -18,24 +18,34 @@ import {
   COMMENT_BODY_MAX_LENGTH,
   commentLength,
   commentRows,
+  highlightParagraph,
+  paragraphExcerpt,
   templateParts,
   type CommentRow,
 } from '../../shared/articleComments';
-import type { ArticleCommentDto, ArticleCommentReportReason, ArticleCommentViewerDto } from '../../shared/types/ApiTypes';
+import type {
+  ArticleCommentDto,
+  ArticleCommentParagraphDto,
+  ArticleCommentReportReason,
+  ArticleCommentViewerDto,
+} from '../../shared/types/ApiTypes';
 import { Button } from '../../shared/ui/Button';
 import { Textarea } from '../../shared/ui/Textarea';
 import { CommentMarkdown } from './CommentMarkdown';
+import type { ArticleCommentsProps, CommentParagraph, ParagraphCommentRequest } from './ArticleCommentsSlot';
 
 type Strings = ReturnType<typeof useLocale>['articleComments'];
 
 const INDENT_REM = 1.25;
+
+const NO_PARAGRAPHS: readonly CommentParagraph[] = [];
 
 /**
  * The comments under an article (C-01, #127), loaded in the browser only — never part of the
  * server HTML, so a comment is not indexed as the article's text (C-06, #132). A chunk of its own:
  * `ArticleCommentsSlot` loads it when the reader scrolls near it or asks for it.
  */
-const ArticleComments: React.FC<{ articleId: number }> = ({ articleId }) => {
+const ArticleComments: React.FC<ArticleCommentsProps> = ({ articleId, paragraphs = NO_PARAGRAPHS, request = null, onParagraphCounts }) => {
   const t = useLocale().articleComments;
   const { plural } = useFormat();
   const { email, restoring } = useSession();
@@ -50,6 +60,14 @@ const ArticleComments: React.FC<{ articleId: number }> = ({ articleId }) => {
   });
   const refresh = () =>
     queryClient.invalidateQueries({ queryKey: [APP_CONSTANTS.QUERY_KEYS.ARTICLE_COMMENTS, articleId] });
+  // C-03 (#129): the paragraphs' numbers for the quotes, and their comment counts for the article's margin.
+  const numbers = useMemo(() => new Map(paragraphs.map((paragraph, index) => [paragraph.id, index + 1])), [paragraphs]);
+  const counts = query.data?.pages[0]?.paragraphs;
+  useEffect(() => {
+    if (counts) {
+      onParagraphCounts?.(new Map(counts.map((count) => [count.paragraphId, count.count])));
+    }
+  }, [counts, onParagraphCounts]);
 
   if (query.isPending) {
     return <p role="status" className="text-sm text-[var(--color-ink-muted)]">{t.loading}</p>;
@@ -84,7 +102,9 @@ const ArticleComments: React.FC<{ articleId: number }> = ({ articleId }) => {
           t={t}
           label={t.formLabel}
           submitLabel={t.submit}
-          onSubmit={(body, website) => createArticleComment(articleId, { body, parentId: null, website })}
+          paragraphs={paragraphs}
+          request={request}
+          onSubmit={(body, website, paragraphId) => createArticleComment(articleId, { body, parentId: null, website, paragraphId })}
           onDone={refresh}
         />
       ) : (
@@ -98,6 +118,7 @@ const ArticleComments: React.FC<{ articleId: number }> = ({ articleId }) => {
               t={t}
               row={row}
               articleId={articleId}
+              numbers={numbers}
               canReply={viewer.canComment}
               onChanged={refresh}
             />
@@ -157,20 +178,41 @@ type CommentFormProps = {
   label: string;
   submitLabel: string;
   initialBody?: string;
-  onSubmit: (body: string, website: string) => Promise<unknown>;
+  /** A new top-level comment: the choice of the paragraph it is about (C-03, #129). */
+  paragraphs?: readonly CommentParagraph[];
+  /** The paragraph a comment button asked for: chosen, and the text field focused. */
+  request?: ParagraphCommentRequest | null;
+  onSubmit: (body: string, website: string, paragraphId: number | null) => Promise<unknown>;
   onDone: () => void;
   onCancel?: () => void;
 };
 
 /** The text of a new comment, a reply or an edit, with the trap for bots (the feedback form's pattern). */
-const CommentForm: React.FC<CommentFormProps> = ({ t, label, submitLabel, initialBody = '', onSubmit, onDone, onCancel }) => {
+const CommentForm: React.FC<CommentFormProps> = ({ t, label, submitLabel, initialBody = '', paragraphs = NO_PARAGRAPHS, request = null, onSubmit, onDone, onCancel }) => {
   const id = useId();
   const [body, setBody] = useState(initialBody);
+  const [paragraphId, setParagraphId] = useState<number | null>(request?.paragraphId ?? null);
+  // A new press of a paragraph's comment button chooses that paragraph (adjusting state while rendering).
+  const [seenRequest, setSeenRequest] = useState(request);
+  if (request !== seenRequest) {
+    setSeenRequest(request);
+    if (request) {
+      setParagraphId(request.paragraphId);
+    }
+  }
+
+  const bodyRef = useRef<HTMLTextAreaElement>(null);
+  useEffect(() => {
+    if (request) {
+      bodyRef.current?.focus({ preventScroll: true });
+    }
+  }, [request]);
   const websiteRef = useRef<HTMLInputElement>(null);
   const mutation = useMutation({
-    mutationFn: () => onSubmit(body, websiteRef.current?.value ?? ''),
+    mutationFn: () => onSubmit(body, websiteRef.current?.value ?? '', paragraphId),
     onSuccess: () => {
       setBody('');
+      setParagraphId(null);
       onDone();
     },
   });
@@ -187,8 +229,28 @@ const CommentForm: React.FC<CommentFormProps> = ({ t, label, submitLabel, initia
         }
       }}
     >
+      {paragraphs.length > 0 ? (
+        <div className="flex flex-wrap items-center gap-2">
+          <label htmlFor={`${id}-paragraph`} className="text-sm text-[var(--color-ink-muted)]">{t.paragraphLabel}</label>
+          <select
+            id={`${id}-paragraph`}
+            data-testid="comment-paragraph"
+            value={paragraphId ?? ''}
+            onChange={(event) => setParagraphId(event.target.value === '' ? null : Number(event.target.value))}
+            className="h-9 min-w-0 max-w-full flex-1 rounded-lg border border-[var(--color-border-soft)] bg-white px-2 text-sm"
+          >
+            <option value="">{t.paragraphNone}</option>
+            {paragraphs.map((paragraph, index) => (
+              <option key={paragraph.id} value={paragraph.id}>
+                {formatMessage(t.paragraphOption, { number: index + 1, excerpt: paragraphExcerpt(paragraph.content) })}
+              </option>
+            ))}
+          </select>
+        </div>
+      ) : null}
       <label htmlFor={`${id}-body`} className="block text-sm font-medium text-[var(--color-ink-strong)]">{label}</label>
       <Textarea
+        ref={bodyRef}
         id={`${id}-body`}
         value={body}
         rows={3}
@@ -224,11 +286,13 @@ type CommentItemProps = {
   t: Strings;
   row: CommentRow;
   articleId: number;
+  /** The article's paragraphs' numbers by id. */
+  numbers: ReadonlyMap<number, number>;
   canReply: boolean;
   onChanged: () => void;
 };
 
-const CommentItem: React.FC<CommentItemProps> = ({ t, row, articleId, canReply, onChanged }) => {
+const CommentItem: React.FC<CommentItemProps> = ({ t, row, articleId, numbers, canReply, onChanged }) => {
   const { comment, level, replyTo } = row;
   const { date } = useFormat();
   const [mode, setMode] = useState<'view' | 'reply' | 'edit' | 'confirmDelete' | 'report'>('view');
@@ -249,6 +313,7 @@ const CommentItem: React.FC<CommentItemProps> = ({ t, row, articleId, canReply, 
       ) : (
         <>
           <CommentHeader t={t} comment={comment} replyTo={replyTo} date={date(comment.createdAt, 'dateTime')} />
+          {comment.paragraph ? <ParagraphQuote t={t} paragraph={comment.paragraph} numbers={numbers} /> : null}
           {comment.isPending ? (
             <p data-testid="comment-pending" className="mb-1 text-xs font-medium text-amber-800">{t.pending}</p>
           ) : null}
@@ -364,6 +429,32 @@ const ReportForm: React.FC<{ t: Strings; commentId: number; onDone: () => void; 
         <Button className="px-3 py-1 text-xs" onClick={onCancel}>{t.cancel}</Button>
       </div>
     </form>
+  );
+};
+
+/**
+ * The paragraph a comment is about (C-03, #129): its number and the text it had, and a button that
+ * shows the place in the article; a paragraph no longer there keeps its text only.
+ */
+const ParagraphQuote: React.FC<{ t: Strings; paragraph: ArticleCommentParagraphDto; numbers: ReadonlyMap<number, number> }> = ({ t, paragraph, numbers }) => {
+  const paragraphId = paragraph.id ?? null;
+  const number = paragraphId !== null ? numbers.get(paragraphId) : undefined;
+  return (
+    <div data-testid="comment-paragraph-quote" className="mb-2 border-s-2 border-[var(--color-brand-forest)] ps-3 text-xs text-[var(--color-ink-muted)]">
+      <p className="flex flex-wrap items-baseline gap-x-2">
+        <span className="font-medium">{number !== undefined ? formatMessage(t.paragraphQuote, { number }) : t.paragraphQuoteRemoved}</span>
+        {paragraphId !== null && number !== undefined ? (
+          <button
+            type="button"
+            className="font-medium text-[var(--color-brand-forest)] underline"
+            onClick={() => highlightParagraph(paragraphId)}
+          >
+            {t.paragraphShow}
+          </button>
+        ) : null}
+      </p>
+      {paragraph.excerpt ? <p className="line-clamp-2 italic">{paragraph.excerpt}</p> : null}
+    </div>
   );
 };
 
