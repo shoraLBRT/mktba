@@ -104,11 +104,46 @@ describe('VersionedParagraphBlock', () => {
     expect(screen.queryByText(/отдельного мнения нет/)).toBeNull();
   });
 
-  it('given the block, when rendered, then it has no previous or next arrow buttons', () => {
+  it('given the block, when rendered, then it has no previous or next arrow buttons, only the compare toggle', () => {
     render(<Block />);
 
-    expect(screen.queryAllByRole('button')).toHaveLength(0);
+    expect(screen.getAllByRole('button').map((button) => button.textContent)).toEqual(['Сравнить']);
     expect(screen.getAllByRole('tab')).toHaveLength(3);
+  });
+
+  it('given the block, when rendered on the server, then the compare mode is off and the tabs are there (R-02, #137)', () => {
+    const html = renderToString(<Block />);
+
+    expect(html).toContain('aria-pressed="false"');
+    expect(html).not.toContain('data-comparing');
+    expect(html).toContain('role="tablist"');
+  });
+
+  it('given the compare toggle, when pressed, then every opinion is shown in its own card with its caption, and pressing again brings the tabs back (R-02, #137)', () => {
+    render(<Block initialIndex={2} note="У ханафитов отдельного мнения нет — показано общее" />);
+    const toggle = screen.getByRole('button', { name: 'Сравнить' });
+
+    fireEvent.click(toggle);
+
+    expect(toggle.getAttribute('aria-pressed')).toBe('true');
+    expect(screen.queryByRole('tablist')).toBeNull();
+    expect(screen.queryByRole('tabpanel')).toBeNull();
+    const cards = screen.getAllByRole('group');
+    expect(cards.map((card) => card.getAttribute('aria-label'))).toEqual(['Ханафиты', 'Маликиты, ваш мазхаб', 'Шафииты']);
+    cards.forEach((card, index) => {
+      expect(card.textContent).toContain(tabs[index].heading);
+      expect(card.textContent).toContain(texts[index]);
+    });
+    expect(cards[1].hasAttribute('data-reader-school')).toBe(true);
+    expect(screen.queryByText(/отдельного мнения нет/)).toBeNull();
+
+    fireEvent.click(toggle);
+
+    expect(toggle.getAttribute('aria-pressed')).toBe('false');
+    expect(screen.queryAllByRole('group')).toHaveLength(0);
+    expect(screen.getByRole('tab', { selected: true }).textContent).toContain(tabs[2].label);
+    expect(panelOf(texts[2]).hidden).toBe(false);
+    expect(panelOf(texts[0]).hidden).toBe(true);
   });
 
   it('given an opinion of one scholar, when active, then the note on the scholar links the article about them (M-08, #116)', () => {

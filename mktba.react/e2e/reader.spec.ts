@@ -109,6 +109,52 @@ test('a reader whose mazhab has no opinion of its own sees the common one with a
   await expect(page.getByText(/отдельного мнения нет/)).toBeHidden();
 });
 
+test('the compare mode shows every opinion of a block side by side, and one under another on a phone (R-02)', async ({ page, request }) => {
+  const schools = await (await request.get(`${API_URL}/schools/system`)).json() as { id: number; slug: string }[];
+  const schoolId = (slug: string) => schools.find((school) => school.slug === slug)!.id;
+  const article = await publishArticle(request, `Сравнение мнений ${Date.now()}`, [
+    {
+      order: 1,
+      opinions: [
+        { content: 'Сравниваемое мнение ханафитов', isDefault: true, schoolIds: [schoolId('hanafi')] },
+        { content: 'Сравниваемое мнение маликитов', isDefault: false, schoolIds: [schoolId('maliki')] },
+      ],
+    },
+  ]);
+
+  for (const [width, sideBySide] of [[1280, true], [390, false]] as const) {
+    await page.setViewportSize({ width, height: 900 });
+    await page.goto(`/${article.slug}`);
+    const where = `at ${width}`;
+    await expect(page.getByText('Сравниваемое мнение маликитов'), where).toBeHidden();
+
+    const toggle = page.getByRole('button', { name: 'Сравнить' });
+    await toggle.click();
+    await expect(toggle, where).toHaveAttribute('aria-pressed', 'true');
+    await expect(page.getByRole('tablist', { name: 'Мазхабы:' }), where).toBeHidden();
+    const hanafi = page.getByRole('group', { name: 'Ханафиты' });
+    const maliki = page.getByRole('group', { name: 'Маликиты' });
+    await expect(hanafi.getByText('Сравниваемое мнение ханафитов'), where).toBeVisible();
+    await expect(maliki.getByText('Сравниваемое мнение маликитов'), where).toBeVisible();
+
+    const first = (await hanafi.boundingBox())!;
+    const second = (await maliki.boundingBox())!;
+    if (sideBySide) {
+      expect(Math.abs(second.y - first.y), where).toBeLessThan(1);
+      expect(second.x, where).toBeGreaterThanOrEqual(first.x + first.width);
+    } else {
+      expect(second.y, where).toBeGreaterThanOrEqual(first.y + first.height);
+    }
+    expect(await page.evaluate<number>('document.documentElement.scrollWidth - document.documentElement.clientWidth'), where)
+      .toBeLessThanOrEqual(0);
+
+    await toggle.click();
+    await expect(page.getByRole('tablist', { name: 'Мазхабы:' }).getByRole('tab', { name: 'Ханафиты' }), where)
+      .toHaveAttribute('aria-selected', 'true');
+    await expect(page.getByText('Сравниваемое мнение маликитов'), where).toBeHidden();
+  }
+});
+
 test('the infobox never overlaps the text or overflows, and collapses on a phone (R-04)', async ({ page, request }) => {
   const unbroken = `https://example.org/${'ochen-dlinnaya-ssylka-'.repeat(6)}`;
   const article = await publishArticle(
