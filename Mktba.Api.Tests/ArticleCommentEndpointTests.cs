@@ -48,6 +48,7 @@ public abstract class ArticleCommentEndpointTests
 
         var response = await anonymous.GetAsync($"/articles/{articleId}/comments");
         response.StatusCode.Should().Be(HttpStatusCode.OK);
+        response.Headers.GetValues("X-Robots-Tag").Should().ContainSingle().Which.Should().Be("noindex, nofollow"); // C-06 (#132)
         var json = await response.Content.ReadAsStringAsync();
         json.Should().NotContain("@mktba.test").And.NotContain("email\"");
         var page = (await response.Content.ReadFromJsonAsync<ArticleCommentPageDto>(ApiJson.Options))!;
@@ -143,6 +144,8 @@ public abstract class ArticleCommentEndpointTests
 
         response.StatusCode.Should().Be(HttpStatusCode.NotFound);
         (await ApiJson.ReadCodeAsync(response)).Should().Be("article_not_found");
+        // C-06 (#132): search engines never index the comment list, an error answer included.
+        response.Headers.GetValues("X-Robots-Tag").Should().ContainSingle().Which.Should().Be("noindex, nofollow");
     }
 
     [Fact]

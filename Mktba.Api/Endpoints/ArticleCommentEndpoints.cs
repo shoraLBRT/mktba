@@ -25,7 +25,8 @@ public static class ArticleCommentEndpoints
                 + "comment. page from 1, pageSize 1 to 50 (20 by default) top-level comments. No emails or user ids. "
                 + "404 article_not_found for an article readers are not served.")
             .Produces<ArticleCommentPageDto>()
-            .ProducesApiProblem(StatusCodes.Status404NotFound);
+            .ProducesApiProblem(StatusCodes.Status404NotFound)
+            .NoIndex(); // C-06 (#132): comments are never indexed as the site's text.
 
         builder.MapPost("/articles/{articleId:int}/comments", async (int articleId, ArticleCommentCreateDto dto, ClaimsPrincipal principal, ArticleCommentService service, CancellationToken cancellationToken) =>
                 principal.GetUserId() is int userId
