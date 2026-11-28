@@ -36,7 +36,7 @@ export const TranslationsPanel = (props: TranslationsPanelProps) => {
       <h2 id="translations-panel-title" className="mb-2 text-[10px] font-bold uppercase tracking-[0.08em] text-[var(--color-ink-subtle)]">
         {t.title}
       </h2>
-      <div className="space-y-4 rounded-2xl border border-[var(--color-border-soft)] bg-white p-4 text-sm shadow-sm">
+      <div className="space-y-4 rounded-2xl border border-[var(--color-border-soft)] bg-surface p-4 text-sm shadow-sm">
         {props.kind === 'create' ? (
           props.translation ? (
             <div>

@@ -69,7 +69,7 @@ const TagRow = ({ tag, mergeTargets, busy, onRename, onMerge }: TagRowProps) => 
             <select
               value={intoId}
               onChange={(event) => setIntoId(event.target.value)}
-              className="mt-1 h-9 w-full rounded-lg border border-[var(--color-border-soft)] bg-white px-2 text-sm"
+              className="mt-1 h-9 w-full rounded-lg border border-[var(--color-border-soft)] bg-surface px-2 text-sm"
             >
               <option value="">{t.mergePlaceholder}</option>
               {mergeTargets.map((target) => (

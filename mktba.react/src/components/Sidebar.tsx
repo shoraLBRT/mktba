@@ -91,7 +91,7 @@ const Sidebar: React.FC<SidebarProps> = ({
             onChange={(event) => setSearchValue(event.target.value)}
             placeholder={locale.layout.navigation.searchPlaceholder}
             autoComplete="off"
-            className="bg-white py-1.5 ps-8 text-[13px]"
+            className="bg-surface py-1.5 ps-8 text-[13px]"
           />
         </div>
       </div>
@@ -153,7 +153,7 @@ const Sidebar: React.FC<SidebarProps> = ({
               <button
                 type="button"
                 onClick={onExpandSidebarSearch}
-                className="flex h-10 w-10 items-center justify-center rounded-2xl border border-[var(--color-border-soft)] bg-white text-[var(--color-brand-forest)] shadow-sm transition-colors hover:bg-[var(--color-brand-forest-soft)]"
+                className="flex h-10 w-10 items-center justify-center rounded-2xl border border-[var(--color-border-soft)] bg-surface text-[var(--color-brand-forest)] shadow-sm transition-colors hover:bg-[var(--color-brand-forest-soft)]"
                 title={locale.layout.navigation.searchPlaceholder}
                 aria-label={locale.layout.navigation.searchPlaceholder}
               >

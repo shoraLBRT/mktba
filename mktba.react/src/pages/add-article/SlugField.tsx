@@ -40,7 +40,7 @@ export const SlugField = ({ value, disabled, onChange, onFillFromTitle, locale =
           aria-invalid={invalid}
           aria-describedby="article-slug-hint"
           onChange={(event) => onChange(event.target.value)}
-          className="min-w-[12rem] flex-1 rounded-lg border border-[var(--color-border-soft)] bg-white px-2 py-1 font-mono text-sm text-[var(--color-ink-strong)] focus:outline-none focus:ring-2 focus:ring-[var(--color-brand-forest)]"
+          className="min-w-[12rem] flex-1 rounded-lg border border-[var(--color-border-soft)] bg-surface px-2 py-1 font-mono text-sm text-[var(--color-ink-strong)] focus:outline-none focus:ring-2 focus:ring-[var(--color-brand-forest)]"
         />
         <button
           type="button"

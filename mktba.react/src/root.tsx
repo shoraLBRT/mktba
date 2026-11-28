@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { QueryClientProvider, useQueryClient } from '@tanstack/react-query';
 import {
   Links,
@@ -35,6 +35,7 @@ import { resolveSiteUrl } from './server/siteUrl.server';
 import { resolveSiteVerification, type SiteVerificationMeta } from './server/siteVerification.server';
 import { resolveMissingTranslation } from './server/missingTranslation.server';
 import { MissingTranslationContext, type MissingTranslationMode } from './shared/missingTranslation';
+import { ThemeContext, parseThemeCookie, themeAttribute, themeCookie, type ThemePreference } from './shared/theme';
 import {
   APPLE_TOUCH_ICON_PATH,
   FAVICON_ICO_PATH,
@@ -50,6 +51,8 @@ type RootData = {
   siteVerification: SiteVerificationMeta[];
   /** What an article without a version in the URL's language shows (I-08, #112; `MISSING_TRANSLATION`). */
   missingTranslation: MissingTranslationMode;
+  /** The reader's colour theme from the `mktba.theme` cookie (R-16, #140), so <html> is rendered with it. */
+  theme: ThemePreference;
 };
 
 /** On the server, once per document: the address absolute page URLs are built on, and the verification tags. */
@@ -57,6 +60,7 @@ export const loader = ({ request }: LoaderFunctionArgs): RootData => ({
   siteUrl: resolveSiteUrl(request),
   siteVerification: resolveSiteVerification(),
   missingTranslation: resolveMissingTranslation(),
+  theme: parseThemeCookie(request.headers.get('Cookie')),
 });
 
 /**
@@ -72,11 +76,24 @@ export const shouldRevalidate = () => false;
 
 /** The HTML document around every page (error pages included), rendered on the server. */
 export function Layout({ children }: { children: ReactNode }) {
-  const siteVerification = useRouteLoaderData<typeof loader>('root')?.siteVerification ?? [];
+  const rootData = useRouteLoaderData<typeof loader>('root');
+  const siteVerification = rootData?.siteVerification ?? [];
   // The language of the URL (I-01, #105): in the server HTML and kept on client-side navigation.
   const language = languageFromPath(useLocation().pathname);
+  // The colour theme (R-16, #140): rendered on the server from the cookie, changed here by the toggle.
+  const [theme, setThemeState] = useState<ThemePreference>(rootData?.theme ?? 'system');
+  const themeContext = useMemo(
+    () => ({
+      theme,
+      setTheme: (next: ThemePreference) => {
+        document.cookie = themeCookie(next);
+        setThemeState(next);
+      },
+    }),
+    [theme],
+  );
   return (
-    <html lang={language} dir={DIRECTIONS[language]}>
+    <html lang={language} dir={DIRECTIONS[language]} data-theme={themeAttribute(theme)}>
       <head>
         <meta charSet="UTF-8" />
         <meta name="viewport" content="width=device-width, initial-scale=1.0" />
@@ -92,7 +109,7 @@ export function Layout({ children }: { children: ReactNode }) {
         <Links />
       </head>
       <body>
-        {children}
+        <ThemeContext.Provider value={themeContext}>{children}</ThemeContext.Provider>
         <ScrollRestoration />
         <Scripts />
       </body>

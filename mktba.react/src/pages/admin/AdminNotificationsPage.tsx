@@ -97,7 +97,7 @@ const AdminNotificationsPage = () => {
                   <div className="min-w-0 flex-1">
                     <p className="m-0 text-sm text-[var(--color-ink-strong)] break-words">
                       {isUnread ? (
-                        <span className="me-2 rounded-full bg-[var(--color-brand-forest)] px-2 py-0.5 text-[11px] font-semibold text-white">
+                        <span className="me-2 rounded-full bg-[var(--color-brand-forest)] px-2 py-0.5 text-[11px] font-semibold text-on-brand">
                           {t.unreadBadge}
                         </span>
                       ) : null}

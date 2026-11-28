@@ -55,7 +55,7 @@ export const SearchDialog = ({ onClose }: { onClose: () => void }) => {
         aria-labelledby={titleId}
         onClick={(event) => event.stopPropagation()}
         onKeyDown={handleKeyDown}
-        className="w-full max-w-xl rounded-2xl border border-[var(--color-border-soft)] bg-white p-4 shadow-xl"
+        className="w-full max-w-xl rounded-2xl border border-[var(--color-border-soft)] bg-surface p-4 shadow-xl"
       >
         <div className="mb-3 flex items-center justify-between gap-3">
           <h2 id={titleId} className="m-0 text-sm font-semibold text-[var(--color-ink-strong)]">

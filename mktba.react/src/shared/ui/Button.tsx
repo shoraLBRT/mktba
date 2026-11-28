@@ -9,13 +9,13 @@ type ButtonProps = ButtonHTMLAttributes<HTMLButtonElement> & {
 
 const variantClasses: Record<ButtonVariant, string> = {
   primary:
-    'border border-[var(--color-brand-forest)] bg-[var(--color-brand-forest)] text-white shadow-[0_10px_24px_rgba(45,106,79,0.18)] hover:bg-[var(--color-brand-forest-strong)] hover:border-[var(--color-brand-forest-strong)]',
+    'border border-[var(--color-brand-forest)] bg-[var(--color-brand-forest)] text-on-brand shadow-[0_10px_24px_rgba(45,106,79,0.18)] hover:bg-[var(--color-brand-forest-strong)] hover:border-[var(--color-brand-forest-strong)]',
   secondary:
-    'border border-[var(--color-border-soft)] bg-white text-[var(--color-ink-default)] hover:bg-[var(--color-surface-muted)]',
+    'border border-[var(--color-border-soft)] bg-surface text-[var(--color-ink-default)] hover:bg-[var(--color-surface-muted)]',
   ghost:
     'border border-transparent bg-transparent text-[var(--color-ink-muted)] hover:bg-[var(--color-page-panel)] hover:text-[var(--color-ink-strong)]',
   danger:
-    'border border-red-200 bg-white text-red-600 hover:bg-red-50 hover:border-red-300',
+    'border border-red-200 bg-surface text-red-600 hover:bg-red-50 hover:border-red-300',
 };
 
 export const Button = ({ className, variant = 'secondary', type = 'button', ...props }: ButtonProps) => (

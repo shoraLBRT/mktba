@@ -79,10 +79,10 @@ export const ArticleInfoboxPanel = ({ infobox }: ArticleInfoboxPanelProps) => {
       data-print-block=""
       className="mb-6 w-full min-w-0 overflow-hidden rounded-2xl border border-[var(--color-border-soft)] bg-[var(--color-surface-muted)] text-sm shadow-sm @2xl:float-end @2xl:mb-4 @2xl:ms-6 @2xl:w-[320px]"
     >
-      <div className="relative bg-[var(--color-brand-forest)] px-4 py-3 text-white max-sm:pe-12">
+      <div className="relative bg-[var(--color-brand-forest)] px-4 py-3 text-on-brand max-sm:pe-12">
         <p className={`m-0 text-[15px] font-semibold leading-6 ${WRAP}`}>{normalizedInfobox.title}</p>
         {normalizedInfobox.subtitle ? (
-          <p className={`mb-0 mt-1 text-[12px] leading-5 text-[#cfeedd] ${WRAP}`}>{normalizedInfobox.subtitle}</p>
+          <p className={`mb-0 mt-1 text-[12px] leading-5 text-on-brand-muted ${WRAP}`}>{normalizedInfobox.subtitle}</p>
         ) : null}
         <button
           type="button"

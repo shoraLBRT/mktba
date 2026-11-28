@@ -44,7 +44,7 @@ export const PublicationPanel = ({ status, checks, slug, editComment, seo, onSeo
       <h2 id="publication-panel-title" className="mb-2 text-[10px] font-bold uppercase tracking-[0.08em] text-[var(--color-ink-subtle)]">
         {t.title}
       </h2>
-      <div className="space-y-4 rounded-2xl border border-[var(--color-border-soft)] bg-white p-4 shadow-sm">
+      <div className="space-y-4 rounded-2xl border border-[var(--color-border-soft)] bg-surface p-4 shadow-sm">
         {status ?? (
           <div className="space-y-2">
             <div className="flex flex-wrap items-center gap-2">

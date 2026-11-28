@@ -105,7 +105,7 @@ const AdminAuditLogPage = () => {
             const value = event.target.value;
             setFilter({ ...filter, action: isAuditAction(value) ? value : undefined, page: 1 });
           }}
-          className="h-9 rounded-lg border border-[var(--color-border-soft)] bg-white px-2 text-sm"
+          className="h-9 rounded-lg border border-[var(--color-border-soft)] bg-surface px-2 text-sm"
         >
           <option value="">{t.allActions}</option>
           {AUDIT_ACTIONS.map((action) => <option key={action} value={action}>{t.actions[action]}</option>)}

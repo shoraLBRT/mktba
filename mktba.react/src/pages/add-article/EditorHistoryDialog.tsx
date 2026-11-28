@@ -29,7 +29,7 @@ type EditorHistoryDialogProps = {
   onClose: () => void;
 };
 
-const selectClass = 'min-h-8 rounded-lg border border-[var(--color-border-soft)] bg-white px-2 text-xs text-[var(--color-ink-strong)]';
+const selectClass = 'min-h-8 rounded-lg border border-[var(--color-border-soft)] bg-surface px-2 text-xs text-[var(--color-ink-strong)]';
 
 /**
  * The article's history inside the editor (E-13, #83): the revisions, any revision compared with
@@ -86,7 +86,7 @@ export const EditorHistoryDialog = ({ articleId, draft, hasUnsavedChanges, schoo
     <PreviewDialog onClose={onClose}>
       {(titleId, close) => (
         <>
-          <div className="flex flex-wrap items-center gap-x-4 gap-y-2 border-b border-[var(--color-border-soft)] bg-white px-4 py-2.5">
+          <div className="flex flex-wrap items-center gap-x-4 gap-y-2 border-b border-[var(--color-border-soft)] bg-surface px-4 py-2.5">
             <h2 id={titleId} className="m-0 text-sm font-semibold text-[var(--color-ink-strong)]">{t.title}</h2>
             {/* Closed first: the unsaved-edits question it may raise must not open under an inert page. */}
             <Link to={`/admin/articles/${articleId}/history`} onClick={close} className="text-xs text-[var(--color-brand-forest)] hover:underline">
@@ -178,7 +178,7 @@ const HistoryRow = ({ revision, isLatest, hasUnsavedChanges, restoring, onRestor
   const [comment, setComment] = useState('');
   const title = formatMessage(t.revisionNumber, { number: revision.number });
   return (
-    <li aria-label={title} className="space-y-2 rounded-2xl border border-[var(--color-border-soft)] bg-white px-4 py-3">
+    <li aria-label={title} className="space-y-2 rounded-2xl border border-[var(--color-border-soft)] bg-surface px-4 py-3">
       <p className="m-0 text-sm font-semibold text-[var(--color-ink-strong)]">
         {title}
         {revision.isPublished ? (

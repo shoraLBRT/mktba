@@ -13,8 +13,8 @@
     margin: 0;
     background:
       radial-gradient(circle at top left, rgba(94, 165, 126, 0.08), transparent 28%),
-      linear-gradient(180deg, #fafaf8 0%, #f4f3ee 100%);
-    color: #1c1b18;
+      linear-gradient(180deg, var(--color-page-bg) 0%, var(--color-page-panel) 100%);
+    color: var(--color-ink-strong);
     font-family: var(--font-sans);
     font-synthesis: none;
     text-rendering: optimizeLegibility;
@@ -43,7 +43,7 @@
   }
 
   ::selection {
-    background: rgba(45, 106, 79, 0.18);
+    background: color-mix(in srgb, var(--color-brand-forest) 18%, transparent);
   }
 }
 
@@ -171,7 +171,7 @@
     margin: 0 0 12px;
     overflow-x: auto;
     border-radius: 12px;
-    background: #f4f3ee;
+    background: var(--color-page-panel);
     padding: 12px 14px;
   }
 
@@ -313,5 +313,21 @@
     color: #444;
     font-size: 0.85em;
     overflow-wrap: anywhere;
+  }
+}
+
+/*
+ * Reduced motion (R-16, #140): with `prefers-reduced-motion: reduce` animations and transitions end
+ * at once, everywhere — Tailwind's `animate-*`, the drawers, the highlight fade, the skeleton pulse.
+ * Smooth scrolling from scripts asks `shared/motion.ts` instead.
+ */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  ::before,
+  ::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
   }
 }

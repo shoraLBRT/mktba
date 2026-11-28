@@ -10,6 +10,12 @@
       "logout": "Sign out",
       "language": "Language"
     },
+    "theme": {
+      "toggle": "Colour theme",
+      "system": "system",
+      "light": "light",
+      "dark": "dark"
+    },
     "navigation": {
       "open": "Open the navigation panel",
       "close": "Close the navigation panel",

@@ -1,4 +1,5 @@
 import type { ArticleCommentDto } from './types/ApiTypes';
+import { scrollBehavior } from './motion';
 
 /** The longest comment the server keeps (`ArticleComment.BodyMaxLength`), in UTF-16 code units after trimming. */
 export const COMMENT_BODY_MAX_LENGTH = 2000;
@@ -97,8 +98,7 @@ export const highlightParagraph = (paragraphId: number, root: ParentNode = docum
     return false;
   }
 
-  const reduceMotion = typeof window.matchMedia === 'function' && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-  element.scrollIntoView?.({ block: 'center', behavior: reduceMotion ? 'auto' : 'smooth' });
+  element.scrollIntoView?.({ block: 'center', behavior: scrollBehavior() });
   element.setAttribute('data-highlighted', 'true');
   window.setTimeout(() => element.removeAttribute('data-highlighted'), PARAGRAPH_HIGHLIGHT_MS);
   return true;

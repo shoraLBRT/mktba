@@ -156,9 +156,9 @@ const AdminLoginPage: React.FC = () => {
 
   return (
     <div className="flex min-h-[calc(100vh-var(--layout-header-height)-3rem)] items-center justify-center px-4 py-8 sm:px-6 lg:px-8">
-      <Card className="w-full max-w-5xl overflow-hidden border border-[var(--color-border-soft)] bg-[rgba(255,255,255,0.96)] shadow-[0_28px_90px_rgba(28,27,24,0.10)]">
+      <Card className="w-full max-w-5xl overflow-hidden border border-[var(--color-border-soft)] bg-surface/96 shadow-[0_28px_90px_rgba(28,27,24,0.10)]">
         <div className="grid lg:grid-cols-[1.05fr_0.95fr]">
-          <div className="border-b border-[var(--color-border-soft)] bg-[linear-gradient(135deg,rgba(45,106,79,0.13),rgba(244,243,238,0.5))] px-6 py-8 lg:border-b-0 lg:border-e lg:px-8 lg:py-10">
+          <div className="border-b border-[var(--color-border-soft)] bg-[linear-gradient(135deg,rgba(45,106,79,0.13),color-mix(in_srgb,var(--color-page-panel)_50%,transparent))] px-6 py-8 lg:border-b-0 lg:border-e lg:px-8 lg:py-10">
             <p className="mb-2 text-[11px] font-semibold uppercase tracking-[0.22em] text-[var(--color-brand-forest)]">{t.heroEyebrow}</p>
             <h1 className="m-0 text-3xl font-bold tracking-[-0.03em] text-[var(--color-ink-strong)]">
               {isRegisterMode ? t.registerTitle : t.loginTitle}
@@ -169,7 +169,7 @@ const AdminLoginPage: React.FC = () => {
 
             <div className="mt-8 space-y-3">
               {featureCards.map(([title, description]) => (
-                <div key={title} className="rounded-2xl border border-[var(--color-border-soft)] bg-[rgba(255,255,255,0.78)] px-4 py-3">
+                <div key={title} className="rounded-2xl border border-[var(--color-border-soft)] bg-surface/78 px-4 py-3">
                   <p className="m-0 text-sm font-semibold text-[var(--color-ink-strong)]">{title}</p>
                   <p className="mb-0 mt-1 text-sm text-[var(--color-ink-muted)]">{description}</p>
                 </div>

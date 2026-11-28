@@ -64,11 +64,11 @@ export const ComparisonNote: React.FC<{ previous: { from: string; to: string }; 
 
 const choiceClass = (active: boolean) =>
   `rounded-md px-3 py-1 text-sm ${
-    active ? 'bg-[var(--color-brand-forest)] text-white' : 'text-[var(--color-ink-muted)] hover:text-[var(--color-ink-strong)]'
+    active ? 'bg-[var(--color-brand-forest)] text-on-brand' : 'text-[var(--color-ink-muted)] hover:text-[var(--color-ink-strong)]'
   }`;
 
 const dateInputClass =
-  'rounded-md border border-[var(--color-border-soft)] bg-white px-2 py-1 text-sm text-[var(--color-ink-default)]';
+  'rounded-md border border-[var(--color-border-soft)] bg-surface px-2 py-1 text-sm text-[var(--color-ink-default)]';
 
 /**
  * The period of a dashboard: 7 / 30 / 90 days ending today, or a range of UTC days picked by hand
@@ -140,7 +140,7 @@ export const PeriodPicker: React.FC<{ value: AnalyticsPeriodQuery; onChange: (pe
           <button
             type="submit"
             disabled={error !== null}
-            className="rounded-md bg-[var(--color-brand-forest)] px-3 py-1 text-sm text-white disabled:opacity-50"
+            className="rounded-md bg-[var(--color-brand-forest)] px-3 py-1 text-sm text-on-brand disabled:opacity-50"
           >
             {t.applyPeriod}
           </button>

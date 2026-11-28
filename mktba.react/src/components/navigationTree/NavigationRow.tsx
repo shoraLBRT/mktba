@@ -69,7 +69,7 @@ export interface NavigationRowProps extends NavigationRowActions {
 const rowClass = 'group flex items-center gap-0.5 rounded-lg px-1.5 py-1 transition-colors';
 
 const actionButtonClass =
-  'flex h-[18px] w-[18px] shrink-0 items-center justify-center rounded-md text-[var(--color-ink-subtle)] opacity-0 transition-all hover:bg-white hover:text-[var(--color-ink-default)] focus:opacity-100 group-hover:opacity-100 disabled:pointer-events-none disabled:opacity-0';
+  'flex h-[18px] w-[18px] shrink-0 items-center justify-center rounded-md text-[var(--color-ink-subtle)] opacity-0 transition-all hover:bg-surface hover:text-[var(--color-ink-default)] focus:opacity-100 group-hover:opacity-100 disabled:pointer-events-none disabled:opacity-0';
 
 type ActionButtonProps = {
   label: string;
@@ -133,7 +133,7 @@ export const NavigationRow: React.FC<NavigationRowProps> = React.memo(
           skipOffscreenPaint ? '[content-visibility:auto] [contain-intrinsic-size:auto_28px]' : '',
           isActive
             ? 'bg-[var(--color-brand-forest-soft)] text-[var(--color-brand-forest)]'
-            : 'text-[var(--color-ink-default)] hover:bg-[rgba(255,255,255,0.75)] hover:text-[var(--color-ink-strong)]',
+            : 'text-[var(--color-ink-default)] hover:bg-surface/75 hover:text-[var(--color-ink-strong)]',
           dropPosition ? dropMarkerClass[dropPosition] : '',
           dragAndDrop?.draggedArticleId === article.id ? 'opacity-50' : '',
         ].join(' ')}
@@ -158,7 +158,7 @@ export const NavigationRow: React.FC<NavigationRowProps> = React.memo(
             onClick={() => setSectionCollapsed(article.id, expanded)}
             aria-expanded={expanded}
             data-tree-focus={isClickable ? undefined : ''}
-            className="flex h-[18px] w-[18px] shrink-0 items-center justify-center rounded-md text-[var(--color-ink-subtle)] transition-colors hover:bg-white hover:text-[var(--color-ink-default)]"
+            className="flex h-[18px] w-[18px] shrink-0 items-center justify-center rounded-md text-[var(--color-ink-subtle)] transition-colors hover:bg-surface hover:text-[var(--color-ink-default)]"
             aria-label={expanded ? locale.navigationTree.collapseSection : locale.navigationTree.expandSection}
           >
             {expanded ? <ChevronDown size={11} /> : <ChevronRight size={11} className="rtl:-scale-x-100" />}

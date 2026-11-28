@@ -83,7 +83,7 @@ export const InfoboxEditor = ({
   return (
     <section className={cn('w-full', className)}>
       <aside className="mb-6 w-full overflow-hidden rounded-2xl border border-[var(--color-border-soft)] bg-[var(--color-surface-muted)] text-sm shadow-sm lg:float-end lg:mb-4 lg:ms-6 lg:w-[320px]">
-        <div className="bg-[var(--color-brand-forest)] px-4 py-3 text-white">
+        <div className="bg-[var(--color-brand-forest)] px-4 py-3 text-on-brand">
           <label className="block">
             <span className="sr-only">{text.titleLabel}</span>
             <Input
@@ -92,7 +92,7 @@ export const InfoboxEditor = ({
               disabled={disabled}
               onChange={(event) => onTitleChange(event.target.value)}
               placeholder={text.titlePlaceholder}
-              className="h-auto border-0 bg-transparent px-0 py-0 text-[15px] font-semibold leading-6 text-white placeholder:text-[#d8efe2] shadow-none focus:ring-0"
+              className="h-auto border-0 bg-transparent px-0 py-0 text-[15px] font-semibold leading-6 text-on-brand placeholder:text-on-brand-muted shadow-none focus:ring-0"
             />
           </label>
           <label className="mt-1 block">
@@ -103,7 +103,7 @@ export const InfoboxEditor = ({
               disabled={disabled}
               onChange={(event) => onSubtitleChange(event.target.value)}
               placeholder={text.subtitlePlaceholder}
-              className="h-auto border-0 bg-transparent px-0 py-0 text-[12px] leading-5 text-[#cfeedd] placeholder:text-[#b7ddc8] shadow-none focus:ring-0"
+              className="h-auto border-0 bg-transparent px-0 py-0 text-[12px] leading-5 text-on-brand-muted placeholder:text-on-brand-muted shadow-none focus:ring-0"
             />
           </label>
         </div>
@@ -113,7 +113,7 @@ export const InfoboxEditor = ({
             {draft.fields.map((field, index) => {
               return (
                 <div key={field.id} className="group relative px-4 py-3">
-                  <div className="pointer-events-none absolute inset-e-1 top-1 z-10 flex items-center gap-0.5 rounded-full bg-white/92 px-1 py-0.5 shadow-sm opacity-0 transition-opacity group-hover:pointer-events-auto group-hover:opacity-100 group-focus-within:pointer-events-auto group-focus-within:opacity-100">
+                  <div className="pointer-events-none absolute inset-e-1 top-1 z-10 flex items-center gap-0.5 rounded-full bg-surface/92 px-1 py-0.5 shadow-sm opacity-0 transition-opacity group-hover:pointer-events-auto group-hover:opacity-100 group-focus-within:pointer-events-auto group-focus-within:opacity-100">
                     <Button
                       variant="ghost"
                       disabled={disabled || index === 0}

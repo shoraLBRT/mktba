@@ -71,7 +71,7 @@ export const EditorBottomToolbar = ({ disabled, onFormat, onInsertArticleLink, o
   return (
     <div className="sticky bottom-4 z-10 mt-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="flex items-center gap-0.5 rounded-xl border border-[var(--color-border-soft)] bg-[rgba(255,255,255,0.94)] px-1 py-1 shadow-[0_18px_48px_rgba(28,27,24,0.08)] backdrop-blur-sm">
+        <div className="flex items-center gap-0.5 rounded-xl border border-[var(--color-border-soft)] bg-surface/94 px-1 py-1 shadow-[0_18px_48px_rgba(28,27,24,0.08)] backdrop-blur-sm">
           <ToolbarIconButton icon={Bold} label={t.formatting.bold} onClick={() => onFormat('bold')} disabled={disabled} />
           <ToolbarIconButton icon={Italic} label={t.formatting.italic} onClick={() => onFormat('italic')} disabled={disabled} />
           <ToolbarIconButton icon={LinkIcon} label={t.formatting.link} onClick={() => onFormat('link')} disabled={disabled} />
@@ -85,7 +85,7 @@ export const EditorBottomToolbar = ({ disabled, onFormat, onInsertArticleLink, o
           <ToolbarIconButton icon={Redo2} label={t.formatting.redo} onClick={onRedo} disabled={disabled} mirrored />
         </div>
 
-        <div className="flex flex-wrap items-center gap-1.5 rounded-xl border border-[var(--color-border-soft)] bg-[rgba(255,255,255,0.94)] px-1.5 py-1 shadow-[0_18px_48px_rgba(28,27,24,0.08)] backdrop-blur-sm">
+        <div className="flex flex-wrap items-center gap-1.5 rounded-xl border border-[var(--color-border-soft)] bg-surface/94 px-1.5 py-1 shadow-[0_18px_48px_rgba(28,27,24,0.08)] backdrop-blur-sm">
           {addActions.map(({ kind, label, icon: Icon }) => (
             <Button
               key={kind}

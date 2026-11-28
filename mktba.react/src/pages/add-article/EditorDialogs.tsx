@@ -46,7 +46,7 @@ export const ImportMarkdownDialog = ({ value, onChange, onImport, onClose }: Imp
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-[rgba(20,20,18,0.35)] p-4 backdrop-blur-sm">
-      <div className="w-full max-w-2xl rounded-[28px] border border-[var(--color-border-soft)] bg-white shadow-[0_30px_80px_rgba(28,27,24,0.18)]">
+      <div className="w-full max-w-2xl rounded-[28px] border border-[var(--color-border-soft)] bg-surface shadow-[0_30px_80px_rgba(28,27,24,0.18)]">
         <div className="flex items-center justify-between border-b border-[var(--color-border-soft)] px-6 py-5">
           <div>
             <p className="mb-1 text-[10px] font-bold uppercase tracking-[0.12em] text-[var(--color-ink-subtle)]">{t.importModalEyebrow}</p>
@@ -85,7 +85,7 @@ export const AiRunningOverlay = () => {
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-[rgba(20,20,18,0.18)] backdrop-blur-[2px]">
-      <Card className="border border-[var(--color-border-soft)] bg-white px-6 py-5 shadow-[0_24px_80px_rgba(28,27,24,0.14)]">
+      <Card className="border border-[var(--color-border-soft)] bg-surface px-6 py-5 shadow-[0_24px_80px_rgba(28,27,24,0.14)]">
         <div className="flex items-center gap-3">
           <div className="h-8 w-8 animate-spin rounded-full border-2 border-[var(--color-border-soft)] border-t-[var(--color-brand-forest)]" />
           <div>

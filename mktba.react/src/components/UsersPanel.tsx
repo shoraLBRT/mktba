@@ -16,7 +16,7 @@ type UsersPanelProps = {
 };
 
 const labelClass = 'mb-1 block text-[11px] font-semibold uppercase tracking-[0.16em] text-[var(--color-ink-subtle)]';
-const selectClass = 'h-9 rounded-lg border border-[var(--color-border-soft)] bg-white px-2 text-sm';
+const selectClass = 'h-9 rounded-lg border border-[var(--color-border-soft)] bg-surface px-2 text-sm';
 
 const matches = (user: UserSummaryDto, query: string) =>
   user.email.toLowerCase().includes(query) || (user.displayName ?? '').toLowerCase().includes(query);

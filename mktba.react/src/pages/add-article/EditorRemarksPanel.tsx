@@ -22,7 +22,7 @@ export const EditorRemarksPanel = ({ remarks, onJump }: EditorRemarksPanelProps)
       <h2 id="editor-remarks-title" className="mb-2 text-[10px] font-bold uppercase tracking-[0.08em] text-[var(--color-ink-subtle)]">
         {t.editorTitle}
       </h2>
-      <div className="space-y-3 rounded-2xl border border-[var(--color-border-soft)] bg-white p-4 text-sm shadow-sm">
+      <div className="space-y-3 rounded-2xl border border-[var(--color-border-soft)] bg-surface p-4 text-sm shadow-sm">
         <p className="m-0 text-xs text-[var(--color-ink-muted)]">{t.editorHint}</p>
         <RemarkList remarks={remarks} onJump={onJump} />
       </div>

@@ -1,4 +1,5 @@
 :root {
+  color-scheme: light;
   --font-size: 16px;
   --font-sans: 'Inter', sans-serif;
   --font-serif: 'Amiri', serif;
@@ -19,6 +20,11 @@
   --color-border-mute: #eeede8;
   --color-focus-ring: rgba(45, 106, 79, 0.2);
   --color-search-mark: #fdf0b8;
+  /* Text and icons on a brand-forest fill (primary buttons, the infobox header, badges). */
+  --color-on-brand: #ffffff;
+  --color-on-brand-muted: #cfeedd;
+  --color-brand-forest-border: #cfe3d6;
+  --color-brand-forest-tint: #f7fcf9;
   /* Mazhab palette. One hue per school; the token suffix is the school slug,
      so a palette is looked up straight from `School.slug`. Hues avoid the
      brand green as well as success/error readings. Every school keeps its
@@ -58,6 +64,158 @@
   --layout-right-sidebar-width: 220px;
 }
 
+/*
+ * Dark theme (R-16, #140): the same tokens with dark values. It applies when the reader chose it
+ * (`data-theme="dark"` on <html>, from the `mktba.theme` cookie, `shared/theme.ts`) or when they
+ * chose nothing and the system is dark (`prefers-color-scheme`). The server renders the attribute,
+ * so there is no flash of the wrong theme and no inline script. The two blocks below must stay
+ * identical — `themeContrast.test.ts` checks that and the WCAG AA contrast of every text pair.
+ * Brand green and the school accents turn light, so what sits on them (`--color-on-brand`,
+ * `--color-surface` on an accent) turns dark. Tailwind's red/amber/emerald/sky shades used for
+ * notices and errors are remapped the same way: tints dark, text shades light.
+ */
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme='light']) {
+    color-scheme: dark;
+    --color-page-bg: #141513;
+    --color-page-panel: #1b1c1a;
+    --color-surface: #20211e;
+    --color-surface-muted: #191a18;
+    --color-ink-strong: #f2f1ec;
+    --color-ink-default: #e0dfd8;
+    --color-ink-muted: #aeada6;
+    --color-ink-subtle: #908f89;
+    --color-brand-forest: #6cc497;
+    --color-brand-forest-strong: #8ed4ae;
+    --color-brand-forest-soft: #1c2d24;
+    --color-border-soft: #363732;
+    --color-border-mute: #2a2b27;
+    --color-focus-ring: rgba(108, 196, 151, 0.32);
+    --color-search-mark: #5e4c10;
+    --color-on-brand: #0f2219;
+    --color-on-brand-muted: #1d3f2d;
+    --color-brand-forest-border: #2f4a3b;
+    --color-brand-forest-tint: #18251f;
+    --color-mazhab-hanafi-bg: #221d2c;
+    --color-mazhab-hanafi-border: #42375a;
+    --color-mazhab-hanafi-accent: #bba6ec;
+    --color-mazhab-hanafi-accent-soft: #30273f;
+    --color-mazhab-maliki-bg: #261f14;
+    --color-mazhab-maliki-border: #4d3d22;
+    --color-mazhab-maliki-accent: #ddb66e;
+    --color-mazhab-maliki-accent-soft: #34291a;
+    --color-mazhab-shafii-bg: #2a1a1b;
+    --color-mazhab-shafii-border: #553234;
+    --color-mazhab-shafii-accent: #f19ca1;
+    --color-mazhab-shafii-accent-soft: #3a2325;
+    --color-mazhab-hanbali-bg: #172230;
+    --color-mazhab-hanbali-border: #2c425b;
+    --color-mazhab-hanbali-accent: #93c0ee;
+    --color-mazhab-hanbali-accent-soft: #1e2e41;
+    --color-mazhab-neutral-bg: #1c1d1b;
+    --color-mazhab-neutral-border: #363732;
+    --color-mazhab-neutral-accent: #b3b2ab;
+    --color-mazhab-neutral-accent-soft: #2a2b27;
+    --color-red-50: #2c1718;
+    --color-red-100: #3a1d1f;
+    --color-red-200: #5a2b2e;
+    --color-red-300: #74383c;
+    --color-red-400: #f08f93;
+    --color-red-500: #f39a9d;
+    --color-red-600: #f4a5a8;
+    --color-red-700: #f7b6b8;
+    --color-red-800: #f9c6c7;
+    --color-red-900: #fbd5d6;
+    --color-amber-50: #2a2112;
+    --color-amber-100: #3a2d15;
+    --color-amber-200: #54411d;
+    --color-amber-300: #6b5323;
+    --color-amber-500: #e7b552;
+    --color-amber-700: #f0c675;
+    --color-amber-800: #f4d18c;
+    --color-amber-900: #f7dca5;
+    --color-emerald-50: #14271e;
+    --color-emerald-200: #25523c;
+    --color-emerald-700: #80d2a7;
+    --color-emerald-800: #98dcb7;
+    --color-emerald-900: #b1e6c9;
+    --color-sky-50: #13222e;
+    --color-sky-200: #244661;
+    --color-sky-800: #9dcbf0;
+    --shadow-soft: 0 20px 70px rgba(0, 0, 0, 0.35);
+  }
+}
+
+:root[data-theme='dark'] {
+  color-scheme: dark;
+  --color-page-bg: #141513;
+  --color-page-panel: #1b1c1a;
+  --color-surface: #20211e;
+  --color-surface-muted: #191a18;
+  --color-ink-strong: #f2f1ec;
+  --color-ink-default: #e0dfd8;
+  --color-ink-muted: #aeada6;
+  --color-ink-subtle: #908f89;
+  --color-brand-forest: #6cc497;
+  --color-brand-forest-strong: #8ed4ae;
+  --color-brand-forest-soft: #1c2d24;
+  --color-border-soft: #363732;
+  --color-border-mute: #2a2b27;
+  --color-focus-ring: rgba(108, 196, 151, 0.32);
+  --color-search-mark: #5e4c10;
+  --color-on-brand: #0f2219;
+  --color-on-brand-muted: #1d3f2d;
+  --color-brand-forest-border: #2f4a3b;
+  --color-brand-forest-tint: #18251f;
+  --color-mazhab-hanafi-bg: #221d2c;
+  --color-mazhab-hanafi-border: #42375a;
+  --color-mazhab-hanafi-accent: #bba6ec;
+  --color-mazhab-hanafi-accent-soft: #30273f;
+  --color-mazhab-maliki-bg: #261f14;
+  --color-mazhab-maliki-border: #4d3d22;
+  --color-mazhab-maliki-accent: #ddb66e;
+  --color-mazhab-maliki-accent-soft: #34291a;
+  --color-mazhab-shafii-bg: #2a1a1b;
+  --color-mazhab-shafii-border: #553234;
+  --color-mazhab-shafii-accent: #f19ca1;
+  --color-mazhab-shafii-accent-soft: #3a2325;
+  --color-mazhab-hanbali-bg: #172230;
+  --color-mazhab-hanbali-border: #2c425b;
+  --color-mazhab-hanbali-accent: #93c0ee;
+  --color-mazhab-hanbali-accent-soft: #1e2e41;
+  --color-mazhab-neutral-bg: #1c1d1b;
+  --color-mazhab-neutral-border: #363732;
+  --color-mazhab-neutral-accent: #b3b2ab;
+  --color-mazhab-neutral-accent-soft: #2a2b27;
+  --color-red-50: #2c1718;
+  --color-red-100: #3a1d1f;
+  --color-red-200: #5a2b2e;
+  --color-red-300: #74383c;
+  --color-red-400: #f08f93;
+  --color-red-500: #f39a9d;
+  --color-red-600: #f4a5a8;
+  --color-red-700: #f7b6b8;
+  --color-red-800: #f9c6c7;
+  --color-red-900: #fbd5d6;
+  --color-amber-50: #2a2112;
+  --color-amber-100: #3a2d15;
+  --color-amber-200: #54411d;
+  --color-amber-300: #6b5323;
+  --color-amber-500: #e7b552;
+  --color-amber-700: #f0c675;
+  --color-amber-800: #f4d18c;
+  --color-amber-900: #f7dca5;
+  --color-emerald-50: #14271e;
+  --color-emerald-200: #25523c;
+  --color-emerald-700: #80d2a7;
+  --color-emerald-800: #98dcb7;
+  --color-emerald-900: #b1e6c9;
+  --color-sky-50: #13222e;
+  --color-sky-200: #244661;
+  --color-sky-800: #9dcbf0;
+  --shadow-soft: 0 20px 70px rgba(0, 0, 0, 0.35);
+}
+
 @theme inline {
   --font-sans: var(--font-sans);
   --font-serif: var(--font-serif);
@@ -74,6 +232,10 @@
   --color-brand-forest-soft: var(--color-brand-forest-soft);
   --color-border-soft: var(--color-border-soft);
   --color-border-mute: var(--color-border-mute);
+  --color-brand-forest-border: var(--color-brand-forest-border);
+  --color-brand-forest-tint: var(--color-brand-forest-tint);
+  --color-on-brand: var(--color-on-brand);
+  --color-on-brand-muted: var(--color-on-brand-muted);
 }
 
 @layer base {

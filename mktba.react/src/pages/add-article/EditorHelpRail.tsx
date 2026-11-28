@@ -156,7 +156,7 @@ export const EditorHelpRail = ({
             width: dropdownRect.width,
             zIndex: 9999,
           }}
-          className="max-h-48 overflow-y-auto rounded-2xl border border-[var(--color-border-soft)] bg-white shadow-[0_16px_40px_rgba(28,27,24,0.14)]"
+          className="max-h-48 overflow-y-auto rounded-2xl border border-[var(--color-border-soft)] bg-surface shadow-[0_16px_40px_rgba(28,27,24,0.14)]"
         >
           {filteredArticleOptions.length > 0 ? (
             filteredArticleOptions.slice(0, 20).map((option) => (
@@ -195,7 +195,7 @@ export const EditorHelpRail = ({
         {onToggleParentDropdown ? (
           <div>
             <p className="mb-2 text-[10px] font-bold uppercase tracking-[0.08em] text-[var(--color-ink-subtle)]">{t.articleProperties}</p>
-            <div className="rounded-2xl border border-[var(--color-border-soft)] bg-white p-4 shadow-sm">
+            <div className="rounded-2xl border border-[var(--color-border-soft)] bg-surface p-4 shadow-sm">
               <label className="mb-2 flex items-center gap-2 text-[10px] font-bold uppercase tracking-[0.08em] text-[var(--color-ink-subtle)]">
                 <FolderTree size={11} />
                 {t.parentArticle}
@@ -205,14 +205,14 @@ export const EditorHelpRail = ({
                   type="button"
                   disabled={isLocked || isLoadingParents}
                   onClick={onToggleParentDropdown}
-                  className="flex w-full items-center justify-between rounded-lg border border-[var(--color-border-soft)] bg-[var(--color-surface-muted)] px-3 py-2 text-start text-[12px] text-[var(--color-ink-strong)] transition-colors hover:bg-white disabled:cursor-not-allowed disabled:opacity-60"
+                  className="flex w-full items-center justify-between rounded-lg border border-[var(--color-border-soft)] bg-[var(--color-surface-muted)] px-3 py-2 text-start text-[12px] text-[var(--color-ink-strong)] transition-colors hover:bg-surface disabled:cursor-not-allowed disabled:opacity-60"
                 >
                   <span className="truncate">{selectedParent?.path ?? t.selectParentArticle}</span>
                   <ChevronDown size={14} className="shrink-0 text-[var(--color-ink-subtle)]" />
                 </button>
 
                 {isParentDropdownOpen ? (
-                  <div className="absolute inset-s-0 inset-e-0 top-[calc(100%+0.5rem)] z-20 overflow-hidden rounded-2xl border border-[var(--color-border-soft)] bg-white shadow-[0_20px_50px_rgba(28,27,24,0.12)]">
+                  <div className="absolute inset-s-0 inset-e-0 top-[calc(100%+0.5rem)] z-20 overflow-hidden rounded-2xl border border-[var(--color-border-soft)] bg-surface shadow-[0_20px_50px_rgba(28,27,24,0.12)]">
                     <form autoComplete="off" className="border-b border-[var(--color-border-soft)] p-3">
                       <div className="relative">
                         <Search size={14} className="pointer-events-none absolute inset-s-3 top-1/2 -translate-y-1/2 text-[var(--color-ink-subtle)]" />
@@ -265,7 +265,7 @@ export const EditorHelpRail = ({
         ) : null}
 
         {/* Statistics */}
-        <div className="rounded-2xl border border-[var(--color-border-soft)] bg-white p-4 shadow-sm">
+        <div className="rounded-2xl border border-[var(--color-border-soft)] bg-surface p-4 shadow-sm">
           <p className="mb-3 flex items-center gap-2 text-[10px] font-bold uppercase tracking-[0.08em] text-[var(--color-ink-subtle)]">
             <BarChart3 size={12} />
             {t.summaryTitle}
@@ -298,7 +298,7 @@ export const EditorHelpRail = ({
 
         {/* Metadata: Summary + Tags + Related links */}
         {hasMetadata && (
-          <div className="rounded-2xl border border-[var(--color-border-soft)] bg-white shadow-sm">
+          <div className="rounded-2xl border border-[var(--color-border-soft)] bg-surface shadow-sm">
             <div className="border-b border-[var(--color-border-soft)] px-4 py-3">
               <p className="flex items-center gap-2 text-[10px] font-bold uppercase tracking-[0.08em] text-[var(--color-ink-subtle)]">
                 <Tag size={11} />
@@ -348,7 +348,7 @@ export const EditorHelpRail = ({
                           type="button"
                           aria-label={`${tm.removeTag} ${tag}`}
                           onClick={(e) => { e.stopPropagation(); onTagsChange?.(tags.filter((tt) => tt !== tag)); }}
-                          className="ms-0.5 rounded-full p-0.5 leading-none hover:bg-[var(--color-brand-forest)] hover:text-white transition-colors"
+                          className="ms-0.5 rounded-full p-0.5 leading-none hover:bg-[var(--color-brand-forest)] hover:text-on-brand transition-colors"
                         >
                           ×
                         </button>
