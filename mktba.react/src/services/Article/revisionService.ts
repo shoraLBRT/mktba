@@ -28,10 +28,11 @@ export const restoreArticleRevision = async (
   articleId: number,
   number: number,
   comment?: string,
+  expectedVersion?: number | null,
 ): Promise<ArticleRevisionSummaryDto> => {
   const response = await apiClient.post<ArticleRevisionSummaryDto>(
     `/articles/${articleId}/revisions/${number}/restore`,
-    { comment: comment?.trim() || null },
+    { comment: comment?.trim() || null, expectedVersion: expectedVersion ?? null },
   );
   return response.data;
 };

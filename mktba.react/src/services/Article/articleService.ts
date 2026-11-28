@@ -51,8 +51,20 @@ export const createArticleContent = async (payload: ArticleContentCreateDto): Pr
   return response.data;
 };
 
-export const updateArticleContent = async (id: number, payload: ArticleContentDto): Promise<void> => {
-  await apiClient.put(`/articles/${id}/content`, payload);
+/**
+ * Saves the content as a new revision and returns the article's new version (E-16, #146: the
+ * answer's ETag, `"7"`), the base of the next save; null when the answer carries none.
+ * A `payload.expectedVersion` the article has moved past fails with 409 `article_version_conflict`.
+ */
+export const updateArticleContent = async (id: number, payload: ArticleContentDto): Promise<number | null> => {
+  const response = await apiClient.put(`/articles/${id}/content`, payload);
+  return versionFromEtag(response.headers?.etag);
+};
+
+/** `"7"` (or a weak `W/"7"`) → 7; anything else → null. */
+export const versionFromEtag = (etag: unknown): number | null => {
+  const match = typeof etag === 'string' ? /^(?:W\/)?"(\d+)"$/.exec(etag.trim()) : null;
+  return match ? Number(match[1]) : null;
 };
 
 export const articleService = {
