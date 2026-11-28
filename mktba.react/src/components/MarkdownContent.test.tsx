@@ -1,9 +1,50 @@
 import { cleanup, render } from '@testing-library/react';
+import { renderToString } from 'react-dom/server';
 import { MemoryRouter } from 'react-router';
 import { afterEach, describe, expect, it } from 'vitest';
 import MarkdownContent from './MarkdownContent';
 
 afterEach(cleanup);
+
+describe('MarkdownContent images and tables (E-07)', () => {
+  it('given an image with a caption alone in its paragraph, when rendered, then it is a figure with the caption under it', () => {
+    const { container } = render(<MarkdownContent content={'Текст\n\n![Кааба](/files/a.webp "Кааба, вид с севера")\n\nДальше'} />);
+    const figure = container.querySelector('figure');
+
+    expect(figure?.querySelector('img')?.getAttribute('alt')).toBe('Кааба');
+    expect(figure?.querySelector('img')?.hasAttribute('title')).toBe(false);
+    expect(figure?.querySelector('figcaption')?.textContent).toBe('Кааба, вид с севера');
+    expect(container.querySelector('p figure, figure p')).toBeNull();
+  });
+
+  it('given an image inside running text or without a caption, when rendered, then it is no figure', () => {
+    const { container } = render(<MarkdownContent content={'До ![a](/a.webp "подпись") после\n\n![b](/b.webp)'} />);
+
+    expect(container.querySelector('figure')).toBeNull();
+    expect(container.querySelector('img')?.getAttribute('title')).toBe('подпись');
+  });
+
+  it('given HTML in a caption, when rendered, then it is text, not markup', () => {
+    const { container } = render(<MarkdownContent content={'![a](/a.webp "<img src=x onerror=alert(1)><b>x</b>")'} />);
+
+    expect(container.querySelector('figcaption')?.textContent).toBe('<img src=x onerror=alert(1)><b>x</b>');
+    expect(container.querySelectorAll('img')).toHaveLength(1);
+    expect(container.querySelector('figcaption b')).toBeNull();
+  });
+
+  it('given a captioned image and a table, when rendered on the server, then the HTML has the figure and the table', () => {
+    const html = renderToString(<MarkdownContent content={'![Кааба](/a.webp "Кааба <b>x</b>")\n\n| a |\n| - |\n| 1 |'} />);
+
+    expect(html).toMatch(/<figure><img [^>]*alt="Кааба"[^>]*><figcaption>Кааба &lt;b&gt;x&lt;\/b&gt;<\/figcaption><\/figure>/);
+    expect(html).toMatch(/<div class="article-table"><table><thead><tr><th>a<\/th>/);
+  });
+
+  it('given a table, when rendered, then it sits in its own scroll box', () => {
+    const { container } = render(<MarkdownContent content={'| a | b |\n| - | - |\n| 1 | 2 |'} />);
+
+    expect(container.querySelector('div.article-table > table th')?.textContent).toBe('a');
+  });
+});
 
 describe('MarkdownContent', () => {
   it('renders GitHub Flavored Markdown tables, strikethrough and autolinks', () => {

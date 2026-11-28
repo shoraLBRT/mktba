@@ -69,15 +69,51 @@ describe('RichTextEditor', () => {
     expect(onRequestLink).toHaveBeenCalledTimes(1);
   });
 
-  it('given an uploaded image, when inserted at the caret, then its Markdown is written there as it is', () => {
+  it('given an uploaded image, when inserted at the caret, then its Markdown is written as it is in a paragraph of its own', () => {
     const { element, handle, onChange } = renderEditor('До после');
 
     act(() => {
       element.editor.commands.setTextSelection(4);
-      handle().insertImage('![Схема \\[1\\]](/files/abc.webp)');
+      handle().insertImage('![Схема \\[1\\]](/files/abc.webp "Подпись")');
     });
 
-    expect(onChange).toHaveBeenLastCalledWith('До ![Схема \\[1\\]](/files/abc.webp)после');
+    expect(onChange).toHaveBeenLastCalledWith('До \n\n![Схема \\[1\\]](/files/abc.webp "Подпись")\n\nпосле');
+  });
+
+  it('given an image selected in the text, when its caption is saved, then the image is replaced in place (E-07)', () => {
+    const { element, handle, onChange } = renderEditor('![a](/a.webp)');
+
+    act(() => {
+      element.editor.commands.setNodeSelection(1);
+    });
+    expect(handle().selectedImage()).toEqual({ alt: 'a', url: '/a.webp', caption: '' });
+    act(() => handle().insertImage('![a](/a.webp "Подпись")'));
+
+    expect(onChange).toHaveBeenLastCalledWith('![a](/a.webp "Подпись")');
+  });
+
+  it('given the caret in text, when a table is inserted, then it is a raw block after the paragraph (E-07)', () => {
+    const { element, handle, onChange } = renderEditor('Текст');
+
+    act(() => {
+      element.editor.commands.setTextSelection(2);
+    });
+    expect(handle().tableAtSelection()).toBeNull();
+    act(() => handle().insertTable('| a |\n| --- |\n| 1 |'));
+
+    expect(onChange).toHaveBeenLastCalledWith('Текст\n\n| a |\n| --- |\n| 1 |');
+  });
+
+  it('given the caret in a table, when the changed table is saved, then it replaces that table (E-07)', () => {
+    const { element, handle, onChange } = renderEditor('До\n\n| a |\n| --- |\n| 1 |\n\nПосле');
+
+    act(() => {
+      element.editor.commands.setTextSelection(6);
+    });
+    expect(handle().tableAtSelection()).toEqual({ rows: [['a'], ['1']], align: [null] });
+    act(() => handle().insertTable('| a | b |\n| --- | --- |\n| 1 | 2 |'));
+
+    expect(onChange).toHaveBeenLastCalledWith('До\n\n| a | b |\n| --- | --- |\n| 1 | 2 |\n\nПосле');
   });
 
   it('given an image file pasted without text, when pasted, then the page gets the file and the text is unchanged', () => {

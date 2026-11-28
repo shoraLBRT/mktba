@@ -557,3 +557,21 @@ test('language versions of an article link each other with hreflang in the page 
     expect((await request.delete(`${API_URL}/articles/${article.id}`, { headers: article.headers })).ok()).toBe(true);
   }
 });
+
+test('the server sends a captioned image as a figure and a table in the HTML, a caption never as markup (E-07)', async ({ request }) => {
+  const content = '![Кааба](/files/0123456789abcdef0123456789abcdef.webp "Кааба <b>с севера</b>")\n\n| Мазхаб | Мнение |\n| --- | --- |\n| Ханафи | Да |';
+  const article = await publishArticle(request, `Картинка с подписью ${Date.now()}`, [
+    { order: 1, opinions: [{ content, isDefault: true, schoolIds: [] }] },
+  ]);
+
+  try {
+    const html = await (await request.get(`/${article.slug}`)).text();
+
+    expect(html).toMatch(/<figure><img [^>]*alt="Кааба"[^>]*><figcaption>Кааба &lt;b&gt;с севера&lt;\/b&gt;<\/figcaption><\/figure>/);
+    expect(html).not.toContain('<b>с севера</b>');
+    expect(html).toMatch(/<div class="article-table"><table><thead><tr><th>Мазхаб<\/th>/);
+    expect(html).toContain('<td>Ханафи</td>');
+  } finally {
+    await request.delete(`${API_URL}/articles/${article.id}`, { headers: article.headers });
+  }
+});
