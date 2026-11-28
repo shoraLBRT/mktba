@@ -40,8 +40,12 @@ public class ReaderAccountsMigrationTests : IClassFixture<PostgresDatabaseFixtur
             register = Article("Регистрация", "register");
             resetPassword = Article("Reset", "reset-password", "en");
             ordinary = Article("Намаз", "namaz");
-            context.AddRange(register, resetPassword, ordinary);
-            await context.SaveChangesAsync();
+            // Written through a model without the columns later migrations add (the article version, E-16).
+            await using (var writing = _database.CreatePreTrashContext())
+            {
+                writing.AddRange(register, resetPassword, ordinary);
+                await writing.SaveChangesAsync();
+            }
 
             await migrator.MigrateAsync();
         }
