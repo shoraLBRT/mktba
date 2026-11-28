@@ -1,5 +1,5 @@
-import { BookOpen, Info } from 'lucide-react';
-import { useId, useRef, type KeyboardEvent, type ReactNode } from 'react';
+import { BookOpen, Columns2, Info } from 'lucide-react';
+import { useId, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
 import { Link } from 'react-router';
 import { formatMessage } from '../../localization';
 import { useLocale } from '../../localization/hooks';
@@ -32,7 +32,8 @@ type VersionedParagraphBlockProps = {
   note?: string | null;
   /**
    * One panel per tab, in the same order. Every panel is rendered, also on the server, so the
-   * page HTML carries the text of every opinion; only the active one is visible.
+   * page HTML carries the text of every opinion; only the active one is visible — or every one,
+   * side by side, while the reader compares them (R-02, #137).
    */
   panels: ReactNode[];
 };
@@ -60,63 +61,111 @@ export const VersionedParagraphBlock = ({
     tabRefs.current[nextIndex]?.focus();
   };
 
+  // R-02 (#137): the compare mode starts off, so the server HTML and the first render are the tabs.
+  const [comparing, setComparing] = useState(false);
   const activeTab = tabs[activeIndex] ?? tabs[0];
-  const palette = getSchoolPalette(activeTab?.paletteKey ?? 'neutral');
+  const palette = getSchoolPalette(comparing ? 'neutral' : (activeTab?.paletteKey ?? 'neutral'));
+
+  const caption = (tab: OpinionTab | undefined, accent: string) => (
+    <>
+      <div className="mb-2 flex items-center gap-1.5">
+        <BookOpen size={11} aria-hidden="true" style={{ color: accent }} />
+        <span className="text-[10.5px] font-semibold tracking-[0.03em]" style={{ color: accent }}>
+          {tab?.heading}
+        </span>
+      </div>
+
+      {tab?.scholar ? (
+        <p className="mb-2 text-[12px] leading-5 text-[var(--color-ink-muted)]" data-scholar-note="">
+          {tab.scholar.description}
+          {tab.scholar.description && tab.scholar.article ? ' ' : null}
+          {tab.scholar.article ? (
+            <Link to={tab.scholar.article.href} className="underline underline-offset-2 hover:text-[var(--color-ink-strong)]">
+              {formatMessage(t.scholarArticle, { title: tab.scholar.article.title })}
+            </Link>
+          ) : null}
+        </p>
+      ) : null}
+    </>
+  );
 
   return (
     <section
       data-print-block=""
+      data-comparing={comparing ? '' : undefined}
       className="my-4 flow-root min-w-0 rounded-2xl border transition-colors duration-200"
       style={{ backgroundColor: palette.bg, borderColor: palette.border }}
     >
-      <div className="px-4 pt-3 pb-2">
-        <div className="mb-2 flex items-center gap-1.5">
-          <BookOpen size={11} aria-hidden="true" style={{ color: palette.accent }} />
-          <span
-            className="text-[10.5px] font-semibold tracking-[0.03em]"
-            style={{ color: palette.accent }}
-          >
-            {activeTab?.heading}
-          </span>
+      {comparing ? (
+        // Every opinion in its own card: two columns once the block itself is wide enough, else one under another.
+        <div className="@container px-3 pt-3 pb-1">
+          <div className="grid grid-cols-1 gap-3 @lg:grid-cols-2" data-testid="opinion-compare">
+            {panels.map((panel, index) => {
+              const tab = tabs[index];
+              const cardPalette = getSchoolPalette(tab?.paletteKey ?? 'neutral');
+              return (
+                <div
+                  key={index}
+                  role="group"
+                  aria-label={tab ? `${tab.label}${tab.isReaderSchool ? t.readerSchool : ''}` : undefined}
+                  data-reader-school={tab?.isReaderSchool ? '' : undefined}
+                  className="min-w-0 rounded-xl border px-3 pt-2.5 pb-2"
+                  style={{
+                    backgroundColor: cardPalette.bg,
+                    borderColor: tab?.isReaderSchool ? cardPalette.accent : cardPalette.border,
+                  }}
+                >
+                  {caption(tab, cardPalette.accent)}
+                  <div className="text-[14.5px] leading-7 text-[var(--color-ink-strong)]">{panel}</div>
+                </div>
+              );
+            })}
+          </div>
         </div>
+      ) : (
+        <div className="px-4 pt-3 pb-2">
+          {caption(activeTab, palette.accent)}
 
-        {activeTab?.scholar ? (
-          <p className="mb-2 text-[12px] leading-5 text-[var(--color-ink-muted)]" data-scholar-note="">
-            {activeTab.scholar.description}
-            {activeTab.scholar.description && activeTab.scholar.article ? ' ' : null}
-            {activeTab.scholar.article ? (
-              <Link to={activeTab.scholar.article.href} className="underline underline-offset-2 hover:text-[var(--color-ink-strong)]">
-                {formatMessage(t.scholarArticle, { title: activeTab.scholar.article.title })}
-              </Link>
-            ) : null}
-          </p>
-        ) : null}
+          {note ? (
+            <p className="mb-2 flex items-start gap-1.5 text-[12px] leading-5 text-[var(--color-ink-muted)]">
+              <Info size={13} aria-hidden="true" className="mt-[3px] shrink-0" />
+              <span>{note}</span>
+            </p>
+          ) : null}
 
-        {note ? (
-          <p className="mb-2 flex items-start gap-1.5 text-[12px] leading-5 text-[var(--color-ink-muted)]">
-            <Info size={13} aria-hidden="true" className="mt-[3px] shrink-0" />
-            <span>{note}</span>
-          </p>
-        ) : null}
-
-        <div className="text-[14.5px] leading-7 text-[var(--color-ink-strong)]">
-          {panels.map((panel, index) => (
-            <div
-              key={index}
-              id={panelId(index)}
-              role="tabpanel"
-              aria-labelledby={tabId(index)}
-              hidden={index !== activeIndex}
-            >
-              {panel}
-            </div>
-          ))}
+          <div className="text-[14.5px] leading-7 text-[var(--color-ink-strong)]">
+            {panels.map((panel, index) => (
+              <div
+                key={index}
+                id={panelId(index)}
+                role="tabpanel"
+                aria-labelledby={tabId(index)}
+                hidden={index !== activeIndex}
+              >
+                {panel}
+              </div>
+            ))}
+          </div>
         </div>
-      </div>
+      )}
 
       <div className="flex items-center justify-end gap-1.5 px-3 pb-3 pt-1 print:hidden">
-        <span className="shrink-0 text-[10px] text-[var(--color-ink-subtle)]">{t.versions}</span>
-        <div role="tablist" aria-label={t.versions} className="flex min-w-0 flex-1 gap-1.5 overflow-x-auto [contain:inline-size] [scrollbar-width:none]">
+        <button
+          type="button"
+          aria-pressed={comparing}
+          onClick={() => setComparing((value) => !value)}
+          className="me-auto flex shrink-0 items-center gap-1 whitespace-nowrap rounded border px-2 py-0.5 text-[11px] font-semibold transition-colors"
+          style={{
+            backgroundColor: comparing ? palette.accent : 'var(--color-surface)',
+            color: comparing ? 'var(--color-surface)' : palette.accent,
+            borderColor: comparing ? palette.accent : palette.border,
+          }}
+        >
+          <Columns2 size={12} aria-hidden="true" />
+          {t.compare}
+        </button>
+        {comparing ? null : <span className="shrink-0 text-[10px] text-[var(--color-ink-subtle)]">{t.versions}</span>}
+        <div role="tablist" aria-label={t.versions} hidden={comparing} className="flex min-w-0 flex-1 gap-1.5 overflow-x-auto [contain:inline-size] [scrollbar-width:none]">
           {tabs.map((tab, index) => {
             const isActive = index === activeIndex;
             const tabPalette = getSchoolPalette(tab.paletteKey);
