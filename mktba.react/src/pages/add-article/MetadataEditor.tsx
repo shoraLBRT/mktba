@@ -125,7 +125,7 @@ export const MetadataEditor = ({
             {text.tagsLabel}
           </label>
           <div
-            className="flex min-h-[42px] flex-wrap items-center gap-1.5 rounded-xl border border-[var(--color-border-soft)] bg-white px-3 py-2 focus-within:border-[var(--color-brand-forest)] focus-within:ring-1 focus-within:ring-[var(--color-focus-ring)] cursor-text"
+            className="flex min-h-[42px] flex-wrap items-center gap-1.5 rounded-xl border border-[var(--color-border-soft)] bg-surface px-3 py-2 focus-within:border-[var(--color-brand-forest)] focus-within:ring-1 focus-within:ring-[var(--color-focus-ring)] cursor-text"
             onClick={() => tagInputRef.current?.focus()}
           >
             {tags.map((tag) => (
@@ -143,7 +143,7 @@ export const MetadataEditor = ({
                       event.stopPropagation();
                       onTagsChange(tags.filter((t) => t !== tag));
                     }}
-                    className="ms-0.5 rounded-full p-0.5 hover:bg-[var(--color-brand-forest)] hover:text-white transition-colors"
+                    className="ms-0.5 rounded-full p-0.5 hover:bg-[var(--color-brand-forest)] hover:text-on-brand transition-colors"
                   >
                     <X size={8} />
                   </button>
@@ -171,7 +171,7 @@ export const MetadataEditor = ({
           </label>
 
           {relatedLinks.length > 0 && (
-            <div className="mb-2 divide-y divide-[var(--color-border-mute)] overflow-hidden rounded-xl border border-[var(--color-border-soft)] bg-white">
+            <div className="mb-2 divide-y divide-[var(--color-border-mute)] overflow-hidden rounded-xl border border-[var(--color-border-soft)] bg-surface">
               {relatedLinks.map((link, index) => (
                 <div key={link.id} className="group flex items-center gap-2 px-3 py-2">
                   <span className="min-w-0 flex-1 truncate text-[13px] text-[var(--color-ink-strong)]">
@@ -229,7 +229,7 @@ export const MetadataEditor = ({
             </div>
 
             {isRelatedDropdownOpen && (filteredArticleOptions.length > 0 || relatedSearch.trim()) && (
-              <div className="absolute inset-s-0 inset-e-0 top-[calc(100%+4px)] z-20 max-h-52 overflow-y-auto rounded-2xl border border-[var(--color-border-soft)] bg-white shadow-[0_20px_50px_rgba(28,27,24,0.12)]">
+              <div className="absolute inset-s-0 inset-e-0 top-[calc(100%+4px)] z-20 max-h-52 overflow-y-auto rounded-2xl border border-[var(--color-border-soft)] bg-surface shadow-[0_20px_50px_rgba(28,27,24,0.12)]">
                 {filteredArticleOptions.length > 0 ? (
                   filteredArticleOptions.slice(0, 30).map((option) => (
                     <button

@@ -168,7 +168,7 @@ const FeedbackPage = () => {
     return (
       <div className="mx-auto w-full max-w-2xl px-4 py-8 sm:px-6 sm:py-12">
         <div
-          className="rounded-3xl border border-[var(--color-border-soft)] bg-white px-5 py-8 text-center shadow-sm sm:px-8"
+          className="rounded-3xl border border-[var(--color-border-soft)] bg-surface px-5 py-8 text-center shadow-sm sm:px-8"
           data-testid="feedback-success"
         >
           <CheckCircle2 size={36} aria-hidden="true" className="mx-auto text-[var(--color-brand-forest)]" />
@@ -183,7 +183,7 @@ const FeedbackPage = () => {
           <div className="mt-6 flex flex-wrap items-center justify-center gap-3">
             <Link
               to={request.from ?? '/'}
-              className="inline-flex items-center justify-center rounded-xl border border-[var(--color-brand-forest)] bg-[var(--color-brand-forest)] px-4 py-2 text-sm font-medium text-white no-underline hover:bg-[var(--color-brand-forest-strong)]"
+              className="inline-flex items-center justify-center rounded-xl border border-[var(--color-brand-forest)] bg-[var(--color-brand-forest)] px-4 py-2 text-sm font-medium text-on-brand no-underline hover:bg-[var(--color-brand-forest-strong)]"
             >
               {request.from ? t.backToPage : t.backHome}
             </Link>
@@ -222,7 +222,7 @@ const FeedbackPage = () => {
             {FEEDBACK_TYPES.map((option, index) => (
               <label
                 key={option}
-                className="flex cursor-pointer items-center gap-2 rounded-xl border border-[var(--color-border-soft)] bg-white px-3 py-2 text-sm text-[var(--color-ink-strong)] has-[:checked]:border-[var(--color-brand-forest)] has-[:checked]:bg-[var(--color-brand-forest-soft)] has-[:focus-visible]:ring-4 has-[:focus-visible]:ring-[var(--color-focus-ring)]"
+                className="flex cursor-pointer items-center gap-2 rounded-xl border border-[var(--color-border-soft)] bg-surface px-3 py-2 text-sm text-[var(--color-ink-strong)] has-[:checked]:border-[var(--color-brand-forest)] has-[:checked]:bg-[var(--color-brand-forest-soft)] has-[:focus-visible]:ring-4 has-[:focus-visible]:ring-[var(--color-focus-ring)]"
               >
                 <input
                   ref={index === 0 ? firstTypeRef : undefined}

@@ -104,6 +104,7 @@ import { articleRemarksQueryKey, getArticleRemarks } from '../services/articleRe
 import { openRemarksByParagraph, remarkElementId } from '../shared/articleRemarks';
 import { EditorRemarksPanel } from './add-article/EditorRemarksPanel';
 import { SLUG_MAX_LENGTH, articleHref, articleSlugFromTitle, localizedArticleHref } from '../shared/slug';
+import { scrollBehavior } from '../shared/motion';
 
 type EditorTarget = {
   blockId: string;
@@ -236,11 +237,11 @@ const ArticleEditor: React.FC<{ mode: ArticleEditorMode }> = ({ mode }) => {
   const openRemarks = useMemo(() => openRemarksByParagraph(remarks), [remarks]);
   const jumpToParagraph = (paragraphId: number) => {
     const block = blocks.find((candidate) => candidate.paragraphId === paragraphId);
-    if (block) blockRefs.current[block.id]?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    if (block) blockRefs.current[block.id]?.scrollIntoView({ behavior: scrollBehavior(), block: 'center' });
   };
   const showRemark = (remarkId: number) => {
     const node = document.getElementById(remarkElementId(remarkId));
-    node?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    node?.scrollIntoView({ behavior: scrollBehavior(), block: 'center' });
     node?.focus({ preventScroll: true });
   };
   /** The block of opinions waiting for the user to confirm it becomes a plain paragraph. */
@@ -731,7 +732,7 @@ const ArticleEditor: React.FC<{ mode: ArticleEditorMode }> = ({ mode }) => {
         <EditorOutlineRail
           blocks={blocks}
           onJumpToBlock={(blockId) => {
-            blockRefs.current[blockId]?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+            blockRefs.current[blockId]?.scrollIntoView({ behavior: scrollBehavior(), block: 'center' });
             setFocusRequest({ blockId });
           }}
         />
@@ -767,7 +768,7 @@ const ArticleEditor: React.FC<{ mode: ArticleEditorMode }> = ({ mode }) => {
               <DraftSaveIndicator status={draftSaveStatus(localCopy.status, serverDraft.status)} isSaving={saveMutation.isPending} />
             )}
 
-            <div className="overflow-hidden rounded-[30px] border border-[var(--color-border-soft)] bg-white shadow-[0_28px_90px_rgba(28,27,24,0.07)]">
+            <div className="overflow-hidden rounded-[30px] border border-[var(--color-border-soft)] bg-surface shadow-[0_28px_90px_rgba(28,27,24,0.07)]">
               <div className="border-b border-[var(--color-border-soft)] px-6 py-5 sm:px-8">
                 <div className="space-y-4">
                   {articleId !== null ? (
@@ -885,7 +886,7 @@ const ArticleEditor: React.FC<{ mode: ArticleEditorMode }> = ({ mode }) => {
             <InternalLinkWarnings
               links={brokenLinks}
               articles={articleOptions}
-              onJumpToBlock={(blockId) => blockRefs.current[blockId]?.scrollIntoView({ behavior: 'smooth', block: 'center' })}
+              onJumpToBlock={(blockId) => blockRefs.current[blockId]?.scrollIntoView({ behavior: scrollBehavior(), block: 'center' })}
             />
           </div>
 
@@ -926,7 +927,7 @@ const ArticleEditor: React.FC<{ mode: ArticleEditorMode }> = ({ mode }) => {
                 <PrepublishChecklist
                   warnings={prepublishWarnings}
                   onJump={(blockId, localId) => {
-                    blockRefs.current[blockId]?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                    blockRefs.current[blockId]?.scrollIntoView({ behavior: scrollBehavior(), block: 'center' });
                     setFocusRequest({ blockId, localId });
                   }}
                 />

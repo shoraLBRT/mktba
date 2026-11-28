@@ -20,7 +20,7 @@ export const AccountCard: React.FC<{ title: string; intro?: string; focusTitle?:
 
   return (
     <div className="flex justify-center px-4 py-8 sm:px-6 lg:py-12">
-      <Card className="w-full max-w-md border border-[var(--color-border-soft)] bg-white px-6 py-8 shadow-[0_18px_60px_rgba(28,27,24,0.08)]">
+      <Card className="w-full max-w-md border border-[var(--color-border-soft)] bg-surface px-6 py-8 shadow-[0_18px_60px_rgba(28,27,24,0.08)]">
         <h1 ref={titleRef} tabIndex={-1} className="m-0 text-2xl font-bold tracking-[-0.02em] text-[var(--color-ink-strong)] outline-none">
           {title}
         </h1>

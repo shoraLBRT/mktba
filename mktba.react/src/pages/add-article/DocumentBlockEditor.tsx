@@ -70,7 +70,7 @@ type DocumentBlockEditorProps = {
   onShowRemark?: (remarkId: number) => void;
 };
 
-const iconButtonClasses = 'rounded-lg p-1.5 text-[var(--color-ink-muted)] hover:bg-white disabled:opacity-30';
+const iconButtonClasses = 'rounded-lg p-1.5 text-[var(--color-ink-muted)] hover:bg-surface disabled:opacity-30';
 
 /**
  * The `/` menu of an empty paragraph: open while the paragraph holds `/` and a word that matches a
@@ -217,7 +217,7 @@ export const DocumentBlockEditor = ({
       data-drop-indicator={dropIndicator ?? undefined}
       {...dropZoneProps}
       className={cn(
-        'group relative rounded-[24px] border border-transparent px-5 py-2.5 transition-colors hover:border-[var(--color-border-soft)] hover:bg-[rgba(250,250,248,0.65)]',
+        'group relative rounded-[24px] border border-transparent px-5 py-2.5 transition-colors hover:border-[var(--color-border-soft)] hover:bg-surface-muted/65',
         isDragged && 'opacity-40',
       )}
     >
@@ -260,7 +260,7 @@ export const DocumentBlockEditor = ({
               // The block's node moves in the page, which may take the focus away from the handle.
               requestAnimationFrame(() => gripRef.current?.focus());
             }}
-            className="-ms-1 cursor-grab rounded p-0.5 text-[var(--color-ink-subtle)] hover:bg-white hover:text-[var(--color-ink-strong)] active:cursor-grabbing disabled:cursor-default disabled:opacity-30"
+            className="-ms-1 cursor-grab rounded p-0.5 text-[var(--color-ink-subtle)] hover:bg-surface hover:text-[var(--color-ink-strong)] active:cursor-grabbing disabled:cursor-default disabled:opacity-30"
             title={formatMessage(t.blockActions.drag, { index: index + 1, total })}
             aria-label={formatMessage(t.blockActions.drag, { index: index + 1, total })}
           >
@@ -275,7 +275,7 @@ export const DocumentBlockEditor = ({
               type="button"
               disabled={disabled}
               onClick={() => onConvertToVersioned(block.id)}
-              className="rounded-lg p-1.5 text-[var(--color-ink-muted)] hover:bg-white hover:text-[var(--color-ink-strong)] disabled:opacity-30"
+              className="rounded-lg p-1.5 text-[var(--color-ink-muted)] hover:bg-surface hover:text-[var(--color-ink-strong)] disabled:opacity-30"
               title={t.toggleToVersioned}
               aria-label={t.toggleToVersioned}
             >
@@ -287,7 +287,7 @@ export const DocumentBlockEditor = ({
               type="button"
               disabled={disabled}
               onClick={() => onConvertToParagraph(block.id)}
-              className="rounded-lg p-1.5 text-[var(--color-ink-muted)] hover:bg-white hover:text-[var(--color-ink-strong)] disabled:opacity-30"
+              className="rounded-lg p-1.5 text-[var(--color-ink-muted)] hover:bg-surface hover:text-[var(--color-ink-strong)] disabled:opacity-30"
               title={t.toggleToParagraph}
               aria-label={t.toggleToParagraph}
             >

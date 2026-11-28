@@ -66,7 +66,7 @@ export const ScholarOpinionsPanel = ({
   };
 
   return (
-    <div className="rounded-2xl border border-[var(--color-border-soft)] bg-white shadow-sm" data-testid="scholar-opinions">
+    <div className="rounded-2xl border border-[var(--color-border-soft)] bg-surface shadow-sm" data-testid="scholar-opinions">
       <div className="flex items-center justify-between border-b border-[var(--color-border-soft)] px-4 py-3">
         <p className="flex items-center gap-2 text-[10px] font-bold uppercase tracking-[0.08em] text-[var(--color-ink-subtle)]">
           <GraduationCap size={11} />
@@ -93,7 +93,7 @@ export const ScholarOpinionsPanel = ({
         {schools.map((school) => (
           <div key={school.id} className="flex items-start gap-2">
             <span
-              className="mt-0.5 inline-flex shrink-0 items-center rounded-full border border-[#cfe3d6] px-2 py-0.5 text-[10px] font-semibold text-[var(--color-brand-forest)]"
+              className="mt-0.5 inline-flex shrink-0 items-center rounded-full border border-brand-forest-border px-2 py-0.5 text-[10px] font-semibold text-[var(--color-brand-forest)]"
               title={school.name}
             >
               {school.shortName}
@@ -142,7 +142,7 @@ export const ScholarOpinionsPanel = ({
               const id = Number(event.target.value);
               if (id > 0) onPick(id);
             }}
-            className="h-7 w-full rounded-lg border border-[var(--color-border-soft)] bg-white px-2 text-[12px] text-[var(--color-ink-strong)]"
+            className="h-7 w-full rounded-lg border border-[var(--color-border-soft)] bg-surface px-2 text-[12px] text-[var(--color-ink-strong)]"
           >
             <option value="">{t.pickFromDirectory}</option>
             {directory.map((school) => (
@@ -177,7 +177,7 @@ export const ScholarOpinionsPanel = ({
               disabled={isLocked}
               value={form.scholarArticleId ?? ''}
               onChange={(e) => set('scholarArticleId', e.target.value === '' ? null : Number(e.target.value))}
-              className="h-7 w-full rounded-lg border border-[var(--color-border-soft)] bg-white px-2 text-[12px] text-[var(--color-ink-strong)]"
+              className="h-7 w-full rounded-lg border border-[var(--color-border-soft)] bg-surface px-2 text-[12px] text-[var(--color-ink-strong)]"
             >
               <option value="">{t.scholarArticleNone}</option>
               {articleOptions.map((option) => (

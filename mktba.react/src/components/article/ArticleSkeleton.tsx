@@ -8,7 +8,7 @@ const TEXT_LINE_WIDTHS = ['w-full', 'w-11/12', 'w-full', 'w-4/5', 'w-full', 'w-1
  * column's own width so the page does not jump when the text arrives.
  */
 export const ArticleSkeleton = () => (
-  <div className="min-w-0 flex-1 bg-white">
+  <div className="min-w-0 flex-1 bg-surface">
     <LoadingPlaceholder className="mx-auto max-w-[760px] px-4 py-6 sm:px-6 lg:px-8 xl:px-10">
       <SkeletonBar className="mb-5 h-3 w-48" />
       <SkeletonBar className="mb-4 h-8 w-2/3" />

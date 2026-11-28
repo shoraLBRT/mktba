@@ -27,7 +27,7 @@ const AVATAR_SIZE = 96;
 const linkClass = 'text-[var(--color-brand-forest)] underline-offset-2 hover:underline';
 const sectionTitleClass = 'm-0 text-lg font-semibold text-[var(--color-ink-strong)]';
 const noteClass = 'm-0 text-base leading-7 text-[var(--color-ink-muted)]';
-const panelClass = 'rounded-2xl border border-[var(--color-border-soft)] bg-white p-5';
+const panelClass = 'rounded-2xl border border-[var(--color-border-soft)] bg-surface p-5';
 
 /**
  * The author's picture in a fixed round box. The address is whatever the author typed (no upload

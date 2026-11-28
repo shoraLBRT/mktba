@@ -87,14 +87,14 @@ export const ArticleDraftPreview = ({ draft, article, schools, navigationTree, o
     <PreviewDialog onClose={onClose}>
       {(titleId, close) => (
         <>
-          <div className="flex flex-wrap items-center gap-x-4 gap-y-2 border-b border-[var(--color-border-soft)] bg-white px-4 py-2.5">
+          <div className="flex flex-wrap items-center gap-x-4 gap-y-2 border-b border-[var(--color-border-soft)] bg-surface px-4 py-2.5">
             <h2 id={titleId} className="m-0 text-sm font-semibold text-[var(--color-ink-strong)]">{t.title}</h2>
             <label className="flex items-center gap-2 text-xs font-semibold text-[var(--color-ink-muted)]">
               {t.mazhab}
               <select
                 value={schoolId ?? ''}
                 onChange={(event) => setSchoolId(event.target.value ? Number(event.target.value) : null)}
-                className="min-h-8 rounded-lg border border-[var(--color-border-soft)] bg-white px-2 text-xs text-[var(--color-ink-strong)]"
+                className="min-h-8 rounded-lg border border-[var(--color-border-soft)] bg-surface px-2 text-xs text-[var(--color-ink-strong)]"
               >
                 <option value="">{t.noMazhab}</option>
                 {systemSchools.map((school) => (
@@ -110,8 +110,8 @@ export const ArticleDraftPreview = ({ draft, article, schools, navigationTree, o
                   aria-pressed={width === key}
                   onClick={() => setWidth(key)}
                   className={`min-h-8 rounded-lg border px-2.5 text-xs transition-colors ${width === key
-                    ? 'border-[var(--color-brand-forest)] bg-[var(--color-brand-forest)] text-white'
-                    : 'border-[var(--color-border-soft)] bg-white text-[var(--color-ink-muted)] hover:text-[var(--color-ink-strong)]'}`}
+                    ? 'border-[var(--color-brand-forest)] bg-[var(--color-brand-forest)] text-on-brand'
+                    : 'border-[var(--color-border-soft)] bg-surface text-[var(--color-ink-muted)] hover:text-[var(--color-ink-strong)]'}`}
                 >
                   {t.widths[key].replace('{width}', String(PREVIEW_WIDTHS[key]))}
                 </button>
@@ -138,7 +138,7 @@ export const ArticleDraftPreview = ({ draft, article, schools, navigationTree, o
             style={{ width: APP_CONSTANTS.DIMENSIONS.SIDEBAR_WIDTH }}
           />
           <div className="min-w-0 flex-1 xl:flex xl:gap-0">
-            <article className="min-w-0 flex-1 overflow-hidden bg-white shadow-[0_24px_80px_rgba(28,27,24,0.05)] xl:border-e xl:border-[var(--color-border-soft)]">
+            <article className="min-w-0 flex-1 overflow-hidden bg-surface shadow-[0_24px_80px_rgba(28,27,24,0.05)] xl:border-e xl:border-[var(--color-border-soft)]">
               <div className="mx-auto max-w-[760px] px-4 py-6 pb-24 sm:px-6 lg:px-8 xl:px-10">
                 <ArticleBreadcrumbs
                   ancestors={parentPath.map((node) => ({ id: node.id, slug: node.slug, title: node.title, hasContent: hasReaderPage(node) }))}

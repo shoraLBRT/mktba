@@ -35,7 +35,7 @@ import { Input } from '../../shared/ui/Input';
 const QUERY_KEY = [APP_CONSTANTS.QUERY_KEYS.MY_SCHOLAR_APPLICATION];
 const MAX_MEGABYTES = UPLOAD_MAX_BYTES / (1024 * 1024);
 const labelClass = 'mb-2 block text-[11px] font-semibold uppercase tracking-widest text-[var(--color-ink-subtle)]';
-const selectClass = 'h-10 w-full rounded-lg border border-[var(--color-border-soft)] bg-white px-2 text-sm';
+const selectClass = 'h-10 w-full rounded-lg border border-[var(--color-border-soft)] bg-surface px-2 text-sm';
 
 const Field = ({ label, htmlFor, children }: { label: string; htmlFor: string; children: ReactNode }) => (
   <div>

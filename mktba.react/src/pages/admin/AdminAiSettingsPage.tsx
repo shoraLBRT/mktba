@@ -269,7 +269,7 @@ const AdminAiSettingsPage: React.FC = () => {
                   <HelpCircle size={16} />
                   {t.currentPrompt}
                 </p>
-                <div className="rounded bg-white p-3">
+                <div className="rounded bg-surface p-3">
                   <p className="m-0 text-xs text-[var(--color-ink-muted)]">
                     {aiSettingsForm.markdownStylingSystemPrompt
                       ? `${t.customPrompt} — ${aiSettingsForm.markdownStylingSystemPrompt.substring(0, 100)}...`

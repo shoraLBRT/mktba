@@ -100,7 +100,7 @@ const AddOpinionMenu = ({
             openAt(event.key === 'ArrowDown' ? 0 : items.length - 1);
           }
         }}
-        className="inline-flex items-center gap-0.5 rounded border border-[#cfe3d6] bg-white px-1.5 py-0.5 text-[11px] font-semibold text-[var(--color-brand-forest)] transition-colors hover:bg-[var(--color-brand-forest-soft)] disabled:opacity-40"
+        className="inline-flex items-center gap-0.5 rounded border border-brand-forest-border bg-surface px-1.5 py-0.5 text-[11px] font-semibold text-[var(--color-brand-forest)] transition-colors hover:bg-[var(--color-brand-forest-soft)] disabled:opacity-40"
       >
         <Plus size={11} aria-hidden="true" />
         {t.addVersion}
@@ -110,7 +110,7 @@ const AddOpinionMenu = ({
           id={menuId}
           role="menu"
           aria-label={t.addOpinionMenu.button}
-          className="absolute inset-e-0 top-full z-20 m-0 mt-1 min-w-[220px] list-none rounded-xl border border-[var(--color-border-soft)] bg-white p-1 shadow-lg"
+          className="absolute inset-e-0 top-full z-20 m-0 mt-1 min-w-[220px] list-none rounded-xl border border-[var(--color-border-soft)] bg-surface p-1 shadow-lg"
         >
           {schools.length === 0 ? (
             <li role="none">
@@ -192,9 +192,9 @@ const SchoolChips = ({
               owner && 'border-dashed',
             )}
             style={{
-              backgroundColor: isSelected ? 'var(--color-brand-forest)' : 'white',
-              color: isSelected ? 'white' : owner ? 'var(--color-ink-subtle)' : 'var(--color-brand-forest)',
-              borderColor: isSelected ? 'var(--color-brand-forest)' : '#cfe3d6',
+              backgroundColor: isSelected ? 'var(--color-brand-forest)' : 'var(--color-surface)',
+              color: isSelected ? 'var(--color-on-brand)' : owner ? 'var(--color-ink-subtle)' : 'var(--color-brand-forest)',
+              borderColor: isSelected ? 'var(--color-brand-forest)' : 'var(--color-brand-forest-border)',
             }}
           >
             {school.shortName}
@@ -273,7 +273,7 @@ export const OpinionBlockEditor = ({
   };
 
   return (
-    <div className="rounded-xl border border-[#d9ecdf] bg-[#f7fcf9] px-4 py-3 transition-colors">
+    <div className="rounded-xl border border-brand-forest-border bg-brand-forest-tint px-4 py-3 transition-colors">
       <div className="mb-2 flex flex-wrap items-center gap-1.5">
         <span id={labelId} className="me-1 text-[10px] text-[var(--color-ink-subtle)]">{t.versions}</span>
         <div role="tablist" aria-labelledby={labelId} className="flex flex-wrap items-center gap-1.5">
@@ -301,9 +301,9 @@ export const OpinionBlockEditor = ({
                     ? 'var(--color-brand-forest)'
                     : variant.isDefault
                       ? 'var(--color-brand-forest-soft)'
-                      : 'white',
-                  color: isActive ? 'white' : 'var(--color-brand-forest)',
-                  borderColor: isActive || variant.isDefault ? 'var(--color-brand-forest)' : '#cfe3d6',
+                      : 'var(--color-surface)',
+                  color: isActive ? 'var(--color-on-brand)' : 'var(--color-brand-forest)',
+                  borderColor: isActive || variant.isDefault ? 'var(--color-brand-forest)' : 'var(--color-brand-forest-border)',
                 }}
               >
                 {variant.isDefault ? <Star size={10} aria-hidden="true" className="fill-current" /> : null}
@@ -326,9 +326,9 @@ export const OpinionBlockEditor = ({
             title={t.defaultVersionHint}
             className="inline-flex items-center gap-1 rounded border px-2 py-0.5 text-[11px] font-semibold transition-colors disabled:opacity-40"
             style={{
-              backgroundColor: selectedVariant.isDefault ? 'var(--color-brand-forest-soft)' : 'white',
+              backgroundColor: selectedVariant.isDefault ? 'var(--color-brand-forest-soft)' : 'var(--color-surface)',
               color: 'var(--color-brand-forest)',
-              borderColor: selectedVariant.isDefault ? 'var(--color-brand-forest)' : '#cfe3d6',
+              borderColor: selectedVariant.isDefault ? 'var(--color-brand-forest)' : 'var(--color-brand-forest-border)',
             }}
           >
             <Star size={11} aria-hidden="true" className={selectedVariant.isDefault ? 'fill-current' : ''} />
@@ -346,7 +346,7 @@ export const OpinionBlockEditor = ({
             }}
             title={formatMessage(t.removeVersion, { label: selectedLabel })}
             aria-label={formatMessage(t.removeVersion, { label: selectedLabel })}
-            className="rounded-lg p-2 text-[var(--color-ink-muted)] hover:bg-white hover:text-red-600 disabled:opacity-30"
+            className="rounded-lg p-2 text-[var(--color-ink-muted)] hover:bg-surface hover:text-red-600 disabled:opacity-30"
           >
             <Trash2 size={13} />
           </button>

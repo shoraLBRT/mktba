@@ -5,7 +5,7 @@ const toneByStatus: Record<ArticleStatus, string> = {
   Draft: 'border-[var(--color-border-soft)] bg-[var(--color-surface-muted)] text-[var(--color-ink-muted)]',
   InReview: 'border-amber-300 bg-amber-50 text-amber-800',
   Published: 'border-[var(--color-brand-forest)] bg-[var(--color-brand-forest-soft)] text-[var(--color-brand-forest)]',
-  Archived: 'border-[var(--color-border-soft)] bg-white text-[var(--color-ink-subtle)]',
+  Archived: 'border-[var(--color-border-soft)] bg-surface text-[var(--color-ink-subtle)]',
 };
 
 /** A small label with the article's status in Russian. */

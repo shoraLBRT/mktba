@@ -116,7 +116,7 @@ export const MazhabSelector = () => {
     <>
       <div ref={ref} className="flex items-center">
         {open && (
-          <div className={`${PANEL_POSITION} w-[min(17.5rem,calc(100vw-1.5rem))] rounded-2xl border border-[var(--color-border-soft)] bg-white p-3 shadow-lg`}>
+          <div className={`${PANEL_POSITION} w-[min(17.5rem,calc(100vw-1.5rem))] rounded-2xl border border-[var(--color-border-soft)] bg-surface p-3 shadow-lg`}>
             <p className="mb-2 text-[11px] font-semibold text-[var(--color-ink-muted)]">{t.title}</p>
 
             <div className="grid grid-cols-2 gap-2">
@@ -207,7 +207,7 @@ export const MazhabSelector = () => {
         {hintVisible && (
           <div
             role="note"
-            className={`${PANEL_POSITION} flex w-[min(16rem,calc(100vw-1.5rem))] items-start gap-2 rounded-xl border border-[var(--color-border-soft)] bg-white p-2.5 shadow-md`}
+            className={`${PANEL_POSITION} flex w-[min(16rem,calc(100vw-1.5rem))] items-start gap-2 rounded-xl border border-[var(--color-border-soft)] bg-surface p-2.5 shadow-md`}
           >
             <p className="m-0 flex-1 text-[11.5px] leading-4 text-[var(--color-ink-default)]">{t.hint}</p>
             <button
@@ -225,7 +225,7 @@ export const MazhabSelector = () => {
           type="button"
           onClick={toggleOpen}
           aria-expanded={open}
-          className="flex min-h-8 max-w-[min(15rem,calc(100vw-7rem))] items-center gap-2 rounded-full border border-[var(--color-border-soft)] bg-white px-3 py-1.5 text-[12px] font-semibold text-[var(--color-ink-default)] transition-colors hover:bg-[var(--color-surface-muted)] sm:max-w-[15rem]"
+          className="flex min-h-8 max-w-[min(15rem,calc(100vw-7rem))] items-center gap-2 rounded-full border border-[var(--color-border-soft)] bg-surface px-3 py-1.5 text-[12px] font-semibold text-[var(--color-ink-default)] transition-colors hover:bg-[var(--color-surface-muted)] sm:max-w-[15rem]"
         >
           <span
             className="h-2 w-2 shrink-0 rounded-full"
@@ -251,7 +251,7 @@ export const MazhabSelector = () => {
             aria-modal="true"
             aria-label={t.about}
             onClick={(event) => event.stopPropagation()}
-            className="max-h-[75vh] w-full max-w-sm overflow-y-auto rounded-2xl border border-[var(--color-border-soft)] bg-white p-4 shadow-xl"
+            className="max-h-[75vh] w-full max-w-sm overflow-y-auto rounded-2xl border border-[var(--color-border-soft)] bg-surface p-4 shadow-xl"
           >
             <div className="mb-2 flex items-start justify-between gap-3">
               <h2 className="text-[14px] font-semibold text-[var(--color-ink-strong)]">{t.about}</h2>

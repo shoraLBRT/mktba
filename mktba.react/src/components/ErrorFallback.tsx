@@ -18,7 +18,7 @@ export const ErrorFallback = () => {
           </Button>
           <Link
             to={localize('/')}
-            className="inline-flex items-center justify-center rounded-xl border border-[var(--color-border-soft)] bg-white px-4 py-2 text-sm font-medium text-[var(--color-ink-default)] hover:bg-[var(--color-surface-muted)]"
+            className="inline-flex items-center justify-center rounded-xl border border-[var(--color-border-soft)] bg-surface px-4 py-2 text-sm font-medium text-[var(--color-ink-default)] hover:bg-[var(--color-surface-muted)]"
           >
             {locale.errorPage.homeLink}
           </Link>

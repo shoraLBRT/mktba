@@ -36,7 +36,7 @@ export const NotificationBell: React.FC = () => {
       {badge ? (
         <span
           aria-hidden="true"
-          className="absolute -top-0.5 -inset-e-0.5 min-w-[18px] rounded-full bg-[var(--color-brand-forest)] px-1 text-center text-[10px] font-semibold leading-[18px] text-white"
+          className="absolute -top-0.5 -inset-e-0.5 min-w-[18px] rounded-full bg-[var(--color-brand-forest)] px-1 text-center text-[10px] font-semibold leading-[18px] text-on-brand"
         >
           {badge}
         </span>

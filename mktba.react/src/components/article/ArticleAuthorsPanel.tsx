@@ -76,7 +76,7 @@ const AuthorsForm = ({ articleId, users, saved, onSaved, onError }: AuthorsFormP
           id="article-author"
           value={authorId ?? ''}
           onChange={(event) => setAuthorId(event.target.value ? Number(event.target.value) : null)}
-          className="h-9 rounded-lg border border-[var(--color-border-soft)] bg-white px-2 text-sm"
+          className="h-9 rounded-lg border border-[var(--color-border-soft)] bg-surface px-2 text-sm"
         >
           <option value="">{t.noAuthor}</option>
           {users.map((user) => (

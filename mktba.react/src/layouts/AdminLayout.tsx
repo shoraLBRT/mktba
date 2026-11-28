@@ -3,6 +3,7 @@ import { ArrowLeft, Home, LogOut, Menu, Plus, X } from 'lucide-react';
 import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router';
 import { useCurrentUser } from '../auth/useCurrentUser';
 import { NotificationBell } from '../components/admin/NotificationBell';
+import { ThemeToggle } from '../components/ThemeToggle';
 import { ErrorBoundary } from '../components/ErrorBoundary';
 import { APP_CONSTANTS } from '../constants/AppConstants';
 import { useLocale } from '../localization/hooks';
@@ -68,7 +69,7 @@ const AdminLayout: React.FC<{ withSections?: boolean }> = ({ withSections = true
 
   return (
     <div className="min-h-screen bg-[var(--color-page-bg)] text-ink-default">
-      <header className="sticky top-0 z-40 flex h-[var(--layout-header-height)] items-center gap-2 border-b border-[var(--color-border-soft)] bg-[rgba(255,255,255,0.94)] px-2 backdrop-blur-md sm:px-4">
+      <header className="sticky top-0 z-40 flex h-[var(--layout-header-height)] items-center gap-2 border-b border-[var(--color-border-soft)] bg-surface/94 px-2 backdrop-blur-md sm:px-4">
         {withSections ? (
           <button
             type="button"
@@ -118,6 +119,8 @@ const AdminLayout: React.FC<{ withSections?: boolean }> = ({ withSections = true
               <span className="text-[11px] text-[var(--color-ink-subtle)]">{locale.userRole[role]}</span>
             </div>
           ) : null}
+
+          <ThemeToggle />
 
           <NotificationBell />
 

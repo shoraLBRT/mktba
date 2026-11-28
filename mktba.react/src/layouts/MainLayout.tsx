@@ -20,6 +20,7 @@ import { FEEDBACK_PATH, feedbackHref } from '../shared/feedback';
 import { Button } from '../shared/ui/Button';
 import { MazhabSelector } from '../components/mazhab/MazhabSelector';
 import { LanguageSwitcher } from '../components/LanguageSwitcher';
+import { ThemeToggle } from '../components/ThemeToggle';
 import { SearchDialog } from '../components/search/SearchDialog';
 import { useSearchShortcut } from '../components/search/searchShortcut';
 
@@ -68,7 +69,7 @@ const MainLayout: React.FC = () => {
     <div className="min-h-screen bg-page-bg text-ink-default">
       {/* Below `md` the header has no backdrop filter: a filter would make the header the containing block
           of the fixed mazhab bar inside it, and the bar must sit at the bottom of the viewport. */}
-      <header className="print:hidden! sticky top-0 z-40 flex h-[var(--layout-header-height)] items-stretch border-b border-[var(--color-border-soft)] bg-white md:bg-[rgba(255,255,255,0.94)] md:backdrop-blur-md">
+      <header className="print:hidden! sticky top-0 z-40 flex h-[var(--layout-header-height)] items-stretch border-b border-[var(--color-border-soft)] bg-surface md:bg-surface/94 md:backdrop-blur-md">
         <div
           className="hidden items-center border-e border-[var(--color-border-soft)] px-4 transition-[width] duration-200 lg:flex"
           style={{ width: logoWidth }}
@@ -113,6 +114,8 @@ const MainLayout: React.FC = () => {
           <div className="ms-auto flex items-center gap-1 px-2 sm:gap-1.5 sm:px-4">
             <LanguageSwitcher />
 
+            <ThemeToggle />
+
             <button
               type="button"
               onClick={openSearchDialog}
@@ -132,7 +135,7 @@ const MainLayout: React.FC = () => {
                 the screen (R-11, #47); `md:contents` dissolves the bar into the header row. */}
             <div
               data-testid="mazhab-bar"
-              className="fixed inset-x-0 bottom-0 z-40 flex min-h-[var(--layout-bottom-bar-height)] items-center justify-between gap-3 border-t border-[var(--color-border-soft)] bg-white px-4 pb-[env(safe-area-inset-bottom)] shadow-[0_-8px_24px_rgba(28,27,24,0.06)] md:contents"
+              className="fixed inset-x-0 bottom-0 z-40 flex min-h-[var(--layout-bottom-bar-height)] items-center justify-between gap-3 border-t border-[var(--color-border-soft)] bg-surface px-4 pb-[env(safe-area-inset-bottom)] shadow-[0_-8px_24px_rgba(28,27,24,0.06)] md:contents"
             >
               <span aria-hidden="true" className="text-[12px] font-semibold text-[var(--color-ink-muted)] md:hidden">
                 {locale.layout.mazhabBar.label}

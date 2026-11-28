@@ -272,7 +272,7 @@ const CommentForm: React.FC<CommentFormProps> = ({ t, label, submitLabel, initia
             data-testid="comment-paragraph"
             value={paragraphId ?? ''}
             onChange={(event) => setParagraphId(event.target.value === '' ? null : Number(event.target.value))}
-            className="h-9 min-w-0 max-w-full flex-1 rounded-lg border border-[var(--color-border-soft)] bg-white px-2 text-sm"
+            className="h-9 min-w-0 max-w-full flex-1 rounded-lg border border-[var(--color-border-soft)] bg-surface px-2 text-sm"
           >
             <option value="">{t.paragraphNone}</option>
             {paragraphs.map((paragraph, index) => (
@@ -460,7 +460,7 @@ const ReportForm: React.FC<{ t: Strings; commentId: number; onDone: () => void; 
         id={`${id}-reason`}
         value={reason}
         onChange={(event) => setReason(event.target.value as ArticleCommentReportReason)}
-        className="h-9 rounded-lg border border-[var(--color-border-soft)] bg-white px-2 text-sm"
+        className="h-9 rounded-lg border border-[var(--color-border-soft)] bg-surface px-2 text-sm"
       >
         {REPORT_REASONS.map((value) => <option key={value} value={value}>{t.reportReasons[value]}</option>)}
       </select>

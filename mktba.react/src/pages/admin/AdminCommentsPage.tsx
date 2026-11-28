@@ -232,7 +232,7 @@ const BanForm: React.FC<BanFormProps> = ({ t, userId, name, onDone, onCancel }) 
         id={`${id}-days`}
         value={duration}
         onChange={(event) => setDuration(event.target.value as BanDuration)}
-        className="h-9 rounded-lg border border-[var(--color-border-soft)] bg-white px-2 text-sm"
+        className="h-9 rounded-lg border border-[var(--color-border-soft)] bg-surface px-2 text-sm"
       >
         {BAN_DURATIONS.map((value) => <option key={value} value={value}>{t.banDurations[value]}</option>)}
       </select>

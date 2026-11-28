@@ -26,7 +26,7 @@ export const SlashMenu = ({ id, kinds, activeIndex, onChoose }: SlashMenuProps) 
   const t = useLocale().addArticleEditor.slashMenu;
 
   return (
-    <div className="mt-1 w-full max-w-[320px] rounded-xl border border-[var(--color-border-soft)] bg-white p-1 shadow-[0_18px_48px_rgba(28,27,24,0.12)]">
+    <div className="mt-1 w-full max-w-[320px] rounded-xl border border-[var(--color-border-soft)] bg-surface p-1 shadow-[0_18px_48px_rgba(28,27,24,0.12)]">
       <ul id={id} role="listbox" aria-label={t.label} className="m-0 list-none p-0">
         {kinds.map((kind, index) => {
           const Icon = icons[kind];

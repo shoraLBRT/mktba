@@ -69,7 +69,7 @@ const MoveNodeModal: React.FC<MoveNodeModalProps> = ({
               value={parentValue}
               onChange={(event) => setParentValue(event.target.value)}
               disabled={isPending}
-              className="h-9 w-full rounded-lg border border-[var(--color-border-soft)] bg-white px-2 text-sm"
+              className="h-9 w-full rounded-lg border border-[var(--color-border-soft)] bg-surface px-2 text-sm"
             >
               <option value={ROOT_VALUE}>{t.root}</option>
               {parentOptions.map((option) => (

@@ -13,7 +13,7 @@ export const AdminArticlesHeader = ({ description }: { description: string }) =>
     cn(
       'rounded-lg px-3 py-1.5 text-sm font-medium transition-colors',
       isActive
-        ? 'bg-white text-[var(--color-ink-strong)] shadow-sm'
+        ? 'bg-surface text-[var(--color-ink-strong)] shadow-sm'
         : 'text-[var(--color-ink-muted)] hover:text-[var(--color-ink-default)]',
     );
 

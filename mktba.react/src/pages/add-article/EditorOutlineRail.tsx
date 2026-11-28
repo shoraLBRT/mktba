@@ -23,7 +23,7 @@ export const EditorOutlineRail = ({ blocks, onJumpToBlock }: EditorOutlineRailPr
     <nav aria-label={t.outlineLabel} className="hidden min-w-0 lg:block" data-testid="editor-outline">
       <div className="sticky top-[calc(var(--layout-header-height)+24px)] max-h-[calc(100vh-var(--layout-header-height)-48px)] overflow-y-auto pb-6 pe-4">
         <p className="mb-2 text-[10px] font-bold uppercase tracking-[0.08em] text-[var(--color-ink-subtle)]">{t.outlineTitle}</p>
-        <div className="rounded-2xl border border-[var(--color-border-soft)] bg-white p-2 shadow-sm">
+        <div className="rounded-2xl border border-[var(--color-border-soft)] bg-surface p-2 shadow-sm">
           {outlineItems.length > 0 ? (
             <ul className="m-0 list-none space-y-1 p-0">
               {outlineItems.map((item) => {

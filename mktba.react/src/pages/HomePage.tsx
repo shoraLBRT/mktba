@@ -14,7 +14,7 @@ import { homeSections } from './home/homeTree';
 
 const linkClass = 'text-[var(--color-brand-forest)] underline-offset-2 hover:underline';
 const sectionTitleClass = 'm-0 text-lg font-semibold text-[var(--color-ink-strong)]';
-const panelClass = 'rounded-2xl border border-[var(--color-border-soft)] bg-white p-5';
+const panelClass = 'rounded-2xl border border-[var(--color-border-soft)] bg-surface p-5';
 
 /** An article of the tree as a link (a section page included, R-12), or as plain text for a stub with nothing to read. */
 const TreeArticleLink = ({ article }: { article: NavigationArticleDto }) => {

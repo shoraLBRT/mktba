@@ -34,7 +34,7 @@ const SEARCH_DEBOUNCE_MS = 300;
 
 type BulkOutcome = { ok: number; total: number; failures: string[] };
 
-const selectClass = 'h-9 w-full rounded-lg border border-[var(--color-border-soft)] bg-white px-2 text-sm';
+const selectClass = 'h-9 w-full rounded-lg border border-[var(--color-border-soft)] bg-surface px-2 text-sm';
 const labelClass = 'mb-1 block text-[12px] font-medium text-[var(--color-ink-default)]';
 
 /** A text filter typed into a field and written to the URL once typing pauses. */
@@ -341,7 +341,7 @@ const AdminArticlesPage = () => {
       ) : null}
 
       {outcome ? (
-        <div role="status" className="rounded-xl border border-[var(--color-border-soft)] bg-white px-4 py-3 text-sm">
+        <div role="status" className="rounded-xl border border-[var(--color-border-soft)] bg-surface px-4 py-3 text-sm">
           <p className="m-0">{formatMessage(t.bulkDone, { ok: outcome.ok, total: outcome.total })}</p>
           {outcome.failures.length > 0 ? (
             <>
@@ -449,7 +449,7 @@ const AdminArticlesPage = () => {
               id="article-list-page-size"
               value={params.pageSize}
               onChange={(event) => update({ pageSize: Number(event.target.value) })}
-              className="h-8 rounded-lg border border-[var(--color-border-soft)] bg-white px-2 text-sm"
+              className="h-8 rounded-lg border border-[var(--color-border-soft)] bg-surface px-2 text-sm"
             >
               {PAGE_SIZES.map((size) => <option key={size} value={size}>{size}</option>)}
             </select>

@@ -27,7 +27,7 @@ export const TranslationSourcePane = ({ sourceId, revision, onHide }: Translatio
     <aside
       aria-labelledby="translation-source-title"
       data-testid="translation-source-pane"
-      className="mb-6 min-w-0 rounded-2xl border border-[var(--color-border-soft)] bg-white p-5 shadow-sm 2xl:sticky 2xl:top-4 2xl:mb-0 2xl:max-h-[calc(100vh-var(--layout-header-height)-2rem)] 2xl:overflow-y-auto"
+      className="mb-6 min-w-0 rounded-2xl border border-[var(--color-border-soft)] bg-surface p-5 shadow-sm 2xl:sticky 2xl:top-4 2xl:mb-0 2xl:max-h-[calc(100vh-var(--layout-header-height)-2rem)] 2xl:overflow-y-auto"
     >
       <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
         <h2 id="translation-source-title" className="m-0 text-[10px] font-bold uppercase tracking-[0.08em] text-[var(--color-ink-subtle)]">

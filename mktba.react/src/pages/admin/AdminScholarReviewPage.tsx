@@ -57,7 +57,7 @@ const AdminScholarReviewPage = () => {
             const value = event.target.value;
             setFilter({ ...filter, status: isStatus(value) ? value : undefined, page: 1 });
           }}
-          className="h-9 rounded-lg border border-[var(--color-border-soft)] bg-white px-2 text-sm"
+          className="h-9 rounded-lg border border-[var(--color-border-soft)] bg-surface px-2 text-sm"
         >
           <option value="">{t.allStatuses}</option>
           {SCHOLAR_APPLICATION_STATUSES.map((status) => <option key={status} value={status}>{statusLabels[status]}</option>)}

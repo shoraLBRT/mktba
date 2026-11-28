@@ -88,7 +88,7 @@ export const OpinionSourcesEditor = ({ citations, disabled, onChange }: OpinionS
                 disabled={disabled}
                 aria-label={formatMessage(t.remove, { title: citation.source.title })}
                 title={formatMessage(t.remove, { title: citation.source.title })}
-                className="rounded-lg p-1 text-[var(--color-ink-muted)] hover:bg-white hover:text-red-600 disabled:opacity-30"
+                className="rounded-lg p-1 text-[var(--color-ink-muted)] hover:bg-surface hover:text-red-600 disabled:opacity-30"
                 onClick={() => onChange(citations.filter((c) => c.localId !== citation.localId))}
               >
                 <X size={12} aria-hidden="true" />
@@ -115,7 +115,7 @@ export const OpinionSourcesEditor = ({ citations, disabled, onChange }: OpinionS
       </button>
 
       {isOpen && (
-        <div className="mt-1 space-y-2 rounded-xl border border-[var(--color-border-soft)] bg-white p-2" data-testid="source-picker">
+        <div className="mt-1 space-y-2 rounded-xl border border-[var(--color-border-soft)] bg-surface p-2" data-testid="source-picker">
           <Input
             type="search"
             value={query}
@@ -164,7 +164,7 @@ export const OpinionSourcesEditor = ({ citations, disabled, onChange }: OpinionS
                 value={draft.kind}
                 disabled={disabled}
                 aria-label={t.kindLabel}
-                className="rounded-lg border border-[var(--color-border-soft)] bg-white px-2 py-1 text-[12px]"
+                className="rounded-lg border border-[var(--color-border-soft)] bg-surface px-2 py-1 text-[12px]"
                 onChange={(event) => updateDraft({ kind: event.target.value as SourceKind })}
               >
                 {SOURCE_KINDS.map((kind) => (
@@ -214,7 +214,7 @@ export const OpinionSourcesEditor = ({ citations, disabled, onChange }: OpinionS
               <button
                 type="button"
                 disabled={disabled || createMutation.isPending || !draft.title.trim()}
-                className="justify-self-start rounded-lg bg-[var(--color-brand-forest)] px-3 py-1 text-[12px] font-semibold text-white disabled:opacity-40"
+                className="justify-self-start rounded-lg bg-[var(--color-brand-forest)] px-3 py-1 text-[12px] font-semibold text-on-brand disabled:opacity-40"
                 onClick={() => createMutation.mutate(draft)}
               >
                 {t.createSubmit}

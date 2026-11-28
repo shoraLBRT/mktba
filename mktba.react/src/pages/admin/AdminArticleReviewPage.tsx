@@ -228,7 +228,7 @@ const RemarkForm = ({ context, paragraph, label, fullOpinions, schoolName }: Rem
             id={targetId}
             value={target}
             onChange={(event) => setTarget(event.target.value)}
-            className="w-full rounded-xl border border-[var(--color-border-soft)] bg-white px-3 py-2 text-sm"
+            className="w-full rounded-xl border border-[var(--color-border-soft)] bg-surface px-3 py-2 text-sm"
           >
             <option value="">{t.targetWhole}</option>
             {opinions.map((opinion) => (
