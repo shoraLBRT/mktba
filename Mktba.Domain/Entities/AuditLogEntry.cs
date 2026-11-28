@@ -55,6 +55,12 @@ public enum AuditAction
     /// closed.
     /// </summary>
     ArticleRemarkReopened = 12,
+
+    /// <summary>An admin blocked a user (U-10, #136); <see cref="AuditLogEntry.TargetUserId"/> is the user.</summary>
+    UserBlocked = 13,
+
+    /// <summary>An admin lifted a user's block (U-10, #136).</summary>
+    UserUnblocked = 14,
 }
 
 /// <summary>
@@ -83,7 +89,7 @@ public class AuditLogEntry
     /// <summary>The article's title at the time, so the entry reads the same after a rename or a purge.</summary>
     public string? ArticleTitle { get; set; }
 
-    /// <summary>The user acted on, for <see cref="AuditAction.UserRoleChanged"/> and the scholar actions.</summary>
+    /// <summary>The user acted on, for <see cref="AuditAction.UserRoleChanged"/>, blocking and the scholar actions.</summary>
     public int? TargetUserId { get; set; }
 
     /// <summary>The value before the change (a status or a role name); null when the action has none.</summary>

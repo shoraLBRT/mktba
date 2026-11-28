@@ -4682,6 +4682,68 @@
         }
       }
     },
+    "/invites/{id}/reissue": {
+      "post": {
+        "tags": [
+          "Invites"
+        ],
+        "summary": "Gives an unused invite a new code and lifetime; the old code stops working. The token is in this response only.",
+        "description": "Answers 400 invite_used, invite_revoked or invite_lifetime_invalid, 404 invite_not_found.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/InviteReissueRequestDto"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InviteCreatedDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/navigationTree/tree": {
       "get": {
         "tags": [
@@ -7000,7 +7062,7 @@
         "tags": [
           "Users"
         ],
-        "summary": "Every user with their role, for choosing article authors and managing roles. Admin only: it lists emails.",
+        "summary": "Every user with their role, sign-up date and block, for choosing article authors and managing users. Admin only: it lists emails.",
         "responses": {
           "200": {
             "description": "OK",
@@ -7024,7 +7086,7 @@
           "Users"
         ],
         "summary": "Gives a user another role; it applies from their next request.",
-        "description": "Answers 400 last_admin_demotion when the user is the last admin, 404 user_not_found for an unknown user.",
+        "description": "Answers 400 last_admin_demotion when the user is the last admin who is not blocked, 404 user_not_found for an unknown user.",
         "parameters": [
           {
             "name": "id",
@@ -7063,6 +7125,100 @@
               "application/problem+json": {
                 "schema": {
                   "$ref": "#/components/schemas/ApiProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/users/{id}/block": {
+      "post": {
+        "tags": [
+          "Users"
+        ],
+        "summary": "Blocks a user: they cannot sign in, and every session they had ends at once. Blocking again changes nothing.",
+        "description": "Logged as UserBlocked. Answers 400 user_block_self or last_admin_block, 404 user_not_found.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UserSummaryDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/users/{id}/unblock": {
+      "post": {
+        "tags": [
+          "Users"
+        ],
+        "summary": "Lifts a user's block, so they may sign in again. Unblocking a user who is not blocked changes nothing.",
+        "description": "Logged as UserUnblocked. Answers 404 user_not_found.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UserSummaryDto"
                 }
               }
             }
@@ -9877,7 +10033,9 @@
           "ArticleReviewed",
           "ArticleRemarkCreated",
           "ArticleRemarkClosed",
-          "ArticleRemarkReopened"
+          "ArticleRemarkReopened",
+          "UserBlocked",
+          "UserUnblocked"
         ],
         "type": "string"
       },
@@ -10805,6 +10963,17 @@
           },
           "usedByEmail": {
             "type": "string",
+            "nullable": true
+          }
+        },
+        "additionalProperties": false
+      },
+      "InviteReissueRequestDto": {
+        "type": "object",
+        "properties": {
+          "lifetimeHours": {
+            "type": "integer",
+            "format": "int32",
             "nullable": true
           }
         },
@@ -13058,6 +13227,7 @@
       },
       "UserSummaryDto": {
         "required": [
+          "createdAtUtc",
           "email",
           "id",
           "role"
@@ -13077,6 +13247,15 @@
           },
           "role": {
             "$ref": "#/components/schemas/UserRole"
+          },
+          "createdAtUtc": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "blockedAtUtc": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
           }
         },
         "additionalProperties": false

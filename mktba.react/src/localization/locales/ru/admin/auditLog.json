@@ -25,7 +25,9 @@
     "ArticleReviewed": "Ревью учёного",
     "ArticleRemarkCreated": "Замечание учёного",
     "ArticleRemarkClosed": "Замечание закрыто",
-    "ArticleRemarkReopened": "Замечание открыто снова"
+    "ArticleRemarkReopened": "Замечание открыто снова",
+    "UserBlocked": "Блокировка пользователя",
+    "UserUnblocked": "Снятие блокировки"
   },
   "noActor": "Система",
   "deletedUser": "Пользователь #{id} (удалён)",

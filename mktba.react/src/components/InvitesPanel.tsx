@@ -3,7 +3,7 @@ import { Copy, KeyRound } from 'lucide-react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { USER_ROLES } from '../auth/roleAccess';
 import { useFormat, useLocale } from '../localization/hooks';
-import { createInvite, getInvites, revokeInvite } from '../services/inviteService';
+import { createInvite, getInvites, reissueInvite, revokeInvite } from '../services/inviteService';
 import type { InviteCreatedDto, InviteStatus, UserRole } from '../shared/types/ApiTypes';
 import { cn } from '../shared/lib/cn';
 import { Button } from '../shared/ui/Button';
@@ -29,7 +29,10 @@ type InvitesPanelProps = {
   onNotice: (kind: 'success' | 'error', message: string) => void;
 };
 
-/** Invites with a role (U-04): create one, see each one's status, revoke an unused one. */
+/**
+ * Invites with a role (U-04): create one, see each one's status, revoke an unused one, and give an
+ * active or expired one a new code with the lifetime chosen in the form (U-10).
+ */
 export const InvitesPanel = ({ onNotice }: InvitesPanelProps) => {
   const locale = useLocale();
   const format = useFormat();
@@ -66,6 +69,17 @@ export const InvitesPanel = ({ onNotice }: InvitesPanelProps) => {
     mutationFn: revokeInvite,
     onSuccess: () => {
       onNotice('success', t.inviteRevoked);
+      void refresh();
+    },
+    onError: (error) => onNotice('error', (error as Error).message),
+  });
+
+  // A new code for an unused invite (U-10): shown in the same once-only box as a new invite's code.
+  const reissueMutation = useMutation({
+    mutationFn: (id: number) => reissueInvite(id, lifetimeHours),
+    onSuccess: (result) => {
+      setCreated(result);
+      onNotice('success', t.inviteReissued);
       void refresh();
     },
     onError: (error) => onNotice('error', (error as Error).message),
@@ -177,6 +191,11 @@ export const InvitesPanel = ({ onNotice }: InvitesPanelProps) => {
                   {invite.usedByEmail ? ` · ${t.inviteUsedBy}: ${invite.usedByEmail}` : ''}
                 </p>
               </div>
+              {invite.status === 'Active' || invite.status === 'Expired' ? (
+                <Button variant="secondary" onClick={() => reissueMutation.mutate(invite.id)} disabled={reissueMutation.isPending}>
+                  {t.inviteReissue}
+                </Button>
+              ) : null}
               {invite.status === 'Active' ? (
                 <Button variant="secondary" onClick={() => revokeMutation.mutate(invite.id)} disabled={revokeMutation.isPending}>
                   {t.inviteRevoke}

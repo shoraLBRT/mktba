@@ -70,11 +70,9 @@ namespace Mktba.Application.Services
             return ToDto(article);
         }
 
-        /// <summary>Every user, for choosing authors in the admin editor.</summary>
+        /// <summary>Every user, for choosing authors in the admin editor and managing users (U-10).</summary>
         public async Task<List<UserSummaryDto>> ListUsersAsync()
-            => (await _users.ListOrderedByEmailAsync())
-                .Select(user => new UserSummaryDto { Id = user.Id, Email = user.Email, DisplayName = user.DisplayName, Role = user.Role })
-                .ToList();
+            => (await _users.ListOrderedByEmailAsync()).Select(UserSummaryDto.From).ToList();
 
         private static ArticleAuthorsDto ToDto(Article article) => new()
         {

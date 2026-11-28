@@ -37,6 +37,13 @@ public static class InviteEndpoints
             .Produces(StatusCodes.Status204NoContent)
             .ProducesApiProblem(StatusCodes.Status400BadRequest, StatusCodes.Status404NotFound);
 
+        group.MapPost("/{id:int}/reissue", async (int id, InviteReissueRequestDto request, InviteService service) =>
+                Results.Ok(await service.ReissueAsync(id, request)))
+            .WithSummary("Gives an unused invite a new code and lifetime; the old code stops working. The token is in this response only.")
+            .WithDescription("Answers 400 invite_used, invite_revoked or invite_lifetime_invalid, 404 invite_not_found.")
+            .Produces<InviteCreatedDto>()
+            .ProducesApiProblem(StatusCodes.Status400BadRequest, StatusCodes.Status404NotFound);
+
         return builder;
     }
 }

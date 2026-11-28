@@ -138,6 +138,13 @@ public class AdminAuthService
             return AdminService.ServiceResult<IssuedSession>.Failure(AppErrors.InvalidCredentials);
         }
 
+        // Said only after the password matched, so the answer tells nobody else whether the email is
+        // registered or blocked (U-10, #136).
+        if (user.BlockedAtUtc.HasValue)
+        {
+            return AdminService.ServiceResult<IssuedSession>.Failure(AppErrors.AccountBlocked);
+        }
+
         return AdminService.ServiceResult<IssuedSession>.Success(await _sessionService.StartAsync(user, client, cancellationToken));
     }
 

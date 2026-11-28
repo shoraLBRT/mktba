@@ -30,6 +30,8 @@ const AUDIT_ACTIONS: readonly AuditAction[] = [
   'ArticleRemarkCreated',
   'ArticleRemarkClosed',
   'ArticleRemarkReopened',
+  'UserBlocked',
+  'UserUnblocked',
 ];
 
 const PAGE_SIZE = 50;

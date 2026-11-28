@@ -62,7 +62,7 @@ describe('AdminArticlesPage', () => {
       page: 1,
       pageSize: 20,
     });
-    vi.mocked(getUsers).mockReset().mockResolvedValue([{ id: 5, email: 'author@mktba.test', role: 'Author' }]);
+    vi.mocked(getUsers).mockReset().mockResolvedValue([{ id: 5, email: 'author@mktba.test', role: 'Author', createdAtUtc: '2026-11-01T08:00:00Z' }]);
     bulkChange.mockReset();
   });
 

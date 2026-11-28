@@ -4948,6 +4948,69 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/invites/{id}/reissue": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Gives an unused invite a new code and lifetime; the old code stops working. The token is in this response only.
+         * @description Answers 400 invite_used, invite_revoked or invite_lifetime_invalid, 404 invite_not_found.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["InviteReissueRequestDto"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["InviteCreatedDto"];
+                    };
+                };
+                /** @description Bad Request */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ApiProblemDetails"];
+                    };
+                };
+                /** @description Not Found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ApiProblemDetails"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/navigationTree/tree": {
         parameters: {
             query?: never;
@@ -7423,7 +7486,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Every user with their role, for choosing article authors and managing roles. Admin only: it lists emails. */
+        /** Every user with their role, sign-up date and block, for choosing article authors and managing users. Admin only: it lists emails. */
         get: {
             parameters: {
                 query?: never;
@@ -7462,7 +7525,7 @@ export interface paths {
         get?: never;
         /**
          * Gives a user another role; it applies from their next request.
-         * @description Answers 400 last_admin_demotion when the user is the last admin, 404 user_not_found for an unknown user.
+         * @description Answers 400 last_admin_demotion when the user is the last admin who is not blocked, 404 user_not_found for an unknown user.
          */
         put: {
             parameters: {
@@ -7509,6 +7572,115 @@ export interface paths {
             };
         };
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/users/{id}/block": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Blocks a user: they cannot sign in, and every session they had ends at once. Blocking again changes nothing.
+         * @description Logged as UserBlocked. Answers 400 user_block_self or last_admin_block, 404 user_not_found.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["UserSummaryDto"];
+                    };
+                };
+                /** @description Bad Request */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ApiProblemDetails"];
+                    };
+                };
+                /** @description Not Found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ApiProblemDetails"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/users/{id}/unblock": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Lifts a user's block, so they may sign in again. Unblocking a user who is not blocked changes nothing.
+         * @description Logged as UserUnblocked. Answers 404 user_not_found.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["UserSummaryDto"];
+                    };
+                };
+                /** @description Not Found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ApiProblemDetails"];
+                    };
+                };
+            };
+        };
         delete?: never;
         options?: never;
         head?: never;
@@ -8383,7 +8555,7 @@ export interface components {
             isCurrent: boolean;
         };
         /** @enum {string} */
-        AuditAction: "ArticleStatusChanged" | "ArticleTrashed" | "ArticleRestored" | "ArticlePurged" | "UserRoleChanged" | "ScholarApplicationApproved" | "ScholarApplicationRejected" | "ScholarStatusRevoked" | "ArticleReviewed" | "ArticleRemarkCreated" | "ArticleRemarkClosed" | "ArticleRemarkReopened";
+        AuditAction: "ArticleStatusChanged" | "ArticleTrashed" | "ArticleRestored" | "ArticlePurged" | "UserRoleChanged" | "ScholarApplicationApproved" | "ScholarApplicationRejected" | "ScholarStatusRevoked" | "ArticleReviewed" | "ArticleRemarkCreated" | "ArticleRemarkClosed" | "ArticleRemarkReopened" | "UserBlocked" | "UserUnblocked";
         AuditLogEntryDto: {
             /** Format: int64 */
             id: number;
@@ -8666,6 +8838,10 @@ export interface components {
             revokedAtUtc?: string | null;
             createdByEmail: string;
             usedByEmail?: string | null;
+        };
+        InviteReissueRequestDto: {
+            /** Format: int32 */
+            lifetimeHours?: number | null;
         };
         /** @enum {string} */
         InviteStatus: "Active" | "Used" | "Revoked" | "Expired";
@@ -9309,6 +9485,10 @@ export interface components {
             email: string;
             displayName?: string | null;
             role: components["schemas"]["UserRole"];
+            /** Format: date-time */
+            createdAtUtc: string;
+            /** Format: date-time */
+            blockedAtUtc?: string | null;
         };
     };
     responses: never;

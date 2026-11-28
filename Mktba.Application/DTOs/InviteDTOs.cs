@@ -15,6 +15,13 @@ public class InviteCreateRequestDto
     public string? Note { get; set; }
 }
 
+/// <summary>A new code for an unused invite (U-10, #136).</summary>
+public class InviteReissueRequestDto
+{
+    /// <summary>How long the new code stays valid, in hours (1 to 720); null uses <c>Auth:InviteTokenLifetimeHours</c>.</summary>
+    public int? LifetimeHours { get; set; }
+}
+
 /// <summary>A created invite. <see cref="Token"/> is shown only here: the server keeps only its hash.</summary>
 public class InviteCreatedDto
 {

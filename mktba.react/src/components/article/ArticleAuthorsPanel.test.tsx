@@ -17,9 +17,9 @@ const fetchAuthors = vi.mocked(getArticleAuthors);
 const saveAuthors = vi.mocked(setArticleAuthors);
 
 const users = [
-  { id: 1, email: 'author@mktba.ru', role: 'Author' as const },
-  { id: 2, email: 'second@mktba.ru', role: 'Author' as const },
-  { id: 3, email: 'third@mktba.ru', role: 'Author' as const },
+  { id: 1, email: 'author@mktba.ru', role: 'Author' as const, createdAtUtc: '2026-11-01T08:00:00Z' },
+  { id: 2, email: 'second@mktba.ru', role: 'Author' as const, createdAtUtc: '2026-11-01T08:00:00Z' },
+  { id: 3, email: 'third@mktba.ru', role: 'Author' as const, createdAtUtc: '2026-11-01T08:00:00Z' },
 ];
 
 const renderPanel = (onSaved = vi.fn(), onError = vi.fn()) => {

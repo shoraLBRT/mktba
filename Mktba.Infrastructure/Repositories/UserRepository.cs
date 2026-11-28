@@ -26,7 +26,7 @@ public class UserRepository : GenericRepository<User>
     /// <summary>
     /// The current role of the user with <paramref name="id"/> while their device session
     /// <paramref name="sessionFamilyId"/> still has a live refresh token; null when there is no such
-    /// user or the session has ended (signed out, revoked or expired).
+    /// user, the user is blocked (U-10) or the session has ended (signed out, revoked or expired).
     /// </summary>
     public Task<UserRole?> GetRoleInActiveSessionAsync(
         int id,
@@ -34,7 +34,7 @@ public class UserRepository : GenericRepository<User>
         DateTime nowUtc,
         CancellationToken cancellationToken = default)
         => _dbSet
-            .Where(user => user.Id == id && _context.RefreshSessions.Any(session =>
+            .Where(user => user.Id == id && user.BlockedAtUtc == null && _context.RefreshSessions.Any(session =>
                 session.UserId == id
                 && session.FamilyId == sessionFamilyId
                 && session.RevokedAtUtc == null
@@ -76,9 +76,13 @@ public class UserRepository : GenericRepository<User>
             article.Status == ArticleStatus.Published
             && (article.AuthorId == user.Id || article.CoAuthors.Any(coAuthor => coAuthor.UserId == user.Id))));
 
-    /// <summary>How many users have <paramref name="role"/>.</summary>
-    public Task<int> CountByRoleAsync(UserRole role, CancellationToken cancellationToken = default)
-        => _dbSet.CountAsync(user => user.Role == role, cancellationToken);
+    /// <summary>How many users who are not blocked have <paramref name="role"/>.</summary>
+    public Task<int> CountUnblockedByRoleAsync(UserRole role, CancellationToken cancellationToken = default)
+        => _dbSet.CountAsync(user => user.Role == role && user.BlockedAtUtc == null, cancellationToken);
+
+    /// <summary>The user's refresh tokens that are not revoked yet, tracked, so blocking can end them in its own save.</summary>
+    public Task<List<RefreshSession>> ListUnrevokedSessionsAsync(int userId, CancellationToken cancellationToken = default)
+        => _context.RefreshSessions.Where(session => session.UserId == userId && session.RevokedAtUtc == null).ToListAsync(cancellationToken);
 
     /// <summary>All users ordered by email, read-only.</summary>
     public Task<List<User>> ListOrderedByEmailAsync(CancellationToken cancellationToken = default)

@@ -122,6 +122,7 @@
     "internal_error": "Внутренняя ошибка сервера. Попробуйте позже.",
     "email_and_password_required": "Укажите email и пароль.",
     "invalid_credentials": "Неверный email или пароль.",
+    "account_blocked": "Учётная запись заблокирована администратором.",
     "password_too_short": "Пароль должен быть не короче {minLength} символов.",
     "password_too_long": "Пароль не может быть длиннее {maxLength} символов.",
     "password_too_simple": "Пароль слишком простой: он повторяет email или один символ.",
