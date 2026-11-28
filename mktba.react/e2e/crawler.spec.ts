@@ -38,6 +38,8 @@ test('sitemap.xml lists a published article and leaves a draft out', async ({ re
   expect(xml).toContain('<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"');
   expect(xml).toMatch(/<loc>https?:\/\/[^/]+\/salat<\/loc><lastmod>\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z<\/lastmod>/);
   expect(xml).not.toContain(`/${draftSlug}<`);
+  // Every language's home page, the versions linked to each other (#110).
+  expect(xml).toMatch(/<url><loc>https?:\/\/[^/]+\/en\/<\/loc><xhtml:link rel="alternate" hreflang="ru" href="https?:\/\/[^/]+\/"\/>/);
 });
 
 test('the home page carries the Yandex and Google verification tags from the server settings (O-12, #61)', async ({ request }) => {

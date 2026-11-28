@@ -85,13 +85,15 @@ export const w3cDateTime = (value: string): string | null => {
 };
 
 /**
- * The sitemap's URLs: the home page, then every article in a served locale. An article with a
- * listed translation carries the {@link hreflangAlternates} of its group.
+ * The sitemap's URLs: the home page of every indexed list locale (`/`, `/en/`, …; #110), then every
+ * article in a served locale. The home pages are one page in several languages, so they carry each
+ * other's {@link hreflangAlternates}, as does an article with a listed translation.
  */
 export const sitemapEntries = (
   articles: readonly SitemapArticleDto[],
   siteUrl: string,
   servedLocales: readonly string[] = SERVED_LOCALES,
+  listLocales: readonly string[] = INDEXED_LIST_LOCALES,
 ): SitemapEntry[] => {
   const served = articles.filter((article) => servedLocales.includes(article.locale));
   const urlOf = (article: SitemapArticleDto) => siteUrlFor(localizedPath(article.locale, articleHref(article.slug)), siteUrl);
@@ -104,8 +106,11 @@ export const sitemapEntries = (
   const alternatesOf = (article: SitemapArticleDto): SitemapAlternate[] =>
     hreflangAlternates((groups.get(article.translationGroupId) ?? []).map((version) => ({ locale: version.locale, url: urlOf(version) })));
 
+  const homes = listLocales.map((locale) => ({ locale, url: siteUrlFor(localizedPath(locale, '/'), siteUrl) }));
+  const homeAlternates = hreflangAlternates(homes);
+
   return [
-    { loc: siteUrlFor('/', siteUrl), lastmod: null, alternates: [] },
+    ...homes.map((home) => ({ loc: home.url, lastmod: null, alternates: homeAlternates })),
     ...served.map((article) => ({
       loc: urlOf(article),
       lastmod: w3cDateTime(article.lastModified),
