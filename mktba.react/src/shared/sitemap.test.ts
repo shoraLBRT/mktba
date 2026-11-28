@@ -28,7 +28,7 @@ const entry = (loc: string, lastmod: string | null = null): SitemapEntry => ({ l
 
 describe('sitemap entries', () => {
   it('given published articles, when building entries, then the home page comes first and each article gets its reader URL and lastmod', () => {
-    const entries = sitemapEntries([article('namaz')], SITE);
+    const entries = sitemapEntries([article('namaz')], SITE, ['ru'], ['ru']);
 
     expect(entries).toEqual([
       { loc: 'https://mktba.ru/', lastmod: null, alternates: [] },
@@ -37,7 +37,7 @@ describe('sitemap entries', () => {
   });
 
   it('given an article without a translation, when building entries, then it has no alternates', () => {
-    const entries = sitemapEntries([article('a'), article('b')], SITE);
+    const entries = sitemapEntries([article('a'), article('b')], SITE, ['ru'], ['ru']);
 
     expect(entries.every((item) => item.alternates.length === 0)).toBe(true);
   });
@@ -48,6 +48,7 @@ describe('sitemap entries', () => {
       [article('namaz', { translationGroupId: group }), article('prayer', { locale: 'en', translationGroupId: group })],
       SITE,
       ['ru', 'en'],
+      ['ru'],
     );
 
     const expected = [
@@ -67,7 +68,32 @@ describe('sitemap entries', () => {
   it('given the default served locales, when building entries, then English articles are listed (O-08, #104)', () => {
     const entries = sitemapEntries([article('namaz'), article('prayer', { locale: 'en' })], SITE);
 
-    expect(entries.map((item) => item.loc)).toEqual(['https://mktba.ru/', 'https://mktba.ru/namaz', 'https://mktba.ru/en/prayer']);
+    expect(entries.map((item) => item.loc)).toEqual([
+      'https://mktba.ru/',
+      'https://mktba.ru/en/',
+      'https://mktba.ru/namaz',
+      'https://mktba.ru/en/prayer',
+    ]);
+  });
+
+  it('given the default list locales, when building entries, then every language home is listed and they link each other with x-default at Russian (#110)', () => {
+    const entries = sitemapEntries([], SITE);
+
+    const expected = [
+      { hreflang: 'ru', href: 'https://mktba.ru/' },
+      { hreflang: 'en', href: 'https://mktba.ru/en/' },
+      { hreflang: 'x-default', href: 'https://mktba.ru/' },
+    ];
+    expect(entries).toEqual([
+      { loc: 'https://mktba.ru/', lastmod: null, alternates: expected },
+      { loc: 'https://mktba.ru/en/', lastmod: null, alternates: expected },
+    ]);
+  });
+
+  it('given only Russian lists indexed, when building entries, then only the Russian home is listed, without alternates', () => {
+    const entries = sitemapEntries([], SITE, ['ru', 'en'], ['ru']);
+
+    expect(entries).toEqual([{ loc: 'https://mktba.ru/', lastmod: null, alternates: [] }]);
   });
 
   it('given an English article while only Russian pages are served, when building entries, then it and its alternate are left out', () => {
@@ -75,6 +101,7 @@ describe('sitemap entries', () => {
     const entries = sitemapEntries(
       [article('namaz', { translationGroupId: group }), article('prayer', { locale: 'en', translationGroupId: group })],
       SITE,
+      ['ru'],
       ['ru'],
     );
 
@@ -85,7 +112,7 @@ describe('sitemap entries', () => {
   it('given a slug with characters reserved in URLs, when building entries, then it is percent-encoded like the reader link', () => {
     const entries = sitemapEntries([article('a b')], SITE);
 
-    expect(entries[1].loc).toBe('https://mktba.ru/a%20b');
+    expect(entries.at(-1)?.loc).toBe('https://mktba.ru/a%20b');
   });
 });
 
