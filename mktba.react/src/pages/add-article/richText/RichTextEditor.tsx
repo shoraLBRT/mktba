@@ -5,8 +5,9 @@ import StarterKit from '@tiptap/starter-kit';
 import { Placeholder } from '@tiptap/extensions';
 import { useLocale } from '../../../localization/hooks';
 import { cn } from '../../../shared/lib/cn';
-import { TextSelection } from '@tiptap/pm/state';
-import { firstImageFile, pastedImageFile } from '../imageMarkdown';
+import { NodeSelection, TextSelection } from '@tiptap/pm/state';
+import { firstImageFile, parseImageMarkdown, pastedImageFile, type ImageDetails } from '../imageMarkdown';
+import { parseTableMarkdown, type TableData } from '../tableMarkdown';
 import { PasteCleanup } from './editorExtensions';
 import { documentToMarkdown, markdownToDocument, normalizeMarkdown, RAW_BLOCK, RAW_INLINE } from './markdownDocument';
 import { RawMarkdownBlock, RawMarkdownInline } from './rawMarkdown';
@@ -25,8 +26,17 @@ export type RichTextHandle = {
   setLink: (href: string | null) => void;
   /** Links the selection to the article, or inserts its title as linked text; the link text is selected afterwards. */
   insertArticleLink: (article: { title: string; href: string }) => void;
-  /** Inserts an image's Markdown (`![alt](url)`, U-08) at the selection as one raw inline piece. */
+  /** The image the selection is (a clicked image piece), or null. */
+  selectedImage: () => ImageDetails | null;
+  /**
+   * Inserts an image's Markdown (`![alt](url "caption")`, U-08, E-07) as one raw inline piece: in
+   * place of the selected image, else in a paragraph of its own at the caret, so a caption shows.
+   */
   insertImage: (markdown: string) => void;
+  /** The table of the raw Markdown block the caret is in, or null (E-07). */
+  tableAtSelection: () => TableData | null;
+  /** Puts a table's Markdown in place of the table at the caret, else in a raw block after the caret's block. */
+  insertTable: (markdown: string) => void;
   undo: () => void;
   redo: () => void;
 };
@@ -116,8 +126,38 @@ const createHandle = (editor: Editor): RichTextHandle => ({
       .setTextSelection({ from, to: from + title.length })
       .run();
   },
+  selectedImage: () => {
+    const { selection } = editor.state;
+    return selection instanceof NodeSelection && selection.node.type.name === RAW_INLINE
+      ? parseImageMarkdown(String(selection.node.attrs.source))
+      : null;
+  },
   insertImage: (markdown) => {
-    editor.chain().focus().insertContent({ type: RAW_INLINE, attrs: { source: markdown } }).run();
+    const image: JSONContent = { type: RAW_INLINE, attrs: { source: markdown } };
+    const { selection } = editor.state;
+    if (selection instanceof NodeSelection && selection.node.type.name === RAW_INLINE) {
+      editor.chain().focus().insertContent(image).run();
+      return;
+    }
+    editor.chain().focus().insertContent([{ type: 'paragraph', content: [image] }]).run();
+  },
+  tableAtSelection: () => {
+    const { $from } = editor.state.selection;
+    return $from.parent.type.name === RAW_BLOCK ? parseTableMarkdown($from.parent.textContent) : null;
+  },
+  insertTable: (markdown) => {
+    const block: JSONContent = { type: RAW_BLOCK, content: [{ type: 'text', text: markdown }] };
+    const { $from } = editor.state.selection;
+    const chain = editor.chain().focus();
+    if ($from.parent.type.name === RAW_BLOCK && parseTableMarkdown($from.parent.textContent)) {
+      chain.insertContentAt({ from: $from.before(), to: $from.after() }, block).run();
+    } else if ($from.depth === 0) {
+      chain.insertContentAt(editor.state.doc.content.size, block).run();
+    } else if ($from.node(1).type.name === 'paragraph' && $from.node(1).content.size === 0) {
+      chain.insertContentAt({ from: $from.before(1), to: $from.after(1) }, block).run();
+    } else {
+      chain.insertContentAt($from.after(1), block).run();
+    }
   },
   undo: () => {
     editor.chain().focus().undo().run();

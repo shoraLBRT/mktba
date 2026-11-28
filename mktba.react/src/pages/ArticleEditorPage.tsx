@@ -86,6 +86,9 @@ import { findBrokenInternalLinks, type ArticleLinkTarget } from './add-article/i
 import { InternalLinkDialog } from './add-article/InternalLinkDialog';
 import { ExternalLinkDialog } from './add-article/ExternalLinkDialog';
 import { ImageUploadDialog } from './add-article/ImageUploadDialog';
+import type { ImageDetails } from './add-article/imageMarkdown';
+import { TableDialog } from './add-article/TableDialog';
+import type { TableData } from './add-article/tableMarkdown';
 import { UPLOAD_IMAGE_ACCEPT } from '../shared/upload';
 import type { RichTextHandle } from './add-article/richText/RichTextEditor';
 import { InternalLinkWarnings } from './add-article/InternalLinkWarnings';
@@ -210,7 +213,11 @@ const ArticleEditor: React.FC<{ mode: ArticleEditorMode }> = ({ mode }) => {
   /** The text the article picker will insert its link into; `null` while the picker is closed. */
   const [linkPickerTarget, setLinkPickerTarget] = useState<EditorTarget | null>(null);
   /** The image being uploaded (U-08) and the text it goes into. */
-  const [imageUpload, setImageUpload] = useState<{ target: EditorTarget; file: File } | null>(null);
+  const [imageUpload, setImageUpload] = useState<
+    { target: EditorTarget; file: File; image?: undefined } | { target: EditorTarget; image: ImageDetails; file?: undefined } | null
+  >(null);
+  /** The table dialog (E-07) and the text its table goes into; `initial` is the table at the caret. */
+  const [tableDialog, setTableDialog] = useState<{ target: EditorTarget; initial: TableData | null } | null>(null);
   /** The text «Картинка» was pressed in, while the file picker is open. */
   const imagePickerTarget = useRef<EditorTarget | null>(null);
   const imageFileInput = useRef<HTMLInputElement | null>(null);
@@ -487,7 +494,14 @@ const ArticleEditor: React.FC<{ mode: ArticleEditorMode }> = ({ mode }) => {
 
   const openImagePicker = () => {
     // Images go into rich text only: a heading is one line of text.
-    if (activeTarget && !isLocked && richTextOf(activeTarget)) {
+    const richText = richTextOf(activeTarget);
+    if (activeTarget && !isLocked && richText) {
+      // A selected image gets its description and caption edited instead (E-07).
+      const image = richText.selectedImage();
+      if (image) {
+        setImageUpload({ target: activeTarget, image });
+        return;
+      }
       imagePickerTarget.current = activeTarget;
       imageFileInput.current?.click();
     }
@@ -513,6 +527,26 @@ const ArticleEditor: React.FC<{ mode: ArticleEditorMode }> = ({ mode }) => {
     const target = imageUpload?.target ?? null;
     setImageUpload(null);
     richTextOf(target)?.insertImage(markdown);
+  };
+
+  const openTableDialog = () => {
+    // Tables go into rich text only, like images.
+    const richText = richTextOf(activeTarget);
+    if (activeTarget && !isLocked && richText) {
+      setTableDialog({ target: activeTarget, initial: richText.tableAtSelection() });
+    }
+  };
+
+  const closeTableDialog = () => {
+    const target = tableDialog?.target ?? null;
+    setTableDialog(null);
+    richTextOf(target)?.focus();
+  };
+
+  const applyTable = (markdown: string) => {
+    const target = tableDialog?.target ?? null;
+    setTableDialog(null);
+    richTextOf(target)?.insertTable(markdown);
   };
 
   const insertPickedArticleLink = (article: ArticleLinkTarget) => {
@@ -895,6 +929,7 @@ const ArticleEditor: React.FC<{ mode: ArticleEditorMode }> = ({ mode }) => {
             onFormat={applyFormat}
             onInsertArticleLink={openArticleLinkPicker}
             onInsertImage={openImagePicker}
+            onInsertTable={openTableDialog}
             onUndo={() => richTextOf(activeTarget)?.undo()}
             onRedo={() => richTextOf(activeTarget)?.redo()}
             onAddBlock={(kind) => setBlocks((current) => insertBlockAfter(current, activeTarget?.blockId ?? null, kind))}
@@ -1048,8 +1083,14 @@ const ArticleEditor: React.FC<{ mode: ArticleEditorMode }> = ({ mode }) => {
       />
 
       {imageUpload ? (
-        <ImageUploadDialog file={imageUpload.file} onInsert={insertUploadedImage} onClose={closeImageUpload} />
+        imageUpload.image ? (
+          <ImageUploadDialog image={imageUpload.image} onInsert={insertUploadedImage} onClose={closeImageUpload} />
+        ) : (
+          <ImageUploadDialog file={imageUpload.file} onInsert={insertUploadedImage} onClose={closeImageUpload} />
+        )
       ) : null}
+
+      {tableDialog ? <TableDialog initial={tableDialog.initial} onApply={applyTable} onClose={closeTableDialog} /> : null}
 
       {externalLink ? (
         <ExternalLinkDialog

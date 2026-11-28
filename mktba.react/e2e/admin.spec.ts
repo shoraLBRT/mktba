@@ -474,7 +474,7 @@ test('an admin links another article from the editor, a broken link only warns, 
   await expect(page.getByText('Статья, на которую ссылаются.')).toBeVisible();
 });
 
-test('an author uploads an image into the text and readers see it from the uploads address', async ({ page }) => {
+test('an author uploads a captioned image and makes a table, and readers see a figure and a table (U-08, E-07)', async ({ page }) => {
   const stamp = Date.now();
   const title = `E2E картинка ${stamp}`;
   const slug = `e2e-kartinka-${stamp}`;
@@ -493,13 +493,25 @@ test('an author uploads an image into the text and readers see it from the uploa
   const dialog = page.getByRole('dialog', { name: 'Картинка' });
   await expect(dialog.getByRole('status')).toHaveText('Загружено, 1 × 1 px');
   await dialog.getByRole('textbox', { name: 'Описание картинки' }).fill('Кааба');
+  await dialog.getByRole('textbox', { name: 'Подпись под картинкой' }).fill('Кааба, вид с севера');
   await dialog.getByRole('button', { name: 'Вставить' }).click();
   await expect(dialog).toHaveCount(0);
-  await expect(paragraph).toContainText(/!\[Кааба\]\(http[^)]+\/files\/[0-9a-f]{32}\.webp\)/);
+  await expect(paragraph).toContainText(/!\[Кааба\]\(http[^)]+\/files\/[0-9a-f]{32}\.webp "Кааба, вид с севера"\)/);
+
+  await page.getByRole('button', { name: 'Таблица', exact: true }).click();
+  const tableDialog = page.getByRole('dialog', { name: 'Таблица' });
+  await tableDialog.getByRole('textbox', { name: 'Заголовок столбца 1' }).fill('Мазхаб');
+  await tableDialog.getByRole('textbox', { name: 'Строка 1, столбец 1' }).fill('Ханафи');
+  await tableDialog.getByRole('button', { name: 'Вставить' }).click();
+  await expect(tableDialog).toHaveCount(0);
+  await expect(paragraph).toContainText('| Мазхаб |');
 
   await page.getByRole('button', { name: 'Сохранить', exact: true }).click();
   await expect(page).toHaveURL(new RegExp(`^[^/]+//[^/]+/${slug}$`));
 
+  await expect(page.locator('figure figcaption')).toHaveText('Кааба, вид с севера');
+  await expect(page.getByRole('columnheader', { name: 'Мазхаб' })).toBeVisible();
+  await expect(page.getByRole('cell', { name: 'Ханафи' })).toBeVisible();
   const image = page.getByRole('img', { name: 'Кааба' });
   await expect(image).toHaveAttribute('loading', 'lazy');
   await image.scrollIntoViewIfNeeded();

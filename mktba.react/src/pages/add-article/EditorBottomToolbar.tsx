@@ -12,6 +12,7 @@ import {
   Quote,
   Redo2,
   Superscript,
+  Table,
   Undo2,
 } from 'lucide-react';
 import { useLocale } from '../../localization/hooks';
@@ -27,6 +28,8 @@ type EditorBottomToolbarProps = {
   onInsertArticleLink: () => void;
   /** Opens the file picker; the uploaded image goes where the cursor of the active text is (U-08). */
   onInsertImage: () => void;
+  /** Opens the table dialog for the table at the cursor of the active text, or a new one (E-07). */
+  onInsertTable: () => void;
   /** Undo and redo in the rich text that has the focus (also Ctrl+Z, Ctrl+Shift+Z / Ctrl+Y). */
   onUndo: () => void;
   onRedo: () => void;
@@ -59,7 +62,7 @@ const ToolbarIconButton = ({
   </button>
 );
 
-export const EditorBottomToolbar = ({ disabled, onFormat, onInsertArticleLink, onInsertImage, onUndo, onRedo, onAddBlock }: EditorBottomToolbarProps) => {
+export const EditorBottomToolbar = ({ disabled, onFormat, onInsertArticleLink, onInsertImage, onInsertTable, onUndo, onRedo, onAddBlock }: EditorBottomToolbarProps) => {
   const locale = useLocale();
   const t = locale.addArticleEditor.bottomToolbar;
   const addActions: Array<{ kind: PlainBlockKind; label: string; icon: typeof Pilcrow }> = [
@@ -77,6 +80,7 @@ export const EditorBottomToolbar = ({ disabled, onFormat, onInsertArticleLink, o
           <ToolbarIconButton icon={LinkIcon} label={t.formatting.link} onClick={() => onFormat('link')} disabled={disabled} />
           <ToolbarIconButton icon={FileSymlink} label={t.formatting.articleLink} onClick={onInsertArticleLink} disabled={disabled} />
           <ToolbarIconButton icon={ImagePlus} label={t.formatting.image} onClick={onInsertImage} disabled={disabled} />
+          <ToolbarIconButton icon={Table} label={t.formatting.table} onClick={onInsertTable} disabled={disabled} />
           <ToolbarIconButton icon={List} label={t.formatting.bulletList} onClick={() => onFormat('bulletList')} disabled={disabled} />
           <ToolbarIconButton icon={ListOrdered} label={t.formatting.orderedList} onClick={() => onFormat('orderedList')} disabled={disabled} />
           <ToolbarIconButton icon={Quote} label={t.formatting.quote} onClick={() => onFormat('quote')} disabled={disabled} />

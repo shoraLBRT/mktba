@@ -174,6 +174,46 @@
     border-radius: 8px;
   }
 
+  /* An image with a caption (E-07): the caption under it, smaller and muted, in the column's direction. */
+  .article-markdown figure {
+    margin: 4px 0 16px;
+  }
+
+  .article-markdown figure img {
+    margin: 0;
+  }
+
+  .article-markdown figcaption {
+    margin-top: 6px;
+    font-size: 0.875em;
+    line-height: 1.5;
+    color: var(--color-ink-muted);
+  }
+
+  /* A table (E-07): framed cells, the header row on the panel colour; a wide one scrolls on its own, not the page. */
+  .article-markdown .article-table {
+    max-width: 100%;
+    overflow-x: auto;
+    margin: 4px 0 16px;
+  }
+
+  .article-markdown table {
+    border-collapse: collapse;
+    font-size: 0.9375em;
+  }
+
+  .article-markdown :is(th, td) {
+    border: 1px solid var(--color-border-soft);
+    padding: 6px 10px;
+    vertical-align: top;
+  }
+
+  .article-markdown th {
+    background: var(--color-page-panel);
+    font-weight: 600;
+    color: var(--color-ink-strong);
+  }
+
   .article-markdown pre {
     margin: 0 0 12px;
     overflow-x: auto;

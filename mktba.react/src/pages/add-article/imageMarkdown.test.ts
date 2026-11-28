@@ -1,5 +1,27 @@
 import { describe, expect, it } from 'vitest';
-import { altFromFileName, imageMarkdown, pastedImageFile } from './imageMarkdown';
+import { altFromFileName, imageMarkdown, parseImageMarkdown, pastedImageFile } from './imageMarkdown';
+
+describe('image captions (E-07)', () => {
+  it('given a caption with quotes and a line break, when built, then it is a one-line title that cannot end the image', () => {
+    expect(imageMarkdown('Мечеть', '/files/abc.webp', ' Вид "с севера"\n\\ 2024 ')).toBe('![Мечеть](/files/abc.webp "Вид \\"с севера\\" \\\\ 2024")');
+  });
+
+  it('given an empty caption, when built, then there is no title', () => {
+    expect(imageMarkdown('Мечеть', '/files/abc.webp', '  ')).toBe('![Мечеть](/files/abc.webp)');
+  });
+
+  it('given built Markdown, when parsed back, then the description, address and caption are what was written', () => {
+    const markdown = imageMarkdown('Схема [1]', 'https://x.test/a (1).webp', 'Вид "с севера"');
+
+    expect(parseImageMarkdown(markdown)).toEqual({ alt: 'Схема [1]', url: 'https://x.test/a (1).webp', caption: 'Вид "с севера"' });
+  });
+
+  it('given anything but one image, when parsed, then it is not an image', () => {
+    expect(parseImageMarkdown('[^1]')).toBeNull();
+    expect(parseImageMarkdown('![a](/a.webp) ![b](/b.webp)')).toBeNull();
+    expect(parseImageMarkdown('![a](/a.webp)')).toEqual({ alt: 'a', url: '/a.webp', caption: '' });
+  });
+});
 
 const transfer = (types: string[], files: File[]) => ({ types, files }) as unknown as DataTransfer;
 

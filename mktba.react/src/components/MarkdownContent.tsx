@@ -3,6 +3,7 @@ import ReactMarkdown, { type Components, type ExtraProps } from 'react-markdown'
 import { Link } from 'react-router';
 import { collectHeadings, nestHeadings, type MarkdownNode } from '../shared/markdownHeadings';
 import { rehypeArabic } from '../shared/rehypeArabic';
+import { rehypeFigure } from '../shared/rehypeFigure';
 import { remarkGfmSyntax } from '../shared/remarkGfmSyntax';
 
 /** The anchor of one heading. */
@@ -39,8 +40,8 @@ const remarkHeadingIds = (anchors: HeadingAnchor[]) => () => (tree: MarkdownNode
 
 const basePlugins = [remarkGfmSyntax, remarkNestHeadings];
 
-/** Arabic runs and blocks get `lang` and `dir` (R-15). */
-const rehypePlugins = [rehypeArabic];
+/** A captioned image alone in its paragraph is a figure (E-07); Arabic runs and blocks get `lang` and `dir` (R-15). */
+const rehypePlugins = [rehypeFigure, rehypeArabic];
 
 const HEADING_TAGS = ['h2', 'h3', 'h4', 'h5', 'h6'] as const;
 
@@ -101,6 +102,13 @@ const MarkdownContent: React.FC<MarkdownContentProps> = ({ content, headingAncho
           return <a {...props} target="_blank" rel="noopener noreferrer" />;
         },
         img: (props) => <img {...props} loading="lazy" decoding="async" />,
+        // A wide table scrolls in its own box, not the page (E-07).
+        table: (props) => (
+          <div className="article-table">
+            {/* `node` is react-markdown's own prop, not an attribute. */}
+            <table {...{ ...props, node: undefined }} />
+          </div>
+        ),
       }}
     >
       {content}
