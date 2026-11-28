@@ -34,6 +34,19 @@ public class ArticleComment
 
     public ArticleComment? Parent { get; set; }
 
+    /// <summary>
+    /// The paragraph of the article a top-level comment is about (C-03, #129); null for a comment on
+    /// the whole article, for every reply (it belongs to its thread's place), and once the paragraph is
+    /// deleted from the article — <see cref="ParagraphExcerpt"/> then still says what it was about.
+    /// </summary>
+    public int? ParagraphId { get; set; }
+
+    /// <summary>
+    /// The paragraph's text when the comment was written, as plain text cut to
+    /// <see cref="ArticleRemark.ExcerptMaxLength"/> characters; null for a comment without a paragraph.
+    /// </summary>
+    public string? ParagraphExcerpt { get; set; }
+
     /// <summary>The text as Markdown source; empty once the comment is deleted.</summary>
     public string Body { get; set; } = string.Empty;
 

@@ -172,6 +172,40 @@ public abstract class ArticleCommentEndpointTests
         (await _factory.CreateClient().GetAsync($"/articles/{articleId}/comments")).StatusCode.Should().Be(HttpStatusCode.NotFound);
     }
 
+    [Fact]
+    public async Task GivenCommentOnAParagraph_WhenTheParagraphIsDeleted_ThenTheCommentStaysWithItsExcerptAndWithoutTheParagraphsId()
+    {
+        var (admin, _) = await RoleClients.CreateAsync(_factory, UserRole.Admin);
+        var (author, _) = await RoleClients.CreateAsync(_factory, UserRole.Author);
+        var (reader, _) = await ReaderAsync("Читатель абзаца");
+        var articleId = await PublishedArticleAsync(author, admin);
+        int paragraphId;
+        using (var scope = _factory.Services.CreateScope())
+        {
+            paragraphId = await scope.ServiceProvider.GetRequiredService<MktbaDbContext>().Paragraphs
+                .Where(paragraph => paragraph.ArticleId == articleId).Select(paragraph => paragraph.Id).SingleAsync();
+        }
+
+        var comment = await ReadAsync(await reader.PostAsJsonAsync(
+            $"/articles/{articleId}/comments", new ArticleCommentCreateDto("Про этот абзац", null, null, paragraphId), ApiJson.Options));
+        comment.Paragraph.Should().Be(new ArticleCommentParagraphDto(paragraphId, "Абзац."));
+        (await reader.PostAsJsonAsync($"/articles/{articleId}/comments", new ArticleCommentCreateDto("Ответ", comment.Id, null, paragraphId), ApiJson.Options))
+            .StatusCode.Should().Be(HttpStatusCode.BadRequest);
+        var page = await _factory.CreateClient().GetFromJsonAsync<ArticleCommentPageDto>($"/articles/{articleId}/comments", ApiJson.Options);
+        page!.Paragraphs.Should().Equal(new ArticleCommentParagraphCountDto(paragraphId, 1));
+
+        using (var scope = _factory.Services.CreateScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<MktbaDbContext>();
+            db.Paragraphs.Remove(await db.Paragraphs.SingleAsync(paragraph => paragraph.Id == paragraphId));
+            await db.SaveChangesAsync();
+        }
+
+        page = await _factory.CreateClient().GetFromJsonAsync<ArticleCommentPageDto>($"/articles/{articleId}/comments", ApiJson.Options);
+        page!.Items.Single().Paragraph.Should().Be(new ArticleCommentParagraphDto(null, "Абзац."));
+        page.Paragraphs.Should().BeEmpty();
+    }
+
     /// <summary>A reader with a confirmed address and a display name: one who may comment.</summary>
     private async Task<(HttpClient Client, int UserId)> ReaderAsync(string displayName)
     {

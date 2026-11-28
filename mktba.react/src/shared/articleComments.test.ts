@@ -1,5 +1,14 @@
-import { describe, expect, it } from 'vitest';
-import { COMMENT_MAX_LEVEL, commentLength, commentRows, safeCommentHref, templateParts } from './articleComments';
+import { describe, expect, it, vi } from 'vitest';
+import {
+  COMMENT_MAX_LEVEL,
+  PARAGRAPH_HIGHLIGHT_MS,
+  commentLength,
+  commentRows,
+  highlightParagraph,
+  paragraphExcerpt,
+  safeCommentHref,
+  templateParts,
+} from './articleComments';
 import type { ArticleCommentDto } from './types/ApiTypes';
 
 const comment = (id: number, parentId: number | null, patch: Partial<ArticleCommentDto> = {}): ArticleCommentDto => ({
@@ -83,5 +92,31 @@ describe('templateParts', () => {
       { text: '{signUp}', placeholder: 'signUp' },
       { text: ', чтобы', placeholder: null },
     ]);
+  });
+});
+
+describe('paragraphExcerpt', () => {
+  it('given Markdown with a heading, emphasis, a link and a tag, then is one plain line', () => {
+    expect(paragraphExcerpt('## Путь\n\n**Сокращение** [намаза](/namaz) <b>в пути</b>')).toBe('Путь Сокращение намаза в пути');
+  });
+
+  it('given a long paragraph, then is cut with an ellipsis', () => {
+    expect(paragraphExcerpt('слово '.repeat(20), 12)).toBe('слово слово…');
+  });
+});
+
+describe('highlightParagraph', () => {
+  it('given the paragraph on the page, then marks it for a while; given none, then is false', () => {
+    vi.useFakeTimers();
+    document.body.innerHTML = '<section data-paragraph="7"></section>';
+    const element = document.querySelector('[data-paragraph="7"]')!;
+
+    expect(highlightParagraph(7)).toBe(true);
+    expect(element.getAttribute('data-highlighted')).toBe('true');
+    vi.advanceTimersByTime(PARAGRAPH_HIGHLIGHT_MS);
+    expect(element.hasAttribute('data-highlighted')).toBe(false);
+    expect(highlightParagraph(8)).toBe(false);
+    vi.useRealTimers();
+    document.body.innerHTML = '';
   });
 });

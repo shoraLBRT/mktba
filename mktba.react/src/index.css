@@ -253,6 +253,20 @@
 }
 
 /*
+ * The paragraph a comment is about (C-03, #129): «Показать абзац в статье» scrolls to it and marks it
+ * with `data-highlighted` for a few seconds; the mark fades out.
+ */
+[data-paragraph] {
+  border-radius: 0.5rem;
+  transition: background-color 0.6s ease, box-shadow 0.6s ease;
+}
+
+[data-paragraph][data-highlighted] {
+  background-color: var(--color-brand-forest-soft);
+  box-shadow: 0 0 0 6px var(--color-brand-forest-soft);
+}
+
+/*
  * The print version of an article (R-19, #142): pure CSS, no script. The site's chrome (header with
  * the mazhab picker, navigation tree, right sidebar, site footer, buttons) carries `print:hidden!` where
  * it is rendered; this block sets the page itself. Each opinion block prints only its active opinion

@@ -137,6 +137,7 @@
     "comment_body_too_long": "A comment can be at most {maxLength} characters long.",
     "comment_deleted": "The comment has been deleted.",
     "comment_display_name_required": "To comment, set a name in your profile.",
+    "comment_paragraph_invalid": "This paragraph is no longer in the article. Reload the page.",
     "comment_limit_reached": "You are commenting too often. Please try again in a few minutes.",
     "comment_banned": "A moderator has barred you from commenting.",
     "comment_hidden": "This comment was hidden by a moderator.",

@@ -632,8 +632,8 @@ export interface paths {
         };
         put?: never;
         /**
-         * A new comment on a published article, or a reply (parentId) to one of its comments.
-         * @description 400 comment_body_required or comment_body_too_long (params.maxLength); 404 article_not_found or comment_not_found (the parent); 403 comment_banned (params.until); 409 email_not_confirmed, comment_display_name_required, comment_deleted or comment_hidden (the parent). The answer's isPending says it is held for a moderator; 429 comment_limit_reached (the account's limit) or too_many_requests (the address's).
+         * A new comment on a published article, or a reply (parentId) to one of its comments; a top-level comment may be about one paragraph (paragraphId).
+         * @description 400 comment_body_required, comment_body_too_long (params.maxLength) or comment_paragraph_invalid (paragraphId is not the article's, or a reply names one); 404 article_not_found or comment_not_found (the parent); 403 comment_banned (params.until); 409 email_not_confirmed, comment_display_name_required, comment_deleted or comment_hidden (the parent). The answer's isPending says it is held for a moderator; 429 comment_limit_reached (the account's limit) or too_many_requests (the address's).
          */
         post: {
             parameters: {
@@ -7520,6 +7520,8 @@ export interface components {
             /** Format: int32 */
             parentId?: number | null;
             website?: string | null;
+            /** Format: int32 */
+            paragraphId?: number | null;
         };
         ArticleCommentDto: {
             /** Format: int32 */
@@ -7539,6 +7541,7 @@ export interface components {
             createdAt: string;
             /** Format: date-time */
             editedAt?: string | null;
+            paragraph?: components["schemas"]["ArticleCommentParagraphDto"];
         };
         /** @enum {string} */
         ArticleCommentHoldReason: "NewAuthor" | "Spam" | "Reported";
@@ -7553,6 +7556,18 @@ export interface components {
             /** Format: int32 */
             pageSize: number;
             viewer: components["schemas"]["ArticleCommentViewerDto"];
+            paragraphs: components["schemas"]["ArticleCommentParagraphCountDto"][];
+        };
+        ArticleCommentParagraphCountDto: {
+            /** Format: int32 */
+            paragraphId: number;
+            /** Format: int32 */
+            count: number;
+        };
+        ArticleCommentParagraphDto: {
+            /** Format: int32 */
+            id?: number | null;
+            excerpt: string;
         };
         ArticleCommentReportCreateDto: {
             reason?: components["schemas"]["ArticleCommentReportReason"];

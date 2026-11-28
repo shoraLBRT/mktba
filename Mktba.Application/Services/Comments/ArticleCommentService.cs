@@ -5,6 +5,7 @@ using Microsoft.Extensions.Options;
 using Mktba.Application.Configuration;
 using Mktba.Application.DTOs;
 using Mktba.Application.Exceptions;
+using Mktba.Application.Services.Verification;
 using Mktba.Domain.Entities;
 using Mktba.Infrastructure.Data;
 
@@ -45,6 +46,13 @@ namespace Mktba.Application.Services.Comments;
 /// it, without author or text. A user a moderator barred (<see cref="CommentBan"/>) neither writes nor
 /// edits comments. The queues, the decisions and the bans are <see cref="CommentModerationService"/>.
 /// </para>
+/// <para>
+/// A paragraph (C-03, #129; defaults chosen by the agent, open for the owner in #129): a top-level
+/// comment may be about one paragraph of the article (<see cref="ArticleCommentCreateDto.ParagraphId"/>);
+/// a reply belongs to its thread's place and names none. The paragraph's text — its default opinion's,
+/// as plain text — is kept with the comment, so the comment still says what it was about once the
+/// paragraph is edited or deleted. The list counts the published threads of each paragraph.
+/// </para>
 /// </remarks>
 public sealed class ArticleCommentService
 {
@@ -78,7 +86,7 @@ public sealed class ArticleCommentService
 
         var shape = await _db.ArticleComments.AsNoTracking()
             .Where(comment => comment.ArticleId == articleId)
-            .Select(comment => new CommentShape(comment.Id, comment.ParentId, comment.AuthorId, comment.Status, comment.DeletedAt != null, comment.CreatedAt))
+            .Select(comment => new CommentShape(comment.Id, comment.ParentId, comment.AuthorId, comment.Status, comment.DeletedAt != null, comment.CreatedAt, comment.ParagraphId))
             .ToListAsync(cancellationToken);
         var listed = Listed(shape, caller?.Id);
         var children = shape.Where(comment => comment.ParentId is not null && listed.Contains(comment.Id))
@@ -106,20 +114,33 @@ public sealed class ArticleCommentService
                 comment.Status,
                 comment.DeletedAt != null,
                 comment.CreatedAt,
-                comment.EditedAt))
+                comment.EditedAt,
+                comment.ParagraphId,
+                comment.ParagraphExcerpt))
             .ToDictionaryAsync(row => row.Id, cancellationToken);
+        // A deleted paragraph's comments keep their excerpt; the id goes (the FK clears it, and on
+        // providers without one the paragraph is simply not there).
+        var paragraphs = (await _db.Paragraphs.AsNoTracking()
+            .Where(paragraph => paragraph.ArticleId == articleId)
+            .Select(paragraph => paragraph.Id)
+            .ToListAsync(cancellationToken)).ToHashSet();
 
         return new ArticleCommentPageDto(
-            order.Select(id => ToDto(rows[id], caller)).ToList(),
+            order.Select(id => rows[id]).Select(row => ToDto(row.ParagraphId is int id && !paragraphs.Contains(id) ? row with { ParagraphId = null } : row, caller)).ToList(),
             shape.Count(comment => !comment.Deleted && comment.Status == ArticleCommentStatus.Published),
             roots.Count,
             page,
             pageSize,
-            Viewer(caller));
+            Viewer(caller),
+            shape.Where(comment => comment.ParentId is null && comment.ParagraphId is int id && paragraphs.Contains(id) && !comment.Deleted && comment.Status == ArticleCommentStatus.Published)
+                .GroupBy(comment => comment.ParagraphId!.Value)
+                .Select(group => new ArticleCommentParagraphCountDto(group.Key, group.Count()))
+                .OrderBy(count => count.ParagraphId)
+                .ToList());
     }
 
     /// <summary>A new comment of <paramref name="userId"/> on the article, or a reply to one of its comments.</summary>
-    /// <exception cref="ValidationException">No text, or too long.</exception>
+    /// <exception cref="ValidationException">No text, or too long; the paragraph is not the article's, or a reply names one.</exception>
     /// <exception cref="NotFoundException">No such article readers are served, or the parent is not one of its comments.</exception>
     /// <exception cref="ConflictException">The email is not confirmed, there is no display name, or the parent is deleted or hidden.</exception>
     /// <exception cref="ForbiddenException">The caller is barred from commenting (comment_banned).</exception>
@@ -131,7 +152,7 @@ public sealed class ArticleCommentService
         {
             _logger.LogInformation("Comment dropped: the trap field was filled in.");
             var trappedAt = _clock.GetUtcNow().UtcDateTime;
-            return new ArticleCommentDto(0, dto.ParentId, null, Clean(dto.Body) ?? string.Empty, false, false, false, true, false, false, false, trappedAt, null);
+            return new ArticleCommentDto(0, dto.ParentId, null, Clean(dto.Body) ?? string.Empty, false, false, false, true, false, false, false, trappedAt, null, null);
         }
 
         var body = Body(dto.Body);
@@ -147,6 +168,9 @@ public sealed class ArticleCommentService
                 throw new ConflictException(AppErrors.CommentDisplayNameRequired);
         }
 
+        var excerpt = dto.ParagraphId is int paragraphId
+            ? await ParagraphExcerptAsync(articleId, paragraphId, dto.ParentId is not null, cancellationToken)
+            : null;
         if (dto.ParentId is int parentId)
         {
             var parent = await _db.ArticleComments.AsNoTracking()
@@ -179,6 +203,8 @@ public sealed class ArticleCommentService
             ArticleId = articleId,
             AuthorId = userId,
             ParentId = dto.ParentId,
+            ParagraphId = dto.ParagraphId,
+            ParagraphExcerpt = excerpt,
             Body = body,
             CreatedAt = now,
             Status = hold is null ? ArticleCommentStatus.Published : ArticleCommentStatus.Pending,
@@ -192,7 +218,7 @@ public sealed class ArticleCommentService
             _logger.LogInformation("Comment {CommentId} held for moderation: {Reason}.", created.Id, hold);
         }
 
-        return ToDto(new CommentRow(created.Id, created.ParentId, userId, caller.DisplayName, body, created.Status, false, now, null), caller);
+        return ToDto(new CommentRow(created.Id, created.ParentId, userId, caller.DisplayName, body, created.Status, false, now, null, created.ParagraphId, excerpt), caller);
     }
 
     /// <summary>The new text of <paramref name="userId"/>'s own comment.</summary>
@@ -239,7 +265,8 @@ public sealed class ArticleCommentService
             await _db.SaveChangesAsync(cancellationToken);
         }
 
-        return ToDto(new CommentRow(comment.Id, comment.ParentId, userId, caller.DisplayName, comment.Body, comment.Status, false, comment.CreatedAt, comment.EditedAt), caller);
+        return ToDto(new CommentRow(
+            comment.Id, comment.ParentId, userId, caller.DisplayName, comment.Body, comment.Status, false, comment.CreatedAt, comment.EditedAt, comment.ParagraphId, comment.ParagraphExcerpt), caller);
     }
 
     /// <summary>
@@ -341,6 +368,26 @@ public sealed class ArticleCommentService
         await _db.SaveChangesAsync(cancellationToken);
     }
 
+    /// <summary>
+    /// The text kept with a comment on the paragraph: its default opinion's (the first one's when none is
+    /// marked), as plain text.
+    /// </summary>
+    /// <exception cref="ValidationException">A reply names a paragraph, or it is not one of the article's (comment_paragraph_invalid).</exception>
+    private async Task<string> ParagraphExcerptAsync(int articleId, int paragraphId, bool reply, CancellationToken cancellationToken)
+    {
+        if (reply || !await _db.Paragraphs.AnyAsync(paragraph => paragraph.Id == paragraphId && paragraph.ArticleId == articleId, cancellationToken))
+        {
+            throw new ValidationException(AppErrors.CommentParagraphInvalid);
+        }
+
+        var opinions = await _db.Opinions.AsNoTracking()
+            .Where(opinion => opinion.ParagraphId == paragraphId)
+            .Select(opinion => new { opinion.Id, opinion.IsDefault, opinion.Content })
+            .ToListAsync(cancellationToken);
+        var shown = opinions.OrderByDescending(opinion => opinion.IsDefault).ThenBy(opinion => opinion.Id).FirstOrDefault();
+        return RemarkAnchors.Excerpt(shown is null ? [] : [shown.Content]);
+    }
+
     /// <summary>The text as comments store it (see <see cref="Clean"/>); the moderators' notes are kept the same way.</summary>
     internal static string? CleanText(string? value) => Clean(value);
 
@@ -385,10 +432,20 @@ public sealed class ArticleCommentService
 
     private sealed record Caller(int Id, UserRole Role, string? DisplayName, bool EmailConfirmed, bool Banned, DateTime? BannedUntil);
 
-    private sealed record CommentShape(int Id, int? ParentId, int? AuthorId, ArticleCommentStatus Status, bool Deleted, DateTime CreatedAt);
+    private sealed record CommentShape(int Id, int? ParentId, int? AuthorId, ArticleCommentStatus Status, bool Deleted, DateTime CreatedAt, int? ParagraphId);
 
     private sealed record CommentRow(
-        int Id, int? ParentId, int? AuthorId, string? AuthorName, string Body, ArticleCommentStatus Status, bool Deleted, DateTime CreatedAt, DateTime? EditedAt);
+        int Id,
+        int? ParentId,
+        int? AuthorId,
+        string? AuthorName,
+        string Body,
+        ArticleCommentStatus Status,
+        bool Deleted,
+        DateTime CreatedAt,
+        DateTime? EditedAt,
+        int? ParagraphId,
+        string? ParagraphExcerpt);
 
     private async Task<Caller?> CallerAsync(int? userId, CancellationToken cancellationToken)
     {
@@ -433,7 +490,7 @@ public sealed class ArticleCommentService
     {
         if (!Visible(row.Status, row.Deleted, row.AuthorId, caller?.Id))
         {
-            return new ArticleCommentDto(row.Id, row.ParentId, null, null, row.Deleted, !row.Deleted, false, false, false, false, false, row.CreatedAt, null);
+            return new ArticleCommentDto(row.Id, row.ParentId, null, null, row.Deleted, !row.Deleted, false, false, false, false, false, row.CreatedAt, null, null);
         }
 
         var mine = caller is not null && row.AuthorId == caller.Id;
@@ -450,7 +507,8 @@ public sealed class ArticleCommentService
             mine || caller?.Role == UserRole.Admin,
             caller is not null && !mine && row.Status == ArticleCommentStatus.Published,
             row.CreatedAt,
-            row.EditedAt);
+            row.EditedAt,
+            row.ParagraphExcerpt is null ? null : new ArticleCommentParagraphDto(row.ParagraphId, row.ParagraphExcerpt));
     }
 
     /// <summary>

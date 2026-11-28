@@ -45,6 +45,7 @@ describe('ArticleCommentsSlot', () => {
       page: 1,
       pageSize: 20,
       viewer: { canComment: false, block: 'SignInRequired' },
+      paragraphs: [],
     });
 
     render(tree());

@@ -1,5 +1,5 @@
 import AxeBuilder from '@axe-core/playwright';
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type APIRequestContext, type Page } from '@playwright/test';
 import { API_URL, declineAnalytics, logIn, publishArticle } from './helpers';
 
 test.beforeEach(async ({ page }) => {
@@ -14,16 +14,9 @@ const seriousViolations = async (page: Page): Promise<string[]> => {
     .map((violation) => `${violation.id}: ${violation.nodes.map((node) => node.target.join(' ')).join(', ')}`);
 };
 
-// C-01 (#127), moderation C-02 (#128): comments under a published article. They come in the browser only (not in the server
-// HTML), render the Markdown minimum without raw HTML, and their links are not followed (C-06, #132).
-test('a reader comments under an article, answers, edits and deletes; the server HTML holds no comment', async ({ page, request, browser }, testInfo) => {
-  const stamp = `${Date.now()}-${testInfo.project.name}`;
-  const article = await publishArticle(request, `Комментарии E2E ${stamp}`, [
-    { order: 1, opinions: [{ content: 'Текст статьи для комментариев.', isDefault: true, schoolIds: [] }] },
-  ]);
-
-  // An invited reader is confirmed when they register; the comment is signed with the profile name.
-  const invite = await request.post(`${API_URL}/invites`, { headers: article.headers, data: { role: 'Reader' } });
+/** A reader invited by the article's author: confirmed, with a profile name, so they may comment. */
+const readerAccount = async (request: APIRequestContext, headers: Record<string, string>, stamp: string) => {
+  const invite = await request.post(`${API_URL}/invites`, { headers, data: { role: 'Reader' } });
   expect(invite.ok()).toBe(true);
   const { token } = await invite.json() as { token: string };
   const email = `commenter-${stamp}@mktba.local`;
@@ -33,6 +26,27 @@ test('a reader comments under an article, answers, edits and deletes; the server
   const reader = { Authorization: `Bearer ${(await login.json() as { accessToken: string }).accessToken}` };
   const name = `Читатель ${stamp}`;
   expect((await request.put(`${API_URL}/profile`, { headers: reader, data: { displayName: name, links: [] } })).ok()).toBe(true);
+  return { email, password, reader, name };
+};
+
+const signIn = async (page: Page, email: string, password: string) => {
+  await page.goto('/login');
+  await page.getByLabel('Email').fill(email);
+  await page.getByLabel('Пароль', { exact: true }).fill(password);
+  await page.getByRole('button', { name: 'Войти' }).click();
+  await expect(page).toHaveURL(/\/admin\/profile$/);
+};
+
+// C-01 (#127), moderation C-02 (#128): comments under a published article. They come in the browser only (not in the server
+// HTML), render the Markdown minimum without raw HTML, and their links are not followed (C-06, #132).
+test('a reader comments under an article, answers, edits and deletes; the server HTML holds no comment', async ({ page, request, browser }, testInfo) => {
+  const stamp = `${Date.now()}-${testInfo.project.name}`;
+  const article = await publishArticle(request, `Комментарии E2E ${stamp}`, [
+    { order: 1, opinions: [{ content: 'Текст статьи для комментариев.', isDefault: true, schoolIds: [] }] },
+  ]);
+
+  // An invited reader is confirmed when they register; the comment is signed with the profile name.
+  const { email, password, reader, name } = await readerAccount(request, article.headers, stamp);
   const first = await request.post(`${API_URL}/articles/${article.id}/comments`, {
     headers: reader,
     data: { body: '**Спасибо** за [источник](https://example.com/e2e)! <script>window.__commentXss = 1</script>', website: '' },
@@ -73,11 +87,7 @@ test('a reader comments under an article, answers, edits and deletes; the server
   expect(await seriousViolations(page)).toEqual([]);
 
   // Signed in, the reader answers, edits the answer and deletes it.
-  await page.goto('/login');
-  await page.getByLabel('Email').fill(email);
-  await page.getByLabel('Пароль', { exact: true }).fill(password);
-  await page.getByRole('button', { name: 'Войти' }).click();
-  await expect(page).toHaveURL(/\/admin\/profile$/);
+  await signIn(page, email, password);
   await page.goto(`/${article.slug}`);
   await comments.scrollIntoViewIfNeeded();
   const answered = comments.getByTestId('comment').first();
@@ -98,6 +108,41 @@ test('a reader comments under an article, answers, edits and deletes; the server
   await reply.getByRole('button', { name: 'Удалить' }).click();
   await reply.getByRole('button', { name: 'Да, удалить' }).click();
   await expect(comments.getByTestId('comment')).toHaveCount(1);
+
+  expect((await request.delete(`${API_URL}/articles/${article.id}`, { headers: article.headers })).ok()).toBe(true);
+});
+
+// C-03 (#129): a comment on one paragraph — started from the paragraph's button in the margin (on a phone, which has no
+// margin buttons, from the choice in the form: ArticleComments.test.tsx), quoted over the comment; the quote shows the place.
+test('a reader comments on a paragraph and the comment shows that paragraph in the article', async ({ page, request }, testInfo) => {
+  const stamp = `p-${Date.now()}-${testInfo.project.name}`;
+  const article = await publishArticle(request, `Комментарий к абзацу E2E ${stamp}`, [
+    { order: 1, opinions: [{ content: 'Первый абзац статьи.', isDefault: true, schoolIds: [] }] },
+    { order: 2, opinions: [{ content: 'Второй абзац, к которому вопрос.', isDefault: true, schoolIds: [] }] },
+  ]);
+  const { email, password } = await readerAccount(request, article.headers, stamp);
+  await signIn(page, email, password);
+  await page.goto(`/${article.slug}`);
+  const second = page.locator('[data-paragraph]').nth(1);
+  const comments = page.getByRole('region', { name: 'Комментарии' });
+  await second.hover();
+  await second.getByRole('button', { name: 'Комментировать абзац 2' }).click();
+  await expect(comments.getByLabel('Ваш комментарий')).toBeFocused();
+
+  await expect(comments.getByLabel('К чему')).toHaveValue(/\d+/);
+  await comments.getByLabel('Ваш комментарий').fill('Откуда это правило?');
+  await comments.getByRole('button', { name: 'Отправить' }).click();
+  const comment = comments.getByTestId('comment').first();
+  await expect(comment).toContainText('Откуда это правило?');
+  const quote = comment.getByTestId('comment-paragraph-quote');
+  await expect(quote).toContainText('К абзацу 2');
+  await expect(quote).toContainText('Второй абзац, к которому вопрос.');
+  await expect(comments.getByLabel('К чему')).toHaveValue('');
+  expect(await seriousViolations(page)).toEqual([]);
+
+  await quote.getByRole('button', { name: 'Показать абзац в статье' }).click();
+  await expect(second).toHaveAttribute('data-highlighted', 'true');
+  await expect(second).toBeInViewport();
 
   expect((await request.delete(`${API_URL}/articles/${article.id}`, { headers: article.headers })).ok()).toBe(true);
 });
