@@ -43,6 +43,28 @@ public static class ArticleCommentEndpoints
             .Produces<ArticleCommentDto>()
             .ProducesApiProblem(StatusCodes.Status400BadRequest, StatusCodes.Status401Unauthorized, StatusCodes.Status403Forbidden, StatusCodes.Status404NotFound, StatusCodes.Status409Conflict, StatusCodes.Status429TooManyRequests);
 
+        // Following an article's comments (C-05, #131): the list's viewer.isSubscribed says which it is.
+        foreach (var subscribe in new[] { true, false })
+        {
+            var endpoint = subscribe
+                ? builder.MapPut("/articles/{articleId:int}/comments/subscription", (int articleId, ClaimsPrincipal principal, ArticleCommentService service, CancellationToken cancellationToken) =>
+                    SubscribeAsync(articleId, true, principal, service, cancellationToken))
+                : builder.MapDelete("/articles/{articleId:int}/comments/subscription", (int articleId, ClaimsPrincipal principal, ArticleCommentService service, CancellationToken cancellationToken) =>
+                    SubscribeAsync(articleId, false, principal, service, cancellationToken));
+            endpoint
+                .WithTags("ArticleComments")
+                .RequireAuthorization(Policies.Authenticated)
+                .RequireRateLimiting(RateLimitingSetup.CommentsPolicy)
+                .WithSummary(subscribe
+                    ? "Follows the comments of a published article (C-05): each comment published there later is a notification."
+                    : "Stops following an article's comments (C-05).")
+                .WithDescription(subscribe
+                    ? "204 also when followed already. 404 article_not_found; 409 email_not_confirmed."
+                    : "204 also when not followed, and for an article readers are no longer served.")
+                .Produces(StatusCodes.Status204NoContent)
+                .ProducesApiProblem(StatusCodes.Status401Unauthorized, StatusCodes.Status404NotFound, StatusCodes.Status409Conflict, StatusCodes.Status429TooManyRequests);
+        }
+
         var comments = builder.MapGroup("/comments").WithTags("ArticleComments");
 
         comments.MapPut("/{id:int}", async (int id, ArticleCommentUpdateDto dto, ClaimsPrincipal principal, ArticleCommentService service, CancellationToken cancellationToken) =>
@@ -167,6 +189,17 @@ public static class ArticleCommentEndpoints
             .ProducesApiProblem(StatusCodes.Status401Unauthorized, StatusCodes.Status403Forbidden);
 
         return builder;
+    }
+
+    private static async Task<IResult> SubscribeAsync(int articleId, bool subscribe, ClaimsPrincipal principal, ArticleCommentService service, CancellationToken cancellationToken)
+    {
+        if (principal.GetUserId() is not int userId)
+        {
+            return ApiProblemResults.Problem(StatusCodes.Status401Unauthorized, AppErrors.Unauthorized);
+        }
+
+        await service.SubscribeAsync(articleId, userId, subscribe, cancellationToken);
+        return Results.NoContent();
     }
 
     private static async Task<IResult> PinAsync(int id, bool pinned, ClaimsPrincipal principal, ArticleCommentService service, CancellationToken cancellationToken)

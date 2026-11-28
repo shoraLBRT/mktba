@@ -241,9 +241,9 @@ public sealed class CommentModerationTests : IDisposable
     }
 
     private ArticleCommentService Comments() =>
-        new(_db, _clock, Options.Create(_options), NullLogger<ArticleCommentService>.Instance);
+        new(_db, _clock, Options.Create(_options), NullLogger<ArticleCommentService>.Instance, NotificationTests.Service(_db, _clock));
 
-    private CommentModerationService Moderation() => new(_db, _clock);
+    private CommentModerationService Moderation() => new(_db, _clock, NotificationTests.Service(_db, _clock));
 
     private async Task<int> UserAsync(UserRole role = UserRole.Reader, string? name = "Читатель", bool confirmed = true)
     {

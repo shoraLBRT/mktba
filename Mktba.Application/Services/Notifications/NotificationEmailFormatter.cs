@@ -8,7 +8,7 @@ namespace Mktba.Application.Services.Notifications;
 /// The text of a notification's email (V-09, #125): plain text in Russian, the only place it is
 /// worded. The subject names no article and no person, so a log line with it says nothing private;
 /// the body has the recipient's profile name, the article's title and the links — never a remark's
-/// message, a refusal's reason or a review's comment.
+/// message, a refusal's reason, a review's comment or a reader's comment (C-05, #131).
 /// </summary>
 public static class NotificationEmailFormatter
 {
@@ -38,6 +38,8 @@ public static class NotificationEmailFormatter
         NotificationType.RemarkReplied => "Новый ответ в замечании",
         NotificationType.RemarkClosed => "Замечание закрыто",
         NotificationType.RemarkReopened => "Замечание открыто снова",
+        NotificationType.CommentReplied => "Ответ на ваш комментарий",
+        NotificationType.ArticleCommented => "Новый комментарий к статье",
         _ => "Уведомление",
     };
 
@@ -58,6 +60,8 @@ public static class NotificationEmailFormatter
                 ? $"Замечание к статье {title} закрыто как исправленное."
                 : $"Замечание к статье {title} закрыто без исправлений.",
             NotificationType.RemarkReopened => $"Замечание к статье {title} снова открыто.",
+            NotificationType.CommentReplied => $"На ваш комментарий к статье {title} ответили.",
+            NotificationType.ArticleCommented => $"Новый комментарий к статье {title}, за обсуждением которой вы следите.",
             _ => "На сайте новое уведомление.",
         };
     }

@@ -1,4 +1,4 @@
-import React, { lazy, Suspense, useEffect, useRef, useState } from 'react';
+import React, { lazy, Suspense, useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { useLocale } from '../../localization/hooks';
 import { Button } from '../../shared/ui/Button';
 
@@ -27,6 +27,14 @@ const ArticleComments = lazy(() =>
   import('./ArticleComments').catch(() => ({ default: LoadFailed as React.FC<ArticleCommentsProps> })),
 );
 
+/** The address's fragment leads to the comments: a notification's link (C-05, #131). Never on the server. */
+const subscribeHash = (onChange: () => void) => {
+  window.addEventListener('hashchange', onChange);
+  return () => window.removeEventListener('hashchange', onChange);
+};
+const commentsInHash = () => window.location.hash === '#comments';
+const noHashOnServer = () => false;
+
 /** How far below the screen the comments start loading. */
 const LOAD_MARGIN = '600px 0px';
 
@@ -39,9 +47,16 @@ const LOAD_MARGIN = '600px 0px';
 export const ArticleCommentsSlot: React.FC<ArticleCommentsProps> = ({ articleId, paragraphs, request, onParagraphCounts }) => {
   const t = useLocale().articleComments;
   const [loadAsked, setOpen] = useState(false);
-  // A paragraph's comment button (C-03, #129) opens the comments too, and brings them into view.
-  const open = loadAsked || request != null;
+  const linked = useSyncExternalStore(subscribeHash, commentsInHash, noHashOnServer);
+  // A paragraph's comment button (C-03, #129) and a link to `#comments` open the comments too, and bring them into view.
+  const open = loadAsked || request != null || linked;
   const ref = useRef<HTMLElement>(null);
+
+  useEffect(() => {
+    if (linked) {
+      ref.current?.scrollIntoView?.({ block: 'start' });
+    }
+  }, [linked]);
 
   useEffect(() => {
     if (request) {

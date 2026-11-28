@@ -1,6 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using Mktba.Application.DTOs;
 using Mktba.Application.Exceptions;
+using Mktba.Application.Services.Notifications;
 using Mktba.Domain.Entities;
 using Mktba.Infrastructure.Data;
 
@@ -32,11 +33,13 @@ public sealed class CommentModerationService
 
     private readonly MktbaDbContext _db;
     private readonly TimeProvider _clock;
+    private readonly NotificationService _notifications;
 
-    public CommentModerationService(MktbaDbContext db, TimeProvider clock)
+    public CommentModerationService(MktbaDbContext db, TimeProvider clock, NotificationService notifications)
     {
         _db = db;
         _clock = clock;
+        _notifications = notifications;
     }
 
     /// <summary>One page of a queue, with every queue's count.</summary>
@@ -140,6 +143,13 @@ public sealed class CommentModerationService
         comment.Status = action == CommentModerationAction.Approve ? ArticleCommentStatus.Published : ArticleCommentStatus.Hidden;
         comment.ModeratedAt = _clock.GetUtcNow().UtcDateTime;
         comment.ModeratedById = moderatorId;
+        // C-05 (#131): a comment readers see for the first time notifies as a new one would, in this save.
+        if (comment.Status == ArticleCommentStatus.Published && comment.PublishedAt is null)
+        {
+            comment.PublishedAt = comment.ModeratedAt;
+            await _notifications.NotifyCommentPublishedAsync(comment, cancellationToken);
+        }
+
         await _db.SaveChangesAsync(cancellationToken);
     }
 

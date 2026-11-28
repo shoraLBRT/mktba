@@ -4,6 +4,7 @@ using Microsoft.Extensions.Options;
 using Mktba.Application.Configuration;
 using Mktba.Application.DTOs;
 using Mktba.Application.Exceptions;
+using Mktba.Application.Services.IndexNow;
 using Mktba.Application.Services.Verification;
 using Mktba.Domain.Entities;
 using Mktba.Infrastructure.Data;
@@ -22,7 +23,7 @@ public sealed record NotificationDraft(
     string? Message = null);
 
 /// <summary>
-/// Notifications to authors and scholars (V-09, #125): the in-app list of each user with its unread
+/// Notifications to authors, scholars and commenting readers (V-09, #125; C-05, #131): the in-app list of each user with its unread
 /// count, and the email outbox the <c>NotificationEmailWorker</c> walks.
 /// </summary>
 /// <remarks>
@@ -66,6 +67,9 @@ public sealed partial class NotificationService
 
     /// <summary>The article's review page: where the scholar sees their marks and remarks.</summary>
     public static string ReviewLink(int articleId) => $"/admin/article-reviews/{articleId}";
+
+    /// <summary>The comments under the article on its public page (C-05, #131).</summary>
+    public static string CommentsLink(string locale, string slug) => IndexNowQueue.ArticlePath(locale, slug) + "#comments";
 
     /// <summary>
     /// Adds the notification for each recipient but the actor (each once), with its email when the
@@ -121,6 +125,51 @@ public sealed partial class NotificationService
             .Select(coAuthor => (int?)coAuthor.UserId)
             .ToListAsync(cancellationToken);
         return [author, .. coAuthors];
+    }
+
+    /// <summary>
+    /// A comment has just become visible to readers — at its creation or at its first approval (C-05,
+    /// #131): tells the author of the published comment it answers (<see cref="NotificationType.CommentReplied"/>)
+    /// and everyone who follows the article's comments (<see cref="NotificationType.ArticleCommented"/>);
+    /// the author answered gets the reply notification only, the comment's own author nothing. Nothing
+    /// while the article is not served to readers. The excerpt is the comment's start (in-app only).
+    /// Does not save.
+    /// </summary>
+    public async Task NotifyCommentPublishedAsync(ArticleComment comment, CancellationToken cancellationToken)
+    {
+        var article = await _db.Articles.AsNoTracking()
+            .Where(candidate => candidate.Id == comment.ArticleId && candidate.Status == ArticleStatus.Published && candidate.DeletedAt == null)
+            .Select(candidate => new { candidate.Title, candidate.Locale, candidate.Slug })
+            .FirstOrDefaultAsync(cancellationToken);
+        if (article is null)
+        {
+            return;
+        }
+
+        var link = CommentsLink(article.Locale, article.Slug);
+        int? answered = null;
+        if (comment.ParentId is int parentId)
+        {
+            answered = await _db.ArticleComments.AsNoTracking()
+                .Where(parent => parent.Id == parentId && parent.DeletedAt == null && parent.Status == ArticleCommentStatus.Published)
+                .Select(parent => parent.AuthorId)
+                .FirstOrDefaultAsync(cancellationToken);
+            await NotifyAsync(
+                new NotificationDraft(NotificationType.CommentReplied, comment.AuthorId, comment.ArticleId, article.Title, Message: comment.Body),
+                [answered],
+                link,
+                cancellationToken);
+        }
+
+        var followers = await _db.ArticleCommentSubscriptions.AsNoTracking()
+            .Where(subscription => subscription.ArticleId == comment.ArticleId)
+            .Select(subscription => (int?)subscription.UserId)
+            .ToListAsync(cancellationToken);
+        await NotifyAsync(
+            new NotificationDraft(NotificationType.ArticleCommented, comment.AuthorId, comment.ArticleId, article.Title, Message: comment.Body),
+            followers.Where(id => answered is null || id != answered),
+            link,
+            cancellationToken);
     }
 
     /// <summary>
@@ -269,12 +318,13 @@ public sealed partial class NotificationService
         settings.EmailScholarApplication = dto.EmailScholarApplication;
         settings.EmailArticleReviews = dto.EmailArticleReviews;
         settings.EmailRemarks = dto.EmailRemarks;
+        settings.EmailComments = dto.EmailComments;
         await _db.SaveChangesAsync(cancellationToken);
         return ToDto(settings);
     }
 
     private NotificationSettingsDto ToDto(UserNotificationSettings settings) =>
-        new(settings.EmailScholarApplication, settings.EmailArticleReviews, settings.EmailRemarks, _email.SendsThroughSmtp);
+        new(settings.EmailScholarApplication, settings.EmailArticleReviews, settings.EmailRemarks, settings.EmailComments, _email.SendsThroughSmtp);
 
     /// <summary>A message's start on one line, at most <see cref="Notification.ExcerptMaxLength"/> characters; null for none.</summary>
     internal static string? Excerpt(string? message)

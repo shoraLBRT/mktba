@@ -9,6 +9,7 @@ import {
   getArticleComments,
   pinArticleComment,
   reportArticleComment,
+  subscribeArticleComments,
   updateArticleComment,
 } from '../../services/commentService';
 import type { ArticleCommentDto, ArticleCommentPageDto, ArticleCommentViewerDto } from '../../shared/types/ApiTypes';
@@ -23,6 +24,7 @@ vi.mock('../../services/commentService', async (importOriginal) => ({
   deleteArticleComment: vi.fn(),
   reportArticleComment: vi.fn(),
   pinArticleComment: vi.fn(),
+  subscribeArticleComments: vi.fn(),
 }));
 
 const comment = (id: number, patch: Partial<ArticleCommentDto> = {}): ArticleCommentDto => ({
@@ -57,7 +59,7 @@ const page = (items: ArticleCommentDto[], viewer: ArticleCommentViewerDto, patch
   ...patch,
 });
 
-const canComment: ArticleCommentViewerDto = { canComment: true };
+const canComment: ArticleCommentViewerDto = { canComment: true, isSubscribed: false };
 
 const comments = (props: Partial<ArticleCommentsProps> = {}) => (
   <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
@@ -79,6 +81,7 @@ afterEach(() => {
   vi.mocked(deleteArticleComment).mockReset();
   vi.mocked(reportArticleComment).mockReset();
   vi.mocked(pinArticleComment).mockReset();
+  vi.mocked(subscribeArticleComments).mockReset();
 });
 
 describe('ArticleComments', () => {
@@ -88,7 +91,7 @@ describe('ArticleComments', () => {
         comment(1, { isDeleted: true, authorName: null, body: null }),
         comment(2, { parentId: 1, authorName: 'Умар', body: '**Да**', editedAt: '2026-11-26T11:00:00Z' }),
       ],
-      { canComment: false, block: 'SignInRequired' },
+      { canComment: false, block: 'SignInRequired', isSubscribed: false },
     ));
 
     renderComments();
@@ -105,13 +108,14 @@ describe('ArticleComments', () => {
     expect(within(note).getByRole('link', { name: 'зарегистрируйтесь' }).getAttribute('href')).toBe('/register');
     expect(screen.queryByLabelText('Ваш комментарий')).toBeNull();
     expect(screen.getByText('1 комментарий')).toBeTruthy();
+    expect(screen.queryByTestId('comments-follow')).toBeNull();
   });
 
   it.each([
     ['EmailNotConfirmed', 'подтвердите адрес почты'],
     ['DisplayNameRequired', 'укажите имя в профиле'],
   ] as const)('says why a signed-in reader cannot comment: %s', async (block, text) => {
-    vi.mocked(getArticleComments).mockResolvedValue(page([], { canComment: false, block }));
+    vi.mocked(getArticleComments).mockResolvedValue(page([], { canComment: false, block, isSubscribed: false }));
 
     renderComments();
 
@@ -254,7 +258,7 @@ describe('ArticleComments', () => {
   });
 
   it('tells a barred reader until when they may not comment', async () => {
-    vi.mocked(getArticleComments).mockResolvedValue(page([], { canComment: false, block: 'Banned', bannedUntil: '2026-12-05T10:00:00Z' }));
+    vi.mocked(getArticleComments).mockResolvedValue(page([], { canComment: false, block: 'Banned', bannedUntil: '2026-12-05T10:00:00Z', isSubscribed: false }));
 
     renderComments();
 
@@ -288,5 +292,35 @@ describe('ArticleComments badges and pinning (C-04)', () => {
 
     await waitFor(() => expect(pinArticleComment).toHaveBeenCalledTimes(2));
     expect(vi.mocked(pinArticleComment).mock.calls).toEqual([[3, false], [1, true]]);
+  });
+});
+
+describe('ArticleComments following (C-05)', () => {
+  it('lets a signed-in reader follow the discussion and then stop, and reloads the list after each', async () => {
+    vi.mocked(getArticleComments)
+      .mockResolvedValueOnce(page([comment(1)], canComment))
+      .mockResolvedValueOnce(page([comment(1)], { ...canComment, isSubscribed: true }));
+    vi.mocked(subscribeArticleComments).mockResolvedValue();
+
+    renderComments();
+
+    const follow = await screen.findByRole('button', { name: 'Следить за обсуждением' });
+    expect(follow.getAttribute('aria-pressed')).toBe('false');
+    fireEvent.click(follow);
+    const stop = await screen.findByRole('button', { name: 'Не следить за обсуждением' });
+    expect(stop.getAttribute('aria-pressed')).toBe('true');
+    expect(vi.mocked(subscribeArticleComments).mock.calls).toEqual([[12, true]]);
+    fireEvent.click(stop);
+    await waitFor(() => expect(subscribeArticleComments).toHaveBeenCalledTimes(2));
+    expect(vi.mocked(subscribeArticleComments).mock.calls[1]).toEqual([12, false]);
+  });
+
+  it('does not offer following before the email is confirmed', async () => {
+    vi.mocked(getArticleComments).mockResolvedValue(page([], { canComment: false, block: 'EmailNotConfirmed', isSubscribed: false }));
+
+    renderComments();
+
+    await screen.findByText(/подтвердите адрес почты/);
+    expect(screen.queryByTestId('comments-follow')).toBeNull();
   });
 });

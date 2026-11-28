@@ -137,12 +137,14 @@ describe('NotificationSettingsCard', () => {
       emailScholarApplication: true,
       emailArticleReviews: true,
       emailRemarks: true,
+      emailComments: true,
       emailsSent: false,
     });
     vi.mocked(updateNotificationSettings).mockResolvedValue({
       emailScholarApplication: true,
       emailArticleReviews: true,
       emailRemarks: false,
+      emailComments: true,
       emailsSent: false,
     });
     renderWith(<NotificationSettingsCard />);
@@ -157,7 +159,7 @@ describe('NotificationSettingsCard', () => {
 
     await waitFor(() =>
       expect(updateNotificationSettings).toHaveBeenCalledWith(
-        { emailScholarApplication: true, emailArticleReviews: true, emailRemarks: false },
+        { emailScholarApplication: true, emailArticleReviews: true, emailRemarks: false, emailComments: true },
         expect.anything(),
       ),
     );

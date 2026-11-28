@@ -14,7 +14,7 @@ vi.mock('../../services/profileService', () => ({
   getMyActivity: vi.fn().mockResolvedValue({ weeks: [] }),
 }));
 vi.mock('../../services/notificationService', () => ({
-  getNotificationSettings: vi.fn().mockResolvedValue({ emailScholarApplication: true, emailArticleReviews: true, emailRemarks: true, emailsSent: false }),
+  getNotificationSettings: vi.fn().mockResolvedValue({ emailScholarApplication: true, emailArticleReviews: true, emailRemarks: true, emailComments: true, emailsSent: false }),
   updateNotificationSettings: vi.fn(),
 }));
 

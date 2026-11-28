@@ -44,6 +44,15 @@ export const reportArticleComment = async (commentId: number, report: ArticleCom
   await apiClient.post(`/comments/${commentId}/reports`, report);
 };
 
+/** Follows the article's comments, or stops (C-05, #131): each comment published there later is a notification. */
+export const subscribeArticleComments = async (articleId: number, subscribed: boolean): Promise<void> => {
+  if (subscribed) {
+    await apiClient.put(`/articles/${articleId}/comments/subscription`);
+  } else {
+    await apiClient.delete(`/articles/${articleId}/comments/subscription`);
+  }
+};
+
 /** Pins a published top-level comment first in the article's comments, or unpins it (C-04, #130). */
 export const pinArticleComment = async (commentId: number, pinned: boolean): Promise<void> => {
   if (pinned) {

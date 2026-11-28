@@ -82,6 +82,13 @@ public class ArticleComment
     public User? ModeratedBy { get; set; }
 
     /// <summary>
+    /// When readers could first see it (C-05, #131; UTC): at its creation, or when a moderator first
+    /// approved it. Null while it was never published. The reply and follower notifications go out at
+    /// that moment only, so approving it again after a later hold notifies no one twice.
+    /// </summary>
+    public DateTime? PublishedAt { get; set; }
+
+    /// <summary>
     /// When the article's author or an admin pinned this top-level comment over the others (C-04, #130;
     /// UTC); null while it is not pinned. At most one comment of an article is pinned: pinning another
     /// unpins it. The list puts it first only while it is published and not deleted.

@@ -243,6 +243,8 @@
     "pinned": "Pinned",
     "pin": "Pin",
     "unpin": "Unpin",
+    "subscribe": "Follow the discussion",
+    "unsubscribe": "Stop following",
     "noName": "Member without a name",
     "replyTo": "replying to {name}",
     "more": "Show more",
