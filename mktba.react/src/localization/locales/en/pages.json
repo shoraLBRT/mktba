@@ -123,6 +123,7 @@
     "sourceCitationsDivider": ", ",
     "sourceCitationLink": "Go to the paragraph that cites the source",
     "sourceCitedInText": "in the text",
+    "scripture": { "ayah": "Ayah", "hadith": "Hadith" },
     "backToTop": "Back to top",
     "reportError": "Report an error",
     "reportErrorPrompt": "Found an error or an inaccuracy in the article?",

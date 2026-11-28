@@ -23,6 +23,7 @@ import {
   removeVersionFromBlock,
   setDefaultVersion,
   setOpinionSources,
+  addOpinionCitation,
   toggleOpinionSchool,
   uncoveredSchools,
 } from './draftHelpers';
@@ -413,6 +414,25 @@ describe('citations', () => {
     const [plainDto, versionedDto] = buildParagraphCreateDtosFromBlocks(withBoth);
     expect(plainDto.opinions[0].sources).toEqual([{ sourceId: 2, locator: '1:1' }]);
     expect(versionedDto.opinions.map((opinion) => opinion.sources)).toEqual([[], [{ sourceId: 1, locator: null }]]);
+  });
+
+  it('given an ayah block citing an entry, when its citation is added, then the opinion cites it once (E-08)', () => {
+    const blocks = [
+      paragraph('p', 'текст'),
+      versioned('v', [
+        { localId: 'a', content: 'А', isDefault: true },
+        { localId: 'b', content: 'Б', isDefault: false },
+      ]),
+    ];
+
+    const once = addOpinionCitation(blocks, 'v', 'b', createCitation(quran, '1:1'));
+    const twice = addOpinionCitation(once, 'v', 'b', createCitation(quran, ' 1:1'));
+    const another = addOpinionCitation(addOpinionCitation(twice, 'v', 'b', createCitation(quran, '1:2')), 'p', null, createCitation(bukhari));
+
+    expect(twice).toBe(once);
+    const [plainDto, versionedDto] = buildParagraphCreateDtosFromBlocks(another);
+    expect(plainDto.opinions[0].sources).toEqual([{ sourceId: 1, locator: null }]);
+    expect(versionedDto.opinions.map((opinion) => opinion.sources)).toEqual([[], [{ sourceId: 2, locator: '1:1' }, { sourceId: 2, locator: '1:2' }]]);
   });
 
   it('given a paragraph with sources, when converted to a block of opinions and back, then the sources stay with the text', () => {

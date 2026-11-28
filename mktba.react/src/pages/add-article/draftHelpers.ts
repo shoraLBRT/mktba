@@ -43,6 +43,25 @@ export const setOpinionSources = (
     };
   });
 
+/**
+ * Adds a citation to one opinion (an ayah or hadith block's source, E-08) unless the opinion already
+ * cites that entry at the same place.
+ */
+export const addOpinionCitation = (
+  blocks: EditorBlock[],
+  blockId: string,
+  localId: string | null,
+  citation: CitationDraft,
+): EditorBlock[] => {
+  const block = blocks.find((candidate) => candidate.id === blockId);
+  const current =
+    block?.kind === 'versioned' ? block.variants.find((variant) => variant.localId === localId)?.sources : localId === null ? block?.sources : undefined;
+  const cited = (current ?? []).some(
+    (existing) => existing.source.id === citation.source.id && existing.locator.trim() === citation.locator.trim(),
+  );
+  return !block || cited ? blocks : setOpinionSources(blocks, blockId, localId, [...(current ?? []), citation]);
+};
+
 const createVariant = (isDefault: boolean): AlternativeDraft => ({
   localId: crypto.randomUUID(),
   content: '',

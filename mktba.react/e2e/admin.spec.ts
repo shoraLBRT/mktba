@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { declineAnalytics, logIn, openAdminArticleTree, publishArticle } from './helpers';
+import { adminCredentials, API_URL, declineAnalytics, logIn, openAdminArticleTree, publishArticle } from './helpers';
 
 test.beforeEach(async ({ page }) => {
   await declineAnalytics(page);
@@ -472,6 +472,55 @@ test('an admin links another article from the editor, a broken link only warns, 
   await link.click();
   await expect(page).toHaveURL(new RegExp(`/${target.slug}$`));
   await expect(page.getByText('Статья, на которую ссылаются.')).toBeVisible();
+});
+
+test('an author inserts an ayah citing a directory entry, and readers see the block and the source under the article (E-08)', async ({ page, request }) => {
+  const stamp = Date.now();
+  const title = `E2E аят ${stamp}`;
+  const slug = `e2e-aiat-${stamp}`;
+  const sourceTitle = `E2E Коран ${stamp}`;
+  const login = await request.post(`${API_URL}/auth/login`, { data: adminCredentials() });
+  const { accessToken } = await login.json() as { accessToken: string };
+  const headers = { Authorization: `Bearer ${accessToken}` };
+  expect((await request.post(`${API_URL}/sources`, { headers, data: { kind: 'Quran', title: sourceTitle } })).ok()).toBe(true);
+  await logIn(page);
+
+  try {
+    await page.goto('/admin/articles/new');
+    await page.getByRole('textbox', { name: 'Название статьи...' }).fill(title);
+    const paragraph = page.getByRole('textbox', { name: 'Введите текст параграфа...' });
+    await paragraph.fill('Текст до аята.');
+    await page.getByRole('button', { name: 'Аят или хадис', exact: true }).click();
+
+    // Placeholder text only: the religious content of the articles is the owner's.
+    const dialog = page.getByRole('dialog', { name: 'Аят или хадис' });
+    await dialog.getByRole('textbox', { name: 'Арабский текст' }).fill('نص عربي');
+    await dialog.getByRole('textbox', { name: 'Перевод' }).fill('Перевод для теста.');
+    await dialog.getByRole('button', { name: 'Найти источник в справочнике' }).click();
+    await dialog.getByRole('searchbox', { name: 'Найти источник в справочнике' }).fill(String(stamp));
+    await dialog.getByRole('list', { name: 'Найденные источники' }).getByRole('button', { name: sourceTitle }).click();
+    await dialog.getByRole('textbox', { name: 'Место в источнике' }).fill('1:1');
+    await expect(dialog.getByRole('textbox', { name: 'Ссылка на источник' })).toHaveValue(`${sourceTitle}, 1:1`);
+    await dialog.getByRole('button', { name: 'Вставить' }).click();
+    await expect(dialog).toHaveCount(0);
+    await expect(paragraph).toContainText(`> [!ayah] ${sourceTitle}, 1:1`);
+    await expect(page.getByLabel(`Место в источнике «${sourceTitle}»`)).toHaveValue('1:1');
+
+    await page.getByRole('button', { name: 'Сохранить', exact: true }).click();
+    await expect(page).toHaveURL(new RegExp(`^[^/]+//[^/]+/${slug}$`));
+
+    const block = page.locator('figure.scripture[data-kind="ayah"]');
+    await expect(block.locator('p[lang="ar"][dir="rtl"]')).toHaveText('نص عربي');
+    await expect(block.locator('figcaption .scripture-kind')).toHaveText('Аят');
+    await expect(block.locator('figcaption cite')).toHaveText(`${sourceTitle}, 1:1`);
+    await expect(page.getByTestId('article-sources').getByRole('listitem')).toHaveText(`${sourceTitle} — 1:1`);
+  } finally {
+    const saved = await request.get(`${API_URL}/articles/by-slug/${slug}/content`, { headers });
+    if (saved.ok()) {
+      const { id } = await saved.json() as { id: number };
+      await request.delete(`${API_URL}/articles/${id}`, { headers });
+    }
+  }
 });
 
 test('an author uploads a captioned image and makes a table, and readers see a figure and a table (U-08, E-07)', async ({ page }) => {

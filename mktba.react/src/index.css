@@ -190,6 +190,46 @@
     color: var(--color-ink-muted);
   }
 
+  /*
+   * An ayah or hadith block (E-08), from `rehypeScripture`: a panel with the brand's edge on the
+   * start side; the Arabic in the text colour (its size from `blockquote p.arabic-block`), the
+   * translation muted, then the kind and the source.
+   */
+  .article-markdown figure.scripture {
+    margin: 4px 0 16px;
+    border-inline-start: 3px solid var(--color-brand-forest);
+    border-radius: 8px;
+    background: var(--color-page-panel);
+    padding: 12px 16px;
+  }
+
+  .article-markdown figure.scripture blockquote {
+    margin: 0;
+    border: 0;
+    padding: 0;
+  }
+
+  .article-markdown figure.scripture blockquote > :last-child {
+    margin-bottom: 0;
+  }
+
+  .article-markdown figure.scripture figcaption {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 4px 8px;
+    margin-top: 8px;
+  }
+
+  .article-markdown .scripture-kind {
+    font-weight: 600;
+    color: var(--color-brand-forest);
+  }
+
+  .article-markdown figure.scripture cite {
+    font-style: normal;
+  }
+
   /* A table (E-07): framed cells, the header row on the panel colour; a wide one scrolls on its own, not the page. */
   .article-markdown .article-table {
     max-width: 100%;

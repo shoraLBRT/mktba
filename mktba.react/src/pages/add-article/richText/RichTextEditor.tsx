@@ -7,6 +7,7 @@ import { useLocale } from '../../../localization/hooks';
 import { cn } from '../../../shared/lib/cn';
 import { NodeSelection, TextSelection } from '@tiptap/pm/state';
 import { firstImageFile, parseImageMarkdown, pastedImageFile, type ImageDetails } from '../imageMarkdown';
+import { parseScriptureMarkdown, type ScriptureData } from '../scriptureMarkdown';
 import { parseTableMarkdown, type TableData } from '../tableMarkdown';
 import { PasteCleanup } from './editorExtensions';
 import { documentToMarkdown, markdownToDocument, normalizeMarkdown, RAW_BLOCK, RAW_INLINE } from './markdownDocument';
@@ -37,6 +38,10 @@ export type RichTextHandle = {
   tableAtSelection: () => TableData | null;
   /** Puts a table's Markdown in place of the table at the caret, else in a raw block after the caret's block. */
   insertTable: (markdown: string) => void;
+  /** The ayah or hadith block of the raw Markdown block the caret is in, or null (E-08). */
+  scriptureAtSelection: () => ScriptureData | null;
+  /** Puts an ayah or hadith block in place of the one at the caret, else in a raw block after the caret's block. */
+  insertScripture: (markdown: string) => void;
   undo: () => void;
   redo: () => void;
 };
@@ -60,6 +65,26 @@ type RichTextEditorProps = {
 
 const nextFootnoteNumber = (markdown: string) =>
   Math.max(0, ...Array.from(markdown.matchAll(/\[\^(\d+)\]/g), (match) => Number(match[1]))) + 1;
+
+/**
+ * Puts `markdown` as a raw block in place of the raw block at the caret when `replaces` accepts its
+ * text (the table or ayah the dialog was opened with), else after the caret's top-level block — in
+ * place of an empty paragraph.
+ */
+const insertRawBlock = (editor: Editor, markdown: string, replaces: (text: string) => boolean) => {
+  const block: JSONContent = { type: RAW_BLOCK, content: [{ type: 'text', text: markdown }] };
+  const { $from } = editor.state.selection;
+  const chain = editor.chain().focus();
+  if ($from.parent.type.name === RAW_BLOCK && replaces($from.parent.textContent)) {
+    chain.insertContentAt({ from: $from.before(), to: $from.after() }, block).run();
+  } else if ($from.depth === 0) {
+    chain.insertContentAt(editor.state.doc.content.size, block).run();
+  } else if ($from.node(1).type.name === 'paragraph' && $from.node(1).content.size === 0) {
+    chain.insertContentAt({ from: $from.before(1), to: $from.after(1) }, block).run();
+  } else {
+    chain.insertContentAt($from.after(1), block).run();
+  }
+};
 
 const createHandle = (editor: Editor): RichTextHandle => ({
   focus: () => {
@@ -145,20 +170,12 @@ const createHandle = (editor: Editor): RichTextHandle => ({
     const { $from } = editor.state.selection;
     return $from.parent.type.name === RAW_BLOCK ? parseTableMarkdown($from.parent.textContent) : null;
   },
-  insertTable: (markdown) => {
-    const block: JSONContent = { type: RAW_BLOCK, content: [{ type: 'text', text: markdown }] };
+  insertTable: (markdown) => insertRawBlock(editor, markdown, (text) => parseTableMarkdown(text) !== null),
+  scriptureAtSelection: () => {
     const { $from } = editor.state.selection;
-    const chain = editor.chain().focus();
-    if ($from.parent.type.name === RAW_BLOCK && parseTableMarkdown($from.parent.textContent)) {
-      chain.insertContentAt({ from: $from.before(), to: $from.after() }, block).run();
-    } else if ($from.depth === 0) {
-      chain.insertContentAt(editor.state.doc.content.size, block).run();
-    } else if ($from.node(1).type.name === 'paragraph' && $from.node(1).content.size === 0) {
-      chain.insertContentAt({ from: $from.before(1), to: $from.after(1) }, block).run();
-    } else {
-      chain.insertContentAt($from.after(1), block).run();
-    }
+    return $from.parent.type.name === RAW_BLOCK ? parseScriptureMarkdown($from.parent.textContent) : null;
   },
+  insertScripture: (markdown) => insertRawBlock(editor, markdown, (text) => parseScriptureMarkdown(text) !== null),
   undo: () => {
     editor.chain().focus().undo().run();
   },

@@ -116,6 +116,31 @@ describe('RichTextEditor', () => {
     expect(onChange).toHaveBeenLastCalledWith('До\n\n| a | b |\n| --- | --- |\n| 1 | 2 |\n\nПосле');
   });
 
+  it('given an ayah block in the text, when the caret is in it and it is saved, then it is read and replaced in place (E-08)', () => {
+    const { element, handle, onChange } = renderEditor('До\n\n> [!ayah] Коран, 1:1\n>\n> نص\n\nПосле');
+
+    expect(element.querySelector('blockquote')).toBeNull();
+    act(() => {
+      element.editor.commands.setTextSelection(6);
+    });
+    expect(handle().scriptureAtSelection()).toEqual({ kind: 'ayah', arabic: 'نص', translation: '', reference: 'Коран, 1:1' });
+    act(() => handle().insertScripture('> [!hadith]\n>\n> نص'));
+
+    expect(onChange).toHaveBeenLastCalledWith('До\n\n> [!hadith]\n>\n> نص\n\nПосле');
+  });
+
+  it('given the caret in text, when an ayah block is inserted, then it is a raw block after the paragraph (E-08)', () => {
+    const { element, handle, onChange } = renderEditor('Текст');
+
+    act(() => {
+      element.editor.commands.setTextSelection(2);
+    });
+    expect(handle().scriptureAtSelection()).toBeNull();
+    act(() => handle().insertScripture('> [!ayah]\n>\n> نص'));
+
+    expect(onChange).toHaveBeenLastCalledWith('Текст\n\n> [!ayah]\n>\n> نص');
+  });
+
   it('given an image file pasted without text, when pasted, then the page gets the file and the text is unchanged', () => {
     const onImageFile = vi.fn();
     const onChange = vi.fn();

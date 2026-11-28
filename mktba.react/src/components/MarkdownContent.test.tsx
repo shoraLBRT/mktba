@@ -2,6 +2,7 @@ import { cleanup, render } from '@testing-library/react';
 import { renderToString } from 'react-dom/server';
 import { MemoryRouter } from 'react-router';
 import { afterEach, describe, expect, it } from 'vitest';
+import { LocalizationProvider } from '../localization/provider';
 import MarkdownContent from './MarkdownContent';
 
 afterEach(cleanup);
@@ -188,5 +189,57 @@ describe('MarkdownContent: Arabic (R-15)', () => {
 
     expect(container.querySelector('strong span.arabic')?.textContent).toBe('صلاة');
     expect(container.querySelector('code')?.querySelector('span')).toBeNull();
+  });
+});
+
+describe('MarkdownContent ayah and hadith blocks (E-08)', () => {
+  // Placeholder text only: the religious content of the articles is the owner's.
+  const ayah = '> [!ayah] Коран, 1:1\n>\n> نص عربي\n>\n> Перевод **для** теста';
+
+  it('given a marked blockquote, when rendered, then it is a figure: the Arabic right-to-left, the translation, the kind and source', () => {
+    const { container } = render(
+      <LocalizationProvider>
+        <MarkdownContent content={`Текст\n\n${ayah}\n\nДальше`} />
+      </LocalizationProvider>,
+    );
+    const figure = container.querySelector('figure.scripture');
+    const [arabic, translation] = Array.from(figure?.querySelectorAll('blockquote > p') ?? []);
+
+    expect(figure?.getAttribute('data-kind')).toBe('ayah');
+    expect(arabic.getAttribute('lang')).toBe('ar');
+    expect(arabic.getAttribute('dir')).toBe('rtl');
+    expect(arabic.textContent).toBe('نص عربي');
+    expect(translation.querySelector('strong')?.textContent).toBe('для');
+    expect(figure?.querySelector('figcaption .scripture-kind')?.textContent).toBe('Аят');
+    expect(figure?.querySelector('figcaption cite')?.textContent).toBe('Коран, 1:1');
+    expect(container.textContent).not.toContain('[!ayah]');
+  });
+
+  it('given a hadith without a reference, an escaped marker and a plain quote, when rendered, then only the marked ones are blocks', () => {
+    const { container } = render(
+      <LocalizationProvider>
+        <MarkdownContent content={'> \\[!hadith]\n>\n> نص\n\n> Цитата'} />
+      </LocalizationProvider>,
+    );
+
+    expect(container.querySelectorAll('figure.scripture')).toHaveLength(1);
+    expect(container.querySelector('figure.scripture')?.getAttribute('data-kind')).toBe('hadith');
+    expect(container.querySelector('figure.scripture figcaption')?.textContent).toBe('Хадис');
+    expect(container.querySelector('figure.scripture cite')).toBeNull();
+    expect(container.querySelectorAll('blockquote')).toHaveLength(2);
+  });
+
+  it('given HTML in the reference, when rendered on the server, then it is escaped text in a figure', () => {
+    const html = renderToString(
+      <MemoryRouter>
+        <MarkdownContent content={'> [!ayah] Коран <b>1:1</b> <img src="/x.webp">\n>\n> نص'} />
+      </MemoryRouter>,
+    );
+
+    expect(html).toMatch(/<figcaption><cite>Коран .*&lt;b&gt;.*1:1.*&lt;img src=&quot;\/x\.webp&quot;&gt;<\/cite><\/figcaption><\/figure>/);
+    expect(html).toContain('<figure class="scripture" data-kind="ayah">');
+    expect(html).toContain('<p lang="ar" dir="rtl" class="arabic-block">نص</p>');
+    expect(html).not.toContain('<img');
+    expect(html).not.toContain('<b>');
   });
 });

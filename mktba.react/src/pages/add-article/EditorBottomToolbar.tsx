@@ -1,4 +1,5 @@
 import {
+  BookOpenText,
   Bold,
   FileSymlink,
   Heading2,
@@ -30,6 +31,8 @@ type EditorBottomToolbarProps = {
   onInsertImage: () => void;
   /** Opens the table dialog for the table at the cursor of the active text, or a new one (E-07). */
   onInsertTable: () => void;
+  /** Opens the ayah and hadith dialog for the block at the cursor of the active text, or a new one (E-08). */
+  onInsertScripture: () => void;
   /** Undo and redo in the rich text that has the focus (also Ctrl+Z, Ctrl+Shift+Z / Ctrl+Y). */
   onUndo: () => void;
   onRedo: () => void;
@@ -62,7 +65,7 @@ const ToolbarIconButton = ({
   </button>
 );
 
-export const EditorBottomToolbar = ({ disabled, onFormat, onInsertArticleLink, onInsertImage, onInsertTable, onUndo, onRedo, onAddBlock }: EditorBottomToolbarProps) => {
+export const EditorBottomToolbar = ({ disabled, onFormat, onInsertArticleLink, onInsertImage, onInsertTable, onInsertScripture, onUndo, onRedo, onAddBlock }: EditorBottomToolbarProps) => {
   const locale = useLocale();
   const t = locale.addArticleEditor.bottomToolbar;
   const addActions: Array<{ kind: PlainBlockKind; label: string; icon: typeof Pilcrow }> = [
@@ -81,6 +84,7 @@ export const EditorBottomToolbar = ({ disabled, onFormat, onInsertArticleLink, o
           <ToolbarIconButton icon={FileSymlink} label={t.formatting.articleLink} onClick={onInsertArticleLink} disabled={disabled} />
           <ToolbarIconButton icon={ImagePlus} label={t.formatting.image} onClick={onInsertImage} disabled={disabled} />
           <ToolbarIconButton icon={Table} label={t.formatting.table} onClick={onInsertTable} disabled={disabled} />
+          <ToolbarIconButton icon={BookOpenText} label={t.formatting.scripture} onClick={onInsertScripture} disabled={disabled} />
           <ToolbarIconButton icon={List} label={t.formatting.bulletList} onClick={() => onFormat('bulletList')} disabled={disabled} />
           <ToolbarIconButton icon={ListOrdered} label={t.formatting.orderedList} onClick={() => onFormat('orderedList')} disabled={disabled} />
           <ToolbarIconButton icon={Quote} label={t.formatting.quote} onClick={() => onFormat('quote')} disabled={disabled} />
