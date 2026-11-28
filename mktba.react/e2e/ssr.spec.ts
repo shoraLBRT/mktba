@@ -571,7 +571,9 @@ test('the server sends an ayah block as a figure with right-to-left Arabic, its 
     expect(html).toContain('<figure class="scripture" data-kind="ayah"><blockquote><p lang="ar" dir="rtl" class="arabic-block">نص عربي</p>');
     expect(html).toMatch(/<figcaption><span class="scripture-kind">Аят<\/span><cite>Коран .*&lt;b&gt;.*1:1.*&lt;\/b&gt;<\/cite><\/figcaption><\/figure>/);
     expect(html).not.toContain('<b>1:1</b>');
-    expect(html).not.toContain('[!ayah]');
+    // The loader data in the page still carries the Markdown; the rendered text and the description do not.
+    expect(html).not.toMatch(/<figure class="scripture"[^]*?\[!ayah\][^]*?<\/figure>/);
+    expect(html).not.toMatch(/name="description" content="[^"]*\[!ayah/);
   } finally {
     await request.delete(`${API_URL}/articles/${article.id}`, { headers: article.headers });
   }
