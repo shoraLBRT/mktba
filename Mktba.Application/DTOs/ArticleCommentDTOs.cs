@@ -33,6 +33,7 @@ public enum ArticleCommentBlock
 /// <param name="CanDelete">The caller may delete it: their own, or any for an admin; not deleted yet.</param>
 /// <param name="CanReport">The caller may report it: someone else's published comment.</param>
 /// <param name="EditedAt">When the text was last changed; null if never.</param>
+/// <param name="Paragraph">The paragraph a top-level comment is about (C-03, #129); null for a comment on the whole article, a reply, or a placeholder.</param>
 public sealed record ArticleCommentDto(
     int Id,
     int? ParentId,
@@ -46,7 +47,13 @@ public sealed record ArticleCommentDto(
     bool CanDelete,
     bool CanReport,
     DateTime CreatedAt,
-    DateTime? EditedAt);
+    DateTime? EditedAt,
+    ArticleCommentParagraphDto? Paragraph = null);
+
+/// <summary>The paragraph a comment is about (C-03, #129).</summary>
+/// <param name="Id">The paragraph's id, as the article page's <c>paragraphs[].id</c>; null once it is deleted from the article.</param>
+/// <param name="Excerpt">The paragraph's text when the comment was written, as plain text, up to 300 characters.</param>
+public sealed record ArticleCommentParagraphDto(int? Id, string Excerpt);
 
 /// <summary>What the caller may do in an article's comments.</summary>
 /// <param name="CanComment">The caller may write a comment or a reply.</param>
@@ -63,19 +70,25 @@ public sealed record ArticleCommentViewerDto(bool CanComment, ArticleCommentBloc
 /// <param name="Items">The page's comments: every top-level comment of the page and all its replies, flat; the client builds the tree from <see cref="ArticleCommentDto.ParentId"/>.</param>
 /// <param name="Total">Published comments of the article that are not deleted.</param>
 /// <param name="Threads">Top-level comments listed over all pages (deleted ones with replies included).</param>
+/// <param name="Paragraphs">Per paragraph of the article that has any (C-03, #129): its published top-level comments that are not deleted, by the paragraph's id.</param>
 public sealed record ArticleCommentPageDto(
     IReadOnlyList<ArticleCommentDto> Items,
     int Total,
     int Threads,
     int Page,
     int PageSize,
-    ArticleCommentViewerDto Viewer);
+    ArticleCommentViewerDto Viewer,
+    IReadOnlyList<ArticleCommentParagraphCountDto> Paragraphs);
+
+/// <summary>How many published top-level comments are about one paragraph (C-03, #129).</summary>
+public sealed record ArticleCommentParagraphCountDto(int ParagraphId, int Count);
 
 /// <summary>A new comment, or a reply when <paramref name="ParentId"/> is set.</summary>
 /// <param name="Body">Markdown-минимум: bold, italic, links, code, quotes. Up to <c>ArticleComment.BodyMaxLength</c> characters after trimming.</param>
 /// <param name="ParentId">The comment of the same article this one answers.</param>
 /// <param name="Website">A trap for bots: the form never fills it; anything but white space is answered as a success and nothing is stored.</param>
-public sealed record ArticleCommentCreateDto(string? Body, int? ParentId, string? Website);
+/// <param name="ParagraphId">The paragraph of the article a top-level comment is about (C-03, #129); never with <paramref name="ParentId"/>.</param>
+public sealed record ArticleCommentCreateDto(string? Body, int? ParentId, string? Website, int? ParagraphId = null);
 
 /// <summary>The new text of the caller's own comment.</summary>
 public sealed record ArticleCommentUpdateDto(string? Body);

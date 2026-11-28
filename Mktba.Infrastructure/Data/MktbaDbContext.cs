@@ -881,6 +881,13 @@ namespace Mktba.Infrastructure.Data
                     .WithMany()
                     .HasForeignKey(c => c.ModeratedById)
                     .OnDelete(DeleteBehavior.SetNull);
+                // The paragraph a comment is about (C-03, #129): cleared when the paragraph is deleted,
+                // the excerpt stays.
+                comment.HasOne<Paragraph>()
+                    .WithMany()
+                    .HasForeignKey(c => c.ParagraphId)
+                    .OnDelete(DeleteBehavior.SetNull);
+                comment.Property(c => c.ParagraphExcerpt).HasMaxLength(ArticleRemark.ExcerptMaxLength);
             });
 
             // Reports of a comment (C-02, #128): one per reporter; they go with the comment or the reporter.

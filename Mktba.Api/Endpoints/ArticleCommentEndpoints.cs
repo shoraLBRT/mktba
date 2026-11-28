@@ -34,9 +34,9 @@ public static class ArticleCommentEndpoints
             .WithTags("ArticleComments")
             .RequireAuthorization(Policies.Authenticated)
             .RequireRateLimiting(RateLimitingSetup.CommentsPolicy)
-            .WithSummary("A new comment on a published article, or a reply (parentId) to one of its comments.")
+            .WithSummary("A new comment on a published article, or a reply (parentId) to one of its comments; a top-level comment may be about one paragraph (paragraphId).")
             .WithDescription(
-                "400 comment_body_required or comment_body_too_long (params.maxLength); 404 article_not_found or comment_not_found "
+                "400 comment_body_required, comment_body_too_long (params.maxLength) or comment_paragraph_invalid (paragraphId is not the article's, or a reply names one); 404 article_not_found or comment_not_found "
                 + "(the parent); 403 comment_banned (params.until); 409 email_not_confirmed, comment_display_name_required, "
                 + "comment_deleted or comment_hidden (the parent). The answer's isPending says it is held for a moderator; "
                 + "429 comment_limit_reached (the account's limit) or too_many_requests (the address's).")

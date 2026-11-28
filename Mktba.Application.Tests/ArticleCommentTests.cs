@@ -282,6 +282,56 @@ public sealed class ArticleCommentTests : IDisposable
         await third.Should().NotThrowAsync();
     }
 
+    [Fact]
+    public async Task GivenParagraphs_WhenAReaderCommentsOnOne_ThenTheCommentKeepsItsTextTheListCountsItAndADeletedParagraphLeavesTheExcerpt()
+    {
+        var articleId = await ArticleAsync();
+        var otherArticleId = await ArticleAsync();
+        var userId = await UserAsync();
+        var first = await ParagraphAsync(articleId, 0, ("Первое мнение", false), ("## Путь\n\n**Сокращение** намаза &amp; <b>объединение</b>", true));
+        var second = await ParagraphAsync(articleId, 1, ("Второй абзац", true));
+        var elsewhere = await ParagraphAsync(otherArticleId, 0, ("Чужой", true));
+
+        var onFirst = await Service().CreateAsync(articleId, userId, new ArticleCommentCreateDto("К этому месту", null, null, first), default);
+        await Service().CreateAsync(articleId, userId, new ArticleCommentCreateDto("И ещё", null, null, first), default);
+        var onSecond = await Service().CreateAsync(articleId, userId, new ArticleCommentCreateDto("Ко второму", null, null, second), default);
+        var reply = await Service().CreateAsync(articleId, userId, new ArticleCommentCreateDto("Ответ", onFirst.Id, null), default);
+        await Service().CreateAsync(articleId, userId, new ArticleCommentCreateDto("Ко всей статье", null, null), default);
+
+        onFirst.Paragraph.Should().Be(new ArticleCommentParagraphDto(first, "## Путь **Сокращение** намаза & объединение"));
+        reply.Paragraph.Should().BeNull();
+        var page = await Service().ListAsync(articleId, null, 1, 20, default);
+        page.Paragraphs.Should().Equal(new ArticleCommentParagraphCountDto(first, 2), new ArticleCommentParagraphCountDto(second, 1));
+        page.Items.Single(item => item.Id == onSecond.Id).Paragraph.Should().Be(new ArticleCommentParagraphDto(second, "Второй абзац"));
+
+        var foreign = () => Service().CreateAsync(articleId, userId, new ArticleCommentCreateDto("Не тот", null, null, elsewhere), default);
+        var missing = () => Service().CreateAsync(articleId, userId, new ArticleCommentCreateDto("Нет такого", null, null, 999_999), default);
+        var replyWithParagraph = () => Service().CreateAsync(articleId, userId, new ArticleCommentCreateDto("Ответ", onFirst.Id, null, first), default);
+        foreach (var refused in new[] { foreign, missing, replyWithParagraph })
+        {
+            (await refused.Should().ThrowAsync<ValidationException>()).Which.Error.Code.Should().Be("comment_paragraph_invalid");
+        }
+
+        _db.Paragraphs.Remove(await _db.Paragraphs.SingleAsync(paragraph => paragraph.Id == second));
+        await _db.SaveChangesAsync();
+        page = await Service().ListAsync(articleId, null, 1, 20, default);
+        page.Items.Single(item => item.Id == onSecond.Id).Paragraph.Should().Be(new ArticleCommentParagraphDto(null, "Второй абзац"));
+        page.Paragraphs.Should().Equal(new ArticleCommentParagraphCountDto(first, 2));
+    }
+
+    private async Task<int> ParagraphAsync(int articleId, int order, params (string Content, bool IsDefault)[] opinions)
+    {
+        var paragraph = new Paragraph
+        {
+            ArticleId = articleId,
+            Order = order,
+            Opinions = opinions.Select(opinion => new Opinion { Content = opinion.Content, IsDefault = opinion.IsDefault }).ToList(),
+        };
+        _db.Paragraphs.Add(paragraph);
+        await _db.SaveChangesAsync();
+        return paragraph.Id;
+    }
+
     private ArticleCommentService Service() =>
         new(_db, _clock, Options.Create(_options), NullLogger<ArticleCommentService>.Instance);
 

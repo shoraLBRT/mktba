@@ -472,6 +472,10 @@ public static class AppErrors
     public static AppError CommentHidden =>
         new("comment_hidden", "The comment has been hidden by a moderator.");
 
+    // Comments on a paragraph (C-03)
+    public static AppError CommentParagraphInvalid =>
+        new("comment_paragraph_invalid", "The paragraph is not in the article, or a reply names one.");
+
     public static AppError CommentAlreadyReported =>
         new("comment_already_reported", "You have already reported this comment.");
 

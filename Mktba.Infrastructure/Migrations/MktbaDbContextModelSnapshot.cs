@@ -575,6 +575,13 @@ namespace Mktba.Infrastructure.Migrations
                     b.Property<int?>("ModeratedById")
                         .HasColumnType("integer");
 
+                    b.Property<string>("ParagraphExcerpt")
+                        .HasMaxLength(300)
+                        .HasColumnType("character varying(300)");
+
+                    b.Property<int?>("ParagraphId")
+                        .HasColumnType("integer");
+
                     b.Property<int?>("ParentId")
                         .HasColumnType("integer");
 
@@ -590,6 +597,8 @@ namespace Mktba.Infrastructure.Migrations
                     b.HasIndex("DeletedById");
 
                     b.HasIndex("ModeratedById");
+
+                    b.HasIndex("ParagraphId");
 
                     b.HasIndex("ParentId");
 
@@ -2068,6 +2077,11 @@ namespace Mktba.Infrastructure.Migrations
                     b.HasOne("Mktba.Domain.Entities.User", "ModeratedBy")
                         .WithMany()
                         .HasForeignKey("ModeratedById")
+                        .OnDelete(DeleteBehavior.SetNull);
+
+                    b.HasOne("Mktba.Domain.Entities.Paragraph", null)
+                        .WithMany()
+                        .HasForeignKey("ParagraphId")
                         .OnDelete(DeleteBehavior.SetNull);
 
                     b.HasOne("Mktba.Domain.Entities.ArticleComment", "Parent")
