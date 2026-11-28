@@ -477,7 +477,7 @@ test('an admin links another article from the editor, a broken link only warns, 
 test('an author inserts an ayah citing a directory entry, and readers see the block and the source under the article (E-08)', async ({ page, request }) => {
   const stamp = Date.now();
   const title = `E2E аят ${stamp}`;
-  const slug = `e2e-aiat-${stamp}`;
+  const slug = `e2e-ayat-${stamp}`;
   const sourceTitle = `E2E Коран ${stamp}`;
   const login = await request.post(`${API_URL}/auth/login`, { data: adminCredentials() });
   const { accessToken } = await login.json() as { accessToken: string };
