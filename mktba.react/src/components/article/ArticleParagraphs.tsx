@@ -1,8 +1,36 @@
+import { useMemo } from 'react';
 import { MessageSquare } from 'lucide-react';
 import { VersionedParagraphBlock } from './VersionedParagraphBlock';
 import MarkdownContent from '../MarkdownContent';
+import { formatMessage } from '../../localization';
 import { useLocale } from '../../localization/hooks';
+import { opinionSourceRefs, sourceAnchorId, sourceLabel, type CitedSource, type OpinionSourceRef } from '../../shared/articleSources';
+import type { SourceMarker } from '../../shared/rehypeSourceMarkers';
 import type { ArticleOutline, RenderedParagraph } from './useArticleParagraphs';
+
+/** An opinion's sources: the footnote markers at the end of its text and the list beside it. */
+type OpinionSources = { refs: OpinionSourceRef[]; markers: SourceMarker[] };
+
+const NO_SOURCES: OpinionSources = { refs: [], markers: [] };
+
+/** The sources an opinion cites, listed under it in a block of opinions (E-09). */
+const OpinionSourceList = ({ refs, markers, label, divider }: OpinionSources & { label: string; divider: string }) => (
+  <ul
+    className="mx-0 mb-0 mt-2 list-none space-y-0.5 p-0 text-[12.5px] leading-5 text-[var(--color-ink-muted)]"
+    aria-label={label}
+    data-testid="opinion-sources"
+  >
+    {refs.map((ref, index) => (
+      <li key={ref.source.id} className="[overflow-wrap:anywhere]">
+        <a href={markers[index].href} aria-label={markers[index].label} className="me-1 font-semibold text-[var(--color-brand-forest)] no-underline hover:underline">
+          {markers[index].text}
+        </a>
+        {sourceLabel(ref.source)}
+        {ref.locators.length > 0 ? divider + ref.locators.join(divider) : null}
+      </li>
+    ))}
+  </ul>
+);
 
 type ArticleParagraphListProps = {
   paragraphs: RenderedParagraph[];
@@ -13,11 +41,50 @@ type ArticleParagraphListProps = {
   onComment?: (paragraphId: number) => void;
   /** Published comments per paragraph id, once the comments have loaded. */
   commentCounts?: ReadonlyMap<number, number>;
+  /**
+   * The article's «Источники» (`collectCitedSources`): each opinion's text ends with footnote
+   * markers numbered as there, and in a block of opinions the opinion's sources are listed under it.
+   */
+  citedSources?: CitedSource[];
 };
 
-/** The article's text: plain paragraphs, blocks of opinions with their tabs, or the stub's notice. */
-export const ArticleParagraphList = ({ paragraphs, outline, onSelect, onComment, commentCounts }: ArticleParagraphListProps) => {
+/**
+ * The article's text: plain paragraphs, blocks of opinions with their tabs, or the stub's notice.
+ * An opinion that cites sources ends with their footnote markers (E-09, #145).
+ */
+export const ArticleParagraphList = ({ paragraphs, outline, onSelect, onComment, commentCounts, citedSources }: ArticleParagraphListProps) => {
   const locale = useLocale();
+  const t = locale.articlePage;
+  const opinionSources = useMemo(() => {
+    const byOpinion = new Map<number, OpinionSources>();
+    if (!citedSources?.length) {
+      return byOpinion;
+    }
+    paragraphs.forEach((paragraph) => {
+      paragraph.opinions.forEach((opinion) => {
+        const refs = opinionSourceRefs(opinion.sources ?? [], citedSources);
+        if (refs.length === 0) {
+          return;
+        }
+        byOpinion.set(opinion.id, {
+          refs,
+          markers: refs.map((ref) => {
+            const name = ref.locators.length > 0
+              ? sourceLabel(ref.source) + t.sourceCitationsDivider + ref.locators.join(t.sourceCitationsDivider)
+              : sourceLabel(ref.source);
+            return {
+              text: formatMessage(t.sourceMarker, { number: ref.number }),
+              href: `#${sourceAnchorId(ref.source.id)}`,
+              label: formatMessage(t.sourceMarkerLabel, { number: ref.number, source: name }),
+            };
+          }),
+        });
+      });
+    });
+    return byOpinion;
+  }, [paragraphs, citedSources, t]);
+  const sourcesOf = (opinionId: number | undefined) =>
+    (opinionId === undefined ? undefined : opinionSources.get(opinionId)) ?? NO_SOURCES;
 
   if (paragraphs.length === 0) {
     return (
@@ -63,7 +130,11 @@ export const ArticleParagraphList = ({ paragraphs, outline, onSelect, onComment,
           {paragraphLink}
           {commentButton}
           <div className="article-markdown text-[14.5px] leading-8 text-[var(--color-ink-default)]">
-            <MarkdownContent content={paragraph.activeOpinion?.content ?? ''} headingAnchors={headingAnchors} />
+            <MarkdownContent
+              content={paragraph.activeOpinion?.content ?? ''}
+              headingAnchors={headingAnchors}
+              sourceMarkers={sourcesOf(paragraph.activeOpinion?.id).markers}
+            />
           </div>
         </section>
       );
@@ -78,14 +149,23 @@ export const ArticleParagraphList = ({ paragraphs, outline, onSelect, onComment,
           tabs={paragraph.tabs}
           note={paragraph.note}
           onSelect={(optionIndex) => onSelect(paragraph.paragraphId, optionIndex, paragraph.opinions.length)}
-          panels={paragraph.opinions.map((opinion, opinionIndex) => (
-            <div key={opinion.id} className="article-markdown">
-              <MarkdownContent
-                content={opinion.content}
-                headingAnchors={opinionIndex === paragraph.activeIndex ? headingAnchors : undefined}
-              />
-            </div>
-          ))}
+          panels={paragraph.opinions.map((opinion, opinionIndex) => {
+            const sources = sourcesOf(opinion.id);
+            return (
+              <div key={opinion.id}>
+                <div className="article-markdown">
+                  <MarkdownContent
+                    content={opinion.content}
+                    headingAnchors={opinionIndex === paragraph.activeIndex ? headingAnchors : undefined}
+                    sourceMarkers={sources.markers}
+                  />
+                </div>
+                {sources.refs.length > 0 && (
+                  <OpinionSourceList {...sources} label={t.opinionSources} divider={t.sourceCitationsDivider} />
+                )}
+              </div>
+            );
+          })}
         />
       </div>
     );

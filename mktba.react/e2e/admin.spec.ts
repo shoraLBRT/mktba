@@ -421,6 +421,10 @@ test('an admin cites a new source in the editor, and readers see it under the pu
   const html = await (await request.get(`/${slug}`)).text();
   expect(html).toContain('id="article-sources-title"');
   expect(html).toContain(sourceTitle);
+  // E-09 (#145): the paragraph ends with its footnote marker, and the table of contents leads to the block.
+  // The page's loader data carries the raw Markdown, so these look for rendered elements only.
+  expect(html).toMatch(/<sup class="source-refs"><a [^>]*href="#source-\d+"[^>]*>\[1\]<\/a><\/sup>/);
+  expect(html).toMatch(/<a [^>]*href="#article-sources"/);
 
   const reader = await browser.newPage();
   await declineAnalytics(reader);
@@ -431,6 +435,10 @@ test('an admin cites a new source in the editor, and readers see it under the pu
   await sources.getByRole('link', { name: '№ 1' }).click();
   await expect(reader).toHaveURL(/#p-\d+$/);
   await expect(reader.getByText('Абзац со ссылкой на хадис.')).toBeInViewport();
+  // The marker at the end of the paragraph leads down to the source's entry.
+  await reader.getByRole('link', { name: `Источник 1: аль-Бухари. ${sourceTitle}, № 1`, exact: true }).click();
+  await expect(reader).toHaveURL(/#source-\d+$/);
+  await expect(sources.getByRole('listitem')).toBeInViewport();
   await reader.close();
 });
 

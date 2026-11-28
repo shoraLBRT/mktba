@@ -7,6 +7,7 @@ import { resolveAutoOpinionIndex } from '../mazhab/opinionSelection';
 import { buildOpinionCaptions, resolveMissingOpinionNote } from '../mazhab/opinionCaptions';
 import { useLocale } from '../../localization/hooks';
 import { ARTICLE_OVERVIEW_ANCHOR, buildArticleOutline } from '../../shared/articleOutline';
+import { ARTICLE_SOURCES_ANCHOR } from '../../shared/articleSources';
 import type { OpinionDto, ParagraphDto, SchoolDto } from '../../shared/types/ApiTypes';
 
 /** The note on the scholar when an opinion is one scholar's (M-08, #116), else null. */
@@ -141,9 +142,12 @@ export const useArticleOutline = (renderedParagraphs: RenderedParagraph[]) => {
 
 export type ArticleOutline = ReturnType<typeof useArticleOutline>;
 
-/** The table of contents: h2/h3 of the text after the overview. A stub has none at all. */
-export const useTocItems = (outline: ArticleOutline): TocItem[] => {
-  const overview = useLocale().articlePage.overview;
+/**
+ * The table of contents: h2/h3 of the text after the overview, then «Источники» when the article
+ * cites any (E-09, figma-checklist 4.4). A stub has none at all.
+ */
+export const useTocItems = (outline: ArticleOutline, hasSources = false): TocItem[] => {
+  const { overview, sources } = useLocale().articlePage;
   return useMemo<TocItem[]>(
     () => outline.length === 0 ? [] : [
       { id: ARTICLE_OVERVIEW_ANCHOR, label: overview, depth: 2 },
@@ -151,7 +155,8 @@ export const useTocItems = (outline: ArticleOutline): TocItem[] => {
         paragraph.headings
           .filter((heading) => heading.depth <= 3 && heading.text.length > 0)
           .map<TocItem>((heading) => ({ id: heading.id, label: heading.text, depth: heading.depth === 3 ? 3 : 2 }))),
+      ...(hasSources ? [{ id: ARTICLE_SOURCES_ANCHOR, label: sources, depth: 2 } as const] : []),
     ],
-    [overview, outline],
+    [overview, sources, outline, hasSources],
   );
 };

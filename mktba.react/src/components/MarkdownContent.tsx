@@ -6,6 +6,7 @@ import { rehypeScripture, type ScriptureLabels } from '../shared/rehypeScripture
 import { collectHeadings, nestHeadings, type MarkdownNode } from '../shared/markdownHeadings';
 import { rehypeArabic } from '../shared/rehypeArabic';
 import { rehypeFigure } from '../shared/rehypeFigure';
+import { rehypeSourceMarkers, type SourceMarker } from '../shared/rehypeSourceMarkers';
 import { remarkGfmSyntax } from '../shared/remarkGfmSyntax';
 
 /** The anchor of one heading. */
@@ -25,6 +26,11 @@ type MarkdownContentProps = {
    * the id and a link to itself. Without it headings are rendered plain.
    */
   headingAnchors?: HeadingAnchor[];
+  /**
+   * Footnote markers of the sources the text cites (E-09), put at the end of its text. Pass a
+   * stable (memoized) array: the plugins are rebuilt when it changes.
+   */
+  sourceMarkers?: SourceMarker[];
 };
 
 /** Headings start at `h2` and never skip a level: see {@link nestHeadings}. */
@@ -44,13 +50,16 @@ const basePlugins = [remarkGfmSyntax, remarkNestHeadings];
 
 /**
  * A captioned image alone in its paragraph is a figure (E-07); a marked blockquote is an ayah or
- * hadith block (E-08), named in the reader's language; Arabic runs and blocks get `lang` and `dir` (R-15).
+ * hadith block (E-08), named in the reader's language; Arabic runs and blocks get `lang` and `dir`
+ * (R-15); the sources' footnote markers go last (E-09), so they never make a block look Arabic.
  */
-const rehypePluginsFor = (labels: ScriptureLabels | undefined): NonNullable<Options['rehypePlugins']> => [
-  rehypeFigure,
-  [rehypeScripture, { labels }],
-  rehypeArabic,
-];
+const rehypePluginsFor = (
+  labels: ScriptureLabels | undefined,
+  markers: SourceMarker[] | undefined,
+): NonNullable<Options['rehypePlugins']> => {
+  const plugins: NonNullable<Options['rehypePlugins']> = [rehypeFigure, [rehypeScripture, { labels }], rehypeArabic];
+  return markers?.length ? [...plugins, [rehypeSourceMarkers, { markers }]] : plugins;
+};
 
 const HEADING_TAGS = ['h2', 'h3', 'h4', 'h5', 'h6'] as const;
 
@@ -83,7 +92,7 @@ const anchoredHeadings = (anchors: HeadingAnchor[]): Components => {
   );
 };
 
-const MarkdownContent: React.FC<MarkdownContentProps> = ({ content, headingAnchors }) => {
+const MarkdownContent: React.FC<MarkdownContentProps> = ({ content, headingAnchors, sourceMarkers }) => {
   const anchors = headingAnchors?.length ? headingAnchors : null;
   const remarkPlugins = useMemo(
     () => (anchors ? [...basePlugins, remarkHeadingIds(anchors)] : basePlugins),
@@ -92,7 +101,10 @@ const MarkdownContent: React.FC<MarkdownContentProps> = ({ content, headingAncho
   const headingComponents = useMemo(() => (anchors ? anchoredHeadings(anchors) : {}), [anchors]);
   // Read without `useLocale`, so the content also renders outside the localization provider (its tests).
   const scriptureLabels = useContext(LocalizationContext)?.locale.articlePage.scripture;
-  const rehypePlugins = useMemo(() => rehypePluginsFor(scriptureLabels), [scriptureLabels]);
+  const rehypePlugins = useMemo(
+    () => rehypePluginsFor(scriptureLabels, sourceMarkers),
+    [scriptureLabels, sourceMarkers],
+  );
 
   return (
     <ReactMarkdown

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { collectCitedSources, sourceLabel } from './articleSources';
+import { collectCitedSources, opinionSourceRefs, sourceLabel } from './articleSources';
 import type { OpinionSourceDto, ParagraphDto, SourceDto } from './types/ApiTypes';
 
 const bukhari: SourceDto = { id: 1, kind: 'HadithCollection', title: 'Сахих', author: 'аль-Бухари' };
@@ -40,6 +40,24 @@ describe('collectCitedSources', () => {
 
   it('given a citation of a source the article does not carry, when collected, then it is skipped', () => {
     expect(collectCitedSources([paragraph(10, 1, [{ sourceId: 9 }])], [quran])).toEqual([]);
+  });
+});
+
+describe('opinionSourceRefs', () => {
+  it('given an opinion citing sources, when numbered, then each source is once, numbered as in «Источники», with its places', () => {
+    const cited = collectCitedSources(
+      [paragraph(10, 1, [{ sourceId: 2, locator: '2:255' }]), paragraph(20, 2, [{ sourceId: 1, locator: '№ 52' }, { sourceId: 2 }, { sourceId: 1, locator: ' № 52 ' }, { sourceId: 1, locator: '№ 1' }])],
+      [bukhari, quran],
+    );
+
+    expect(opinionSourceRefs([{ sourceId: 1, locator: '№ 52' }, { sourceId: 2 }, { sourceId: 1, locator: ' № 52 ' }, { sourceId: 1, locator: '№ 1' }], cited)).toEqual([
+      { number: 2, source: bukhari, locators: ['№ 52', '№ 1'] },
+      { number: 1, source: quran, locators: [] },
+    ]);
+  });
+
+  it('given a citation the list does not carry, when numbered, then it is left out', () => {
+    expect(opinionSourceRefs([{ sourceId: 9 }], [])).toEqual([]);
   });
 });
 

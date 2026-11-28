@@ -209,7 +209,7 @@ const ArticlePage: React.FC = () => {
   const receiveParagraphCounts = useCallback((counts: ReadonlyMap<number, number>) => {
     setParagraphCounts({ articleId, counts });
   }, [articleId]);
-  const tocItems = useTocItems(outline);
+  const tocItems = useTocItems(outline, citedSources.length > 0);
 
   const hydrated = useHydrated();
   useHashAnchor(hydrated && articleContent !== undefined, `${articleId}:${selectedSchoolId ?? ''}`);
@@ -424,6 +424,7 @@ const ArticlePage: React.FC = () => {
               onSelect={selectAlternative}
               onComment={commentOnParagraph}
               commentCounts={paragraphCounts?.articleId === articleId ? paragraphCounts.counts : undefined}
+              citedSources={citedSources}
             />
           )}
           {renderedParagraphs.length > 0 && <div ref={textEndRef} aria-hidden="true" />}

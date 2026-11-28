@@ -60,7 +60,62 @@ describe('OpinionSourcesEditor', () => {
     fireEvent.change(screen.getByLabelText('Место в источнике «Сахих»'), { target: { value: '№ 1' } });
 
     expect(saved()).toEqual([{ sourceId: 1, locator: '№ 1' }]);
-    await waitFor(() => expect(searchSources).toHaveBeenCalledWith('сахих'));
+    await waitFor(() => expect(searchSources).toHaveBeenCalledWith('сахих', undefined, undefined));
+  });
+
+  it('given attached sources, when one is moved up, then the citations swap and the edges cannot move further (E-09)', () => {
+    renderEditor([createCitation(quran, '2:255'), createCitation(bukhari, '№ 1')]);
+
+    expect((screen.getByRole('button', { name: 'Поднять источник «Коран»' }) as HTMLButtonElement).disabled).toBe(true);
+    expect((screen.getByRole('button', { name: 'Опустить источник «Сахих»' }) as HTMLButtonElement).disabled).toBe(true);
+    fireEvent.click(screen.getByRole('button', { name: 'Поднять источник «Сахих»' }));
+
+    expect(saved()).toEqual([{ sourceId: 1, locator: '№ 1' }, { sourceId: 2, locator: '2:255' }]);
+  });
+
+  it('given a kind chosen, when searching, then the directory is asked for that kind only (E-09)', async () => {
+    renderEditor();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Источник' }));
+    fireEvent.change(screen.getByLabelText('Вид источников в поиске'), { target: { value: 'Quran' } });
+
+    await waitFor(() => expect(searchSources).toHaveBeenCalledWith('', undefined, 'Quran'));
+  });
+
+  it('given an entry the opinion already cites, when listed, then it is marked and can still be cited again (E-09)', async () => {
+    renderEditor([createCitation(bukhari, '№ 1')]);
+
+    fireEvent.click(screen.getByRole('button', { name: 'Источник' }));
+    const results = await screen.findByRole('list', { name: 'Найденные источники' });
+    const cited = within(results).getByRole('button', { name: 'аль-Бухари. Сахих — уже приведён в этом мнении; привести ещё раз' });
+    expect(within(results).getAllByTestId('source-already-cited')).toHaveLength(1);
+    fireEvent.click(cited);
+
+    expect(saved()).toEqual([{ sourceId: 1, locator: '№ 1' }, { sourceId: 1, locator: '' }]);
+  });
+
+  it('given the open picker, when the arrow keys and Escape are pressed, then focus walks the results and the panel closes (E-09)', async () => {
+    renderEditor();
+
+    const toggle = screen.getByRole('button', { name: 'Источник' });
+    fireEvent.click(toggle);
+    const search = screen.getByLabelText('Поиск в справочнике источников');
+    const results = await screen.findByRole('list', { name: 'Найденные источники' });
+    const [first, second] = within(results).getAllByRole('button');
+
+    fireEvent.keyDown(search, { key: 'ArrowDown' });
+    expect(document.activeElement).toBe(first);
+    fireEvent.keyDown(first, { key: 'ArrowDown' });
+    expect(document.activeElement).toBe(second);
+    fireEvent.keyDown(second, { key: 'ArrowDown' });
+    expect(document.activeElement).toBe(second);
+    fireEvent.keyDown(second, { key: 'ArrowUp' });
+    fireEvent.keyDown(first, { key: 'ArrowUp' });
+    expect(document.activeElement).toBe(search);
+    fireEvent.keyDown(search, { key: 'Escape' });
+
+    expect(screen.queryByTestId('source-picker')).toBeNull();
+    expect(document.activeElement).toBe(toggle);
   });
 
   it('given attached sources, when one is removed, then the others keep their order and locators', () => {
