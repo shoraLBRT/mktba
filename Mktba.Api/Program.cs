@@ -172,6 +172,7 @@ app.UseRateLimiter();
 
 app.MapArticleContentEndpoints();
 app.MapArticleDraftEndpoints();
+app.MapArticleEditingEndpoints();
 app.MapNavigationEndpoints();
 app.MapArticleEndpoints();
 app.MapParagraphEndpoints();

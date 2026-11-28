@@ -148,9 +148,10 @@ namespace Mktba.Api.Endpoints
                 "Sets the title (trimmed; an empty one answers 400 article_title_required) and the parent: "
                 + "send the current parent to only rename. A changed parent is checked like "
                 + "POST /articles/{id}/move (article_parent_not_found, article_move_cycle) and places the "
-                + "article last under it. The slug is kept; no revision is written, UpdatedAt is set.")
+                + "article last under it. The slug is kept; no revision is written, UpdatedAt is set. "
+                + "expectedVersion (E-16, #146), when set, must be the article's version, or 409 article_version_conflict.")
             .Produces(StatusCodes.Status204NoContent)
-            .ProducesApiProblem(StatusCodes.Status400BadRequest, StatusCodes.Status404NotFound)
+            .ProducesApiProblem(StatusCodes.Status400BadRequest, StatusCodes.Status404NotFound, StatusCodes.Status409Conflict)
             .RequireAuthorization(Policies.CanEditAnyArticle);
 
             group.MapPost("/{id:int}/status", async (int id, ArticleStatusChangeDto dto, ClaimsPrincipal user, ArticleService service, ArticleAccessGuard guard) =>

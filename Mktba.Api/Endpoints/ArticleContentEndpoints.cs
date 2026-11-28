@@ -51,18 +51,23 @@ namespace Mktba.Api.Endpoints
                 return Results.Created($"/articles/{article.Id}/content", article);
             }).Produces<ArticleContentDto>(StatusCodes.Status201Created).ProducesApiProblem(StatusCodes.Status400BadRequest).RequireAuthorization(Policies.CanEditArticles);
 
-            group.MapPut("/{id:int}/content", async (int id, ArticleContentDto dto, ClaimsPrincipal user, ArticleContentService service) =>
+            group.MapPut("/{id:int}/content", async (int id, ArticleContentDto dto, ClaimsPrincipal user, HttpResponse response, ArticleContentService service) =>
             {
-                var (success, error) = await service.UpdateContentAsync(id, dto, user.GetUserId());
-                return success ? Results.NoContent() : ApiProblemResults.Problem(StatusCodes.Status400BadRequest, error!);
+                var (success, error, version) = await service.SaveContentAsync(id, dto, user.GetUserId());
+                if (!success) return ApiProblemResults.Problem(StatusCodes.Status400BadRequest, error!);
+                response.Headers.ETag = VersionTag(version);
+                return Results.NoContent();
             })
             .WithSummary("Saves the article's content as a new revision.")
             .WithDescription(
                 "Admins may save any article, authors only those they wrote or co-author (403 forbidden "
                 + "for a Published article of someone else, 404 article_not_found for their other drafts). "
-                + "A save of a Published article is live at once; review of such edits is D4 (#20).")
+                + "A save of a Published article is live at once; review of such edits is D4 (#20). "
+                + "E-16 (#146): expectedVersion is the version the edits are based on; when the article was "
+                + "saved since, the answer is 409 article_version_conflict and nothing changes. The 204 "
+                + "carries the new version as its ETag header (\"7\"), the base of the next save.")
             .Produces(StatusCodes.Status204NoContent)
-            .ProducesApiProblem(StatusCodes.Status400BadRequest, StatusCodes.Status404NotFound)
+            .ProducesApiProblem(StatusCodes.Status400BadRequest, StatusCodes.Status404NotFound, StatusCodes.Status409Conflict)
             .RequireAuthorization(Policies.CanEditArticles)
             .RequireArticleAccess(ArticleOperationRequirement.Edit);
 
@@ -98,18 +103,22 @@ namespace Mktba.Api.Endpoints
             .RequireArticleAccess(ArticleOperationRequirement.Edit);
 
             group.MapPost("/{id:int}/revisions/{number:int}/restore", async (int id, int number, ArticleRevisionRestoreDto dto, ClaimsPrincipal user, ArticleRevisionService service) =>
-                Results.Ok(await service.RestoreAsync(id, number, dto.Comment, user.GetUserId(), user.ToArticleViewer())))
+                Results.Ok(await service.RestoreAsync(id, number, dto.Comment, user.GetUserId(), user.ToArticleViewer(), dto.ExpectedVersion)))
             .WithSummary("Rolls the article back to a revision by saving it as a new revision.")
             .WithDescription(
                 "The working copy is replaced with the revision's snapshot and a new revision is written; "
                 + "no revision is changed or deleted. Answers 400 when the snapshot no longer fits, e.g. "
-                + "its slug now belongs to another article or a related article was deleted.")
+                + "its slug now belongs to another article or a related article was deleted, and 409 "
+                + "article_version_conflict when expectedVersion is set and the article was saved since.")
             .Produces<ArticleRevisionSummaryDto>()
-            .ProducesApiProblem(StatusCodes.Status400BadRequest)
+            .ProducesApiProblem(StatusCodes.Status400BadRequest, StatusCodes.Status409Conflict)
             .ProducesApiProblem(StatusCodes.Status404NotFound)
             .RequireAuthorization(Policies.CanEditArticles)
             .RequireArticleAccess(ArticleOperationRequirement.Edit);
         }
+
+        /// <summary>An article version as a strong entity tag: <c>"7"</c>.</summary>
+        internal static string VersionTag(int version) => $"\"{version.ToString(System.Globalization.CultureInfo.InvariantCulture)}\"";
 
         private static string BySlugContentPath(string slug, string? locale) =>
             $"/articles/by-slug/{Uri.EscapeDataString(slug)}/content"

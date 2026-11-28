@@ -73,6 +73,14 @@
         /// <summary>When the article's content or metadata was last saved (UTC); equals <see cref="CreatedAt"/> until then.</summary>
         public DateTime UpdatedAt { get; set; }
         /// <summary>
+        /// Version of what the editor saves (E-16, #146): 0 when created, +1 on every write of it — a
+        /// content save (and so a rollback), a rename through <c>PUT /articles/{id}</c>, a write through
+        /// <c>/paragraphs</c>. A concurrency token, so of two saves racing from the same version one
+        /// fails instead of overwriting the other. Status, moves and authorship leave it alone: they
+        /// are not part of the editor's save.
+        /// </summary>
+        public int Version { get; set; }
+        /// <summary>
         /// When the article first became Published (UTC). Kept through archiving and re-publishing:
         /// it is the date of first publication, not of the latest one. Null until first published.
         /// </summary>

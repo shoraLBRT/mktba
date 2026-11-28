@@ -8,6 +8,18 @@ namespace Mktba.Infrastructure.Repositories
     {
         public ParagraphRepository(MktbaDbContext context) : base(context) { }
 
+        /// <summary>
+        /// Counts a paragraph write as a change of the article (<see cref="Article.Version"/>, E-16): a
+        /// later editor save based on the version before it is refused. Saved with the paragraph.
+        /// </summary>
+        public async Task BumpArticleVersionAsync(int articleId)
+        {
+            if (await _context.Articles.FindAsync(articleId) is { } article)
+            {
+                article.Version++;
+            }
+        }
+
         public Task<List<Paragraph>> GetParagraphsByArticleAsync(int articleId, CancellationToken cancellationToken = default)
             => _dbSet
                 .Where(p => p.ArticleId == articleId)

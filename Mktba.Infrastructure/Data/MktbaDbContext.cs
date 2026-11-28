@@ -154,6 +154,10 @@ namespace Mktba.Infrastructure.Data
                 .IsRequired();
 
             modelBuilder.Entity<Article>()
+                .Property(a => a.Version)
+                .IsConcurrencyToken();
+
+            modelBuilder.Entity<Article>()
                 .Property(a => a.Locale)
                 .HasMaxLength(Locales.MaxLength)
                 .HasDefaultValue(Locales.Default)

@@ -59,8 +59,9 @@ namespace Mktba.Application.Services
         /// The snapshot no longer fits the current data, e.g. its slug now belongs to another
         /// article or a related article was deleted.
         /// </exception>
+        /// <exception cref="ConflictException">The article's version is not <paramref name="expectedVersion"/> (E-16).</exception>
         public async Task<ArticleRevisionSummaryDto> RestoreAsync(
-            int articleId, int number, string? comment, int? authorId, ArticleViewer viewer)
+            int articleId, int number, string? comment, int? authorId, ArticleViewer viewer, int? expectedVersion = null)
         {
             var article = await RequireArticleAsync(articleId);
             var revision = await _articleRepo.GetRevisionAsync(articleId, number)
@@ -70,7 +71,8 @@ namespace Mktba.Application.Services
             var editComment = string.IsNullOrWhiteSpace(comment) ? $"Откат к ревизии {number}" : comment;
             var (success, error) = await _content.UpdateContentAsync(
                 articleId,
-                ArticleSnapshots.ToUpdate(articleId, snapshot, editComment, await _articleRepo.GetParagraphIdsAsync(articleId)),
+                ArticleSnapshots.ToUpdate(articleId, snapshot, editComment, await _articleRepo.GetParagraphIdsAsync(articleId))
+                    with { ExpectedVersion = expectedVersion },
                 authorId,
                 dropMissingSources: true);
             if (!success)
