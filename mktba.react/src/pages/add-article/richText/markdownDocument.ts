@@ -3,6 +3,7 @@ import type { Nodes, PhrasingContent, RootContent } from 'mdast';
 import { fromMarkdown } from 'mdast-util-from-markdown';
 import { gfmFromMarkdown } from 'mdast-util-gfm';
 import { gfm } from 'micromark-extension-gfm';
+import { scriptureOfQuote } from '../scriptureMarkdown';
 
 /**
  * Markdown ↔ the rich-text editor's document (decision D2: Markdown stays the stored format).
@@ -12,7 +13,7 @@ import { gfm } from 'micromark-extension-gfm';
  * bold, italic, strikethrough, inline code, links, hard breaks, lists, quotes, code blocks, rules —
  * becomes editor nodes; everything else keeps its Markdown source verbatim: a top-level block the
  * editor cannot model as a whole (a table, a footnote definition, a task list, a link reference
- * definition, HTML, a list or quote holding any of them) becomes a `rawMarkdown` block, and an inline
+ * definition, HTML, an ayah or hadith block, a list or quote holding any of them) becomes a `rawMarkdown` block, and an inline
  * construct (a footnote reference, a reference link, an image, inline HTML) a `rawMarkdownInline`
  * atom. Nothing a text holds is lost by opening it in the editor.
  */
@@ -80,7 +81,9 @@ export const markdownToDocument = (markdown: string): JSONContent => {
       case 'heading':
         return withContent({ type: 'heading', attrs: { level: node.depth } }, inline(node.children, []));
       case 'blockquote':
-        return node.children.length ? { type: 'blockquote', content: node.children.map(block) } : unsupported();
+        // An ayah or hadith block (E-08) is changed through its dialog, so it stays its Markdown.
+        if (!node.children.length || scriptureOfQuote(node, markdown)) return unsupported();
+        return { type: 'blockquote', content: node.children.map(block) };
       case 'list': {
         const items = node.children.map((item): JSONContent => {
           if (item.checked !== null && item.checked !== undefined) return unsupported();

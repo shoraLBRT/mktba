@@ -117,6 +117,7 @@
     "sourceCitationsDivider": ", ",
     "sourceCitationLink": "Перейти к абзацу, где приведён источник",
     "sourceCitedInText": "в тексте",
+    "scripture": { "ayah": "Аят", "hadith": "Хадис" },
     "backToTop": "Наверх",
     "reportError": "Сообщить об ошибке",
     "reportErrorPrompt": "Нашли ошибку или неточность в статье?",

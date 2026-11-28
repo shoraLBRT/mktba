@@ -79,6 +79,21 @@ test('a tag page meets WCAG 2.1 AA in both themes and widths', async ({ page }) 
   })).toEqual([]);
 });
 
+test('an article with an ayah block meets WCAG 2.1 AA in both themes and widths (E-08)', async ({ page, request }) => {
+  const stamp = Date.now();
+  // Placeholder text only: the religious content of the articles is the owner's.
+  const content = '> [!ayah] [Коран](https://example.com), 1:1\n>\n> نص عربي\n>\n> Перевод для проверки доступности.';
+  const article = await publishArticle(request, `Аят доступности ${stamp}`, [{ order: 1, opinions: [{ content, isDefault: true, schoolIds: [] }] }]);
+
+  try {
+    expect(await scanEverywhere(page, `/${article.slug}`, async (opened) => {
+      await expect(opened.locator('figure.scripture')).toBeVisible();
+    })).toEqual([]);
+  } finally {
+    await request.delete(`${API_URL}/articles/${article.id}`, { headers: article.headers });
+  }
+});
+
 test('a section page meets WCAG 2.1 AA in both themes and widths', async ({ page, request }) => {
   const stamp = Date.now();
   const text = [{ order: 1, opinions: [{ content: 'Текст статьи раздела', isDefault: true, schoolIds: [] }] }];

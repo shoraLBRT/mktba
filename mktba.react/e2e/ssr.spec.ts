@@ -558,6 +558,27 @@ test('language versions of an article link each other with hreflang in the page 
   }
 });
 
+test('the server sends an ayah block as a figure with right-to-left Arabic, its source never as markup (E-08)', async ({ request }) => {
+  // Placeholder text only: the religious content of the articles is the owner's.
+  const content = '> [!ayah] Коран <b>1:1</b>\n>\n> نص عربي\n>\n> Перевод.';
+  const article = await publishArticle(request, `Аят ${Date.now()}`, [
+    { order: 1, opinions: [{ content, isDefault: true, schoolIds: [] }] },
+  ]);
+
+  try {
+    const html = await (await request.get(`/${article.slug}`)).text();
+
+    expect(html).toContain('<figure class="scripture" data-kind="ayah"><blockquote><p lang="ar" dir="rtl" class="arabic-block">نص عربي</p>');
+    expect(html).toMatch(/<figcaption><span class="scripture-kind">Аят<\/span><cite>Коран .*&lt;b&gt;.*1:1.*&lt;\/b&gt;<\/cite><\/figcaption><\/figure>/);
+    expect(html).not.toContain('<b>1:1</b>');
+    // The loader data in the page still carries the Markdown; the rendered text and the description do not.
+    expect(html.match(/<figure class="scripture"[^]*?<\/figure>/)?.[0]).not.toContain('[!ayah]');
+    expect(html).not.toMatch(/name="description" content="[^"]*\[!ayah/);
+  } finally {
+    await request.delete(`${API_URL}/articles/${article.id}`, { headers: article.headers });
+  }
+});
+
 test('the server sends a captioned image as a figure and a table in the HTML, a caption never as markup (E-07)', async ({ request }) => {
   const content = '![Кааба](/files/0123456789abcdef0123456789abcdef.webp "Кааба <b>с севера</b>")\n\n| Мазхаб | Мнение |\n| --- | --- |\n| Ханафи | Да |';
   const article = await publishArticle(request, `Картинка с подписью ${Date.now()}`, [

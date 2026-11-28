@@ -48,6 +48,7 @@ import {
   collectWholeArticleAiTargets,
   toggleOpinionSchool,
   setOpinionSources,
+  addOpinionCitation,
   changeEmptyBlockKind,
   convertParagraphToVersioned,
   convertVersionedToParagraph,
@@ -89,6 +90,9 @@ import { ImageUploadDialog } from './add-article/ImageUploadDialog';
 import type { ImageDetails } from './add-article/imageMarkdown';
 import { TableDialog } from './add-article/TableDialog';
 import type { TableData } from './add-article/tableMarkdown';
+import { ScriptureDialog } from './add-article/ScriptureDialog';
+import type { ScriptureData } from './add-article/scriptureMarkdown';
+import type { CitationDraft } from './add-article/types';
 import { UPLOAD_IMAGE_ACCEPT } from '../shared/upload';
 import type { RichTextHandle } from './add-article/richText/RichTextEditor';
 import { InternalLinkWarnings } from './add-article/InternalLinkWarnings';
@@ -218,6 +222,7 @@ const ArticleEditor: React.FC<{ mode: ArticleEditorMode }> = ({ mode }) => {
   >(null);
   /** The table dialog (E-07) and the text its table goes into; `initial` is the table at the caret. */
   const [tableDialog, setTableDialog] = useState<{ target: EditorTarget; initial: TableData | null } | null>(null);
+  const [scriptureDialog, setScriptureDialog] = useState<{ target: EditorTarget; initial: ScriptureData | null } | null>(null);
   /** The text «Картинка» was pressed in, while the file picker is open. */
   const imagePickerTarget = useRef<EditorTarget | null>(null);
   const imageFileInput = useRef<HTMLInputElement | null>(null);
@@ -547,6 +552,30 @@ const ArticleEditor: React.FC<{ mode: ArticleEditorMode }> = ({ mode }) => {
     const target = tableDialog?.target ?? null;
     setTableDialog(null);
     richTextOf(target)?.insertTable(markdown);
+  };
+
+  const openScriptureDialog = () => {
+    // Ayah and hadith blocks go into rich text only, like tables.
+    const richText = richTextOf(activeTarget);
+    if (activeTarget && !isLocked && richText) {
+      setScriptureDialog({ target: activeTarget, initial: richText.scriptureAtSelection() });
+    }
+  };
+
+  const closeScriptureDialog = () => {
+    const target = scriptureDialog?.target ?? null;
+    setScriptureDialog(null);
+    richTextOf(target)?.focus();
+  };
+
+  const applyScripture = (markdown: string, citation: CitationDraft | null) => {
+    const target = scriptureDialog?.target ?? null;
+    setScriptureDialog(null);
+    richTextOf(target)?.insertScripture(markdown);
+    // The source picked from the directory is cited by the opinion too, so «Источники» lists it (M-07).
+    if (target && citation) {
+      setBlocks((current) => addOpinionCitation(current, target.blockId, target.localId, citation));
+    }
   };
 
   const insertPickedArticleLink = (article: ArticleLinkTarget) => {
@@ -930,6 +959,7 @@ const ArticleEditor: React.FC<{ mode: ArticleEditorMode }> = ({ mode }) => {
             onInsertArticleLink={openArticleLinkPicker}
             onInsertImage={openImagePicker}
             onInsertTable={openTableDialog}
+            onInsertScripture={openScriptureDialog}
             onUndo={() => richTextOf(activeTarget)?.undo()}
             onRedo={() => richTextOf(activeTarget)?.redo()}
             onAddBlock={(kind) => setBlocks((current) => insertBlockAfter(current, activeTarget?.blockId ?? null, kind))}
@@ -1091,6 +1121,8 @@ const ArticleEditor: React.FC<{ mode: ArticleEditorMode }> = ({ mode }) => {
       ) : null}
 
       {tableDialog ? <TableDialog initial={tableDialog.initial} onApply={applyTable} onClose={closeTableDialog} /> : null}
+
+      {scriptureDialog ? <ScriptureDialog initial={scriptureDialog.initial} onApply={applyScripture} onClose={closeScriptureDialog} /> : null}
 
       {externalLink ? (
         <ExternalLinkDialog

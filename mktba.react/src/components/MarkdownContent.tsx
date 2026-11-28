@@ -1,6 +1,8 @@
-import React, { useMemo, type ComponentProps } from 'react';
-import ReactMarkdown, { type Components, type ExtraProps } from 'react-markdown';
+import React, { useContext, useMemo, type ComponentProps } from 'react';
+import ReactMarkdown, { type Components, type ExtraProps, type Options } from 'react-markdown';
 import { Link } from 'react-router';
+import { LocalizationContext } from '../localization/context';
+import { rehypeScripture, type ScriptureLabels } from '../shared/rehypeScripture';
 import { collectHeadings, nestHeadings, type MarkdownNode } from '../shared/markdownHeadings';
 import { rehypeArabic } from '../shared/rehypeArabic';
 import { rehypeFigure } from '../shared/rehypeFigure';
@@ -40,8 +42,15 @@ const remarkHeadingIds = (anchors: HeadingAnchor[]) => () => (tree: MarkdownNode
 
 const basePlugins = [remarkGfmSyntax, remarkNestHeadings];
 
-/** A captioned image alone in its paragraph is a figure (E-07); Arabic runs and blocks get `lang` and `dir` (R-15). */
-const rehypePlugins = [rehypeFigure, rehypeArabic];
+/**
+ * A captioned image alone in its paragraph is a figure (E-07); a marked blockquote is an ayah or
+ * hadith block (E-08), named in the reader's language; Arabic runs and blocks get `lang` and `dir` (R-15).
+ */
+const rehypePluginsFor = (labels: ScriptureLabels | undefined): NonNullable<Options['rehypePlugins']> => [
+  rehypeFigure,
+  [rehypeScripture, { labels }],
+  rehypeArabic,
+];
 
 const HEADING_TAGS = ['h2', 'h3', 'h4', 'h5', 'h6'] as const;
 
@@ -81,6 +90,9 @@ const MarkdownContent: React.FC<MarkdownContentProps> = ({ content, headingAncho
     [anchors],
   );
   const headingComponents = useMemo(() => (anchors ? anchoredHeadings(anchors) : {}), [anchors]);
+  // Read without `useLocale`, so the content also renders outside the localization provider (its tests).
+  const scriptureLabels = useContext(LocalizationContext)?.locale.articlePage.scripture;
+  const rehypePlugins = useMemo(() => rehypePluginsFor(scriptureLabels), [scriptureLabels]);
 
   return (
     <ReactMarkdown

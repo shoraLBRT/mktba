@@ -103,6 +103,12 @@ public class ArticleSeoTests : IDisposable
     }
 
     [Fact]
+    public void Excerpt_OfAyahBlock_DropsTheMarker()
+    {
+        ArticleSeo.Excerpt("> [!ayah] Коран, 1:1\n>\n> Перевод.\n\n> \\[!HADITH] Сборник").Should().Be("Коран, 1:1 Перевод. Сборник");
+    }
+
+    [Fact]
     public void Excerpt_OfMarkupOnly_IsNull()
     {
         ArticleSeo.Excerpt("![](/img.png) ** __ ").Should().BeNull();

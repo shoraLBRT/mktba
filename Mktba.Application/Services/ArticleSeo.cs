@@ -75,7 +75,8 @@ namespace Mktba.Application.Services
         public static string? Excerpt(string? markdown)
         {
             if (string.IsNullOrWhiteSpace(markdown)) return null;
-            var text = ImageRegex().Replace(markdown, " ");
+            var text = ScriptureMarkerRegex().Replace(markdown, " ");
+            text = ImageRegex().Replace(text, " ");
             text = LinkRegex().Replace(text, "$1");
             text = HtmlTagRegex().Replace(text, " ");
             text = MarkupRegex().Replace(text, " ");
@@ -99,6 +100,10 @@ namespace Mktba.Application.Services
         private static string? Trimmed(string? value) => NullIfBlank(value)?.Trim();
 
         private static string? NullIfBlank(string? value) => string.IsNullOrWhiteSpace(value) ? null : value;
+
+        /// <summary>The marker of an ayah or hadith block (E-08, <c>shared/scriptureQuote.ts</c>), also as escaped by the editor.</summary>
+        [GeneratedRegex(@"\\?\[!(?:ayah|hadith)\\?\]", RegexOptions.IgnoreCase)]
+        private static partial Regex ScriptureMarkerRegex();
 
         [GeneratedRegex(@"!\[[^\]]*\]\([^)]*\)")]
         private static partial Regex ImageRegex();
