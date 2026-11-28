@@ -10,11 +10,12 @@ import type { NotificationSettingsWriteDto } from '../../shared/types/ApiTypes';
 import { Button } from '../../shared/ui/Button';
 import { Card } from '../../shared/ui/Card';
 
-const CATEGORIES = ['emailScholarApplication', 'emailArticleReviews', 'emailRemarks'] as const;
+const CATEGORIES = ['emailScholarApplication', 'emailArticleReviews', 'emailRemarks', 'emailComments'] as const;
 
 /**
  * «Уведомления по почте» on `/admin/profile` (V-09, #125; P-05, #93): which categories of
- * notifications also come by email. In-app notifications are always on; all three are on until changed.
+ * notifications also come by email (comments: C-05, #131). In-app notifications are always on; every
+ * category is on until changed.
  */
 export const NotificationSettingsCard: React.FC = () => {
   const t = useLocale().notifications.settings;
@@ -37,6 +38,7 @@ export const NotificationSettingsCard: React.FC = () => {
     emailScholarApplication: t.scholarApplication,
     emailArticleReviews: t.articleReviews,
     emailRemarks: t.remarks,
+    emailComments: t.comments,
   };
 
   return (
@@ -57,6 +59,7 @@ export const NotificationSettingsCard: React.FC = () => {
               emailScholarApplication: current.emailScholarApplication,
               emailArticleReviews: current.emailArticleReviews,
               emailRemarks: current.emailRemarks,
+              emailComments: current.emailComments,
             });
           }}
         >

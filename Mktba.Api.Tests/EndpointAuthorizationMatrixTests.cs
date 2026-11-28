@@ -101,6 +101,8 @@ public abstract class EndpointAuthorizationMatrixTests
         ["POST /article-remarks/{id:int}/reopen"] = Policies.CanVerify,
         ["GET /articles/{articleId:int}/comments"] = Public,
         ["POST /articles/{articleId:int}/comments"] = Policies.Authenticated,
+        ["PUT /articles/{articleId:int}/comments/subscription"] = Policies.Authenticated,
+        ["DELETE /articles/{articleId:int}/comments/subscription"] = Policies.Authenticated,
         ["PUT /comments/{id:int}"] = Policies.Authenticated,
         ["DELETE /comments/{id:int}"] = Policies.Authenticated,
         ["POST /comments/{id:int}/reports"] = Policies.Authenticated,

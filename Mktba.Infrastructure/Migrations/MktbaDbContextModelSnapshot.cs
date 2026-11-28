@@ -591,6 +591,9 @@ namespace Mktba.Infrastructure.Migrations
                     b.Property<int?>("PinnedById")
                         .HasColumnType("integer");
 
+                    b.Property<DateTime?>("PublishedAt")
+                        .HasColumnType("timestamp with time zone");
+
                     b.Property<string>("Status")
                         .IsRequired()
                         .ValueGeneratedOnAdd()
@@ -653,6 +656,24 @@ namespace Mktba.Infrastructure.Migrations
                         .IsUnique();
 
                     b.ToTable("ArticleCommentReports");
+                });
+
+            modelBuilder.Entity("Mktba.Domain.Entities.ArticleCommentSubscription", b =>
+                {
+                    b.Property<int>("ArticleId")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("UserId")
+                        .HasColumnType("integer");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.HasKey("ArticleId", "UserId");
+
+                    b.HasIndex("UserId");
+
+                    b.ToTable("ArticleCommentSubscriptions");
                 });
 
             modelBuilder.Entity("Mktba.Domain.Entities.ArticleDraft", b =>
@@ -1974,6 +1995,9 @@ namespace Mktba.Infrastructure.Migrations
                     b.Property<bool>("EmailArticleReviews")
                         .HasColumnType("boolean");
 
+                    b.Property<bool>("EmailComments")
+                        .HasColumnType("boolean");
+
                     b.Property<bool>("EmailRemarks")
                         .HasColumnType("boolean");
 
@@ -2132,6 +2156,25 @@ namespace Mktba.Infrastructure.Migrations
                     b.Navigation("Comment");
 
                     b.Navigation("Reporter");
+                });
+
+            modelBuilder.Entity("Mktba.Domain.Entities.ArticleCommentSubscription", b =>
+                {
+                    b.HasOne("Mktba.Domain.Entities.Article", "Article")
+                        .WithMany()
+                        .HasForeignKey("ArticleId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("Mktba.Domain.Entities.User", "User")
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Article");
+
+                    b.Navigation("User");
                 });
 
             modelBuilder.Entity("Mktba.Domain.Entities.ArticleDraft", b =>

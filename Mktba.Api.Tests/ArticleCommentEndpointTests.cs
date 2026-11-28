@@ -230,6 +230,42 @@ public abstract class ArticleCommentEndpointTests
             .Select(item => (item.Id, item.IsPinned, item.CanPin)).Should().Equal((first.Id, false, true), (second.Id, false, true));
     }
 
+    [Fact]
+    public async Task GivenAFollowerAndACommenter_WhenSomeoneReplies_ThenTheCommenterIsToldOfTheReplyAndTheFollowerOfTheNewComment()
+    {
+        var (admin, _) = await RoleClients.CreateAsync(_factory, UserRole.Admin);
+        var (author, _) = await RoleClients.CreateAsync(_factory, UserRole.Author);
+        var (aisha, aishaId) = await ReaderAsync("Аиша");
+        var (umar, umarId) = await ReaderAsync("Умар");
+        var (bilal, bilalId) = await ReaderAsync("Билал");
+        var articleId = await PublishedArticleAsync(author, admin);
+
+        (await _factory.CreateClient().PutAsync($"/articles/{articleId}/comments/subscription", null)).StatusCode.Should().Be(HttpStatusCode.Unauthorized);
+        (await bilal.PutAsync($"/articles/{articleId}/comments/subscription", null)).StatusCode.Should().Be(HttpStatusCode.NoContent);
+        (await bilal.PutAsync($"/articles/{articleId}/comments/subscription", null)).StatusCode.Should().Be(HttpStatusCode.NoContent);
+        (await bilal.GetFromJsonAsync<ArticleCommentPageDto>($"/articles/{articleId}/comments", ApiJson.Options))!.Viewer.IsSubscribed.Should().BeTrue();
+        (await aisha.GetFromJsonAsync<ArticleCommentPageDto>($"/articles/{articleId}/comments", ApiJson.Options))!.Viewer.IsSubscribed.Should().BeFalse();
+
+        var root = await ReadAsync(await aisha.PostAsJsonAsync($"/articles/{articleId}/comments", new ArticleCommentCreateDto("Вопрос.", null, null), ApiJson.Options));
+        await ReadAsync(await umar.PostAsJsonAsync($"/articles/{articleId}/comments", new ArticleCommentCreateDto("Ответ.", root.Id, null), ApiJson.Options));
+
+        var forAisha = (await aisha.GetFromJsonAsync<NotificationPageDto>("/notifications", ApiJson.Options))!.Items;
+        forAisha.Select(item => (item.Type, item.ActorName, item.Excerpt)).Should().Equal((NotificationType.CommentReplied, "Умар", "Ответ."));
+        forAisha[0].Link.Should().EndWith("#comments");
+        (await bilal.GetFromJsonAsync<NotificationPageDto>("/notifications", ApiJson.Options))!.Items
+            .Select(item => (item.Type, item.ActorName)).Should().Equal((NotificationType.ArticleCommented, "Умар"), (NotificationType.ArticleCommented, "Аиша"));
+        (await umar.GetFromJsonAsync<NotificationPageDto>("/notifications", ApiJson.Options))!.Total.Should().Be(0);
+
+        (await bilal.DeleteAsync($"/articles/{articleId}/comments/subscription")).StatusCode.Should().Be(HttpStatusCode.NoContent);
+        (await bilal.DeleteAsync($"/articles/{articleId}/comments/subscription")).StatusCode.Should().Be(HttpStatusCode.NoContent);
+        await ReadAsync(await umar.PostAsJsonAsync($"/articles/{articleId}/comments", new ArticleCommentCreateDto("Ещё.", null, null), ApiJson.Options));
+        using var scope = _factory.Services.CreateScope();
+        var db = scope.ServiceProvider.GetRequiredService<MktbaDbContext>();
+        (await db.Notifications.CountAsync(n => n.UserId == bilalId)).Should().Be(2);
+        (await db.Notifications.CountAsync(n => n.UserId == aishaId || n.UserId == umarId)).Should().Be(1);
+        (await db.ArticleCommentSubscriptions.CountAsync(s => s.ArticleId == articleId)).Should().Be(0);
+    }
+
     private async Task<(HttpClient Client, int UserId)> ReaderAsync(string displayName, UserRole role = UserRole.Reader)
     {
         var (client, userId) = await RoleClients.CreateAsync(_factory, role);

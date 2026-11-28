@@ -11,6 +11,7 @@ import {
   getArticleComments,
   pinArticleComment,
   reportArticleComment,
+  subscribeArticleComments,
   updateArticleComment,
 } from '../../services/commentService';
 import { useSession } from '../../services/session';
@@ -95,9 +96,12 @@ const ArticleComments: React.FC<ArticleCommentsProps> = ({ articleId, paragraphs
 
   return (
     <div data-testid="article-comments">
-      <p className="mb-4 text-sm text-[var(--color-ink-muted)]">
-        {first.total > 0 ? plural(t.count, first.total) : t.empty}
-      </p>
+      <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
+        <p className="text-sm text-[var(--color-ink-muted)]">
+          {first.total > 0 ? plural(t.count, first.total) : t.empty}
+        </p>
+        <FollowButton t={t} articleId={articleId} viewer={viewer} onChanged={refresh} />
+      </div>
       {viewer.canComment ? (
         <CommentForm
           t={t}
@@ -131,6 +135,36 @@ const ArticleComments: React.FC<ArticleCommentsProps> = ({ articleId, paragraphs
           {query.isFetchingNextPage ? t.loading : t.more}
         </Button>
       ) : null}
+    </div>
+  );
+};
+
+/**
+ * Following the article's comments (C-05, #131), for a signed-in reader with a confirmed email —
+ * a banned one or one without a name may still follow what others write.
+ */
+const FollowButton: React.FC<{ t: Strings; articleId: number; viewer: ArticleCommentViewerDto; onChanged: () => void }> = ({
+  t,
+  articleId,
+  viewer,
+  onChanged,
+}) => {
+  const following = useMutation({ mutationFn: () => subscribeArticleComments(articleId, !viewer.isSubscribed), onSuccess: onChanged });
+  if (viewer.block === 'SignInRequired' || viewer.block === 'EmailNotConfirmed') {
+    return null;
+  }
+
+  return (
+    <div className="flex flex-col items-end gap-1">
+      <Button
+        data-testid="comments-follow"
+        aria-pressed={viewer.isSubscribed}
+        disabled={following.isPending}
+        onClick={() => following.mutate()}
+      >
+        {viewer.isSubscribed ? t.unsubscribe : t.subscribe}
+      </Button>
+      {following.isError ? <p role="alert" className="text-sm text-red-600">{extractApiErrorMessage(following.error)}</p> : null}
     </div>
   );
 };

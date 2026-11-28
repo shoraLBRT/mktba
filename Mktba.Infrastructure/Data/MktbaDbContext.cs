@@ -50,6 +50,7 @@ namespace Mktba.Infrastructure.Data
         public DbSet<ArticleRemark> ArticleRemarks { get; set; } = null!;
         public DbSet<ArticleRemarkMessage> ArticleRemarkMessages { get; set; } = null!;
         public DbSet<ArticleComment> ArticleComments { get; set; } = null!;
+        public DbSet<ArticleCommentSubscription> ArticleCommentSubscriptions { get; set; } = null!;
         public DbSet<ArticleCommentReport> ArticleCommentReports { get; set; } = null!;
         public DbSet<CommentBan> CommentBans { get; set; } = null!;
         public DbSet<ArticleRevisionFingerprint> ArticleRevisionFingerprints { get; set; } = null!;
@@ -893,6 +894,21 @@ namespace Mktba.Infrastructure.Data
                     .WithMany()
                     .HasForeignKey(c => c.PinnedById)
                     .OnDelete(DeleteBehavior.SetNull);
+            });
+
+            // Following an article's comments (C-05, #131): one row per article and user; it goes with either.
+            modelBuilder.Entity<ArticleCommentSubscription>(subscription =>
+            {
+                subscription.HasKey(s => new { s.ArticleId, s.UserId });
+                subscription.HasIndex(s => s.UserId);
+                subscription.HasOne(s => s.Article)
+                    .WithMany()
+                    .HasForeignKey(s => s.ArticleId)
+                    .OnDelete(DeleteBehavior.Cascade);
+                subscription.HasOne(s => s.User)
+                    .WithMany()
+                    .HasForeignKey(s => s.UserId)
+                    .OnDelete(DeleteBehavior.Cascade);
             });
 
             // Reports of a comment (C-02, #128): one per reporter; they go with the comment or the reporter.

@@ -5,6 +5,7 @@ using Microsoft.Extensions.Options;
 using Mktba.Application.Configuration;
 using Mktba.Application.DTOs;
 using Mktba.Application.Exceptions;
+using Mktba.Application.Services.Notifications;
 using Mktba.Application.Services.Verification;
 using Mktba.Domain.Entities;
 using Mktba.Infrastructure.Data;
@@ -72,13 +73,20 @@ public sealed class ArticleCommentService
     private readonly TimeProvider _clock;
     private readonly CommentOptions _options;
     private readonly ILogger<ArticleCommentService> _logger;
+    private readonly NotificationService _notifications;
 
-    public ArticleCommentService(MktbaDbContext db, TimeProvider clock, IOptions<CommentOptions> options, ILogger<ArticleCommentService> logger)
+    public ArticleCommentService(
+        MktbaDbContext db,
+        TimeProvider clock,
+        IOptions<CommentOptions> options,
+        ILogger<ArticleCommentService> logger,
+        NotificationService notifications)
     {
         _db = db;
         _clock = clock;
         _options = options.Value;
         _logger = logger;
+        _notifications = notifications;
     }
 
     /// <summary>One page of the article's comments as <paramref name="userId"/> (null: anonymous) sees them.</summary>
@@ -134,6 +142,8 @@ public sealed class ArticleCommentService
             .Select(paragraph => paragraph.Id)
             .ToListAsync(cancellationToken)).ToHashSet();
         var badges = await BadgesAsync(articleId, rows.Values.Select(row => row.AuthorId), caller, cancellationToken);
+        var subscribed = caller is not null && await _db.ArticleCommentSubscriptions.AnyAsync(
+            subscription => subscription.ArticleId == articleId && subscription.UserId == caller.Id, cancellationToken);
 
         return new ArticleCommentPageDto(
             order.Select(id => rows[id]).Select(row => ToDto(row.ParagraphId is int id && !paragraphs.Contains(id) ? row with { ParagraphId = null } : row, caller, badges)).ToList(),
@@ -141,7 +151,7 @@ public sealed class ArticleCommentService
             roots.Count,
             page,
             pageSize,
-            Viewer(caller),
+            Viewer(caller) with { IsSubscribed = subscribed },
             shape.Where(comment => comment.ParentId is null && comment.ParagraphId is int id && paragraphs.Contains(id) && !comment.Deleted && comment.Status == ArticleCommentStatus.Published)
                 .GroupBy(comment => comment.ParagraphId!.Value)
                 .Select(group => new ArticleCommentParagraphCountDto(group.Key, group.Count()))
@@ -221,7 +231,13 @@ public sealed class ArticleCommentService
             HoldReason = hold,
         };
         _db.ArticleComments.Add(created);
-        // C-05 (#131) adds the reply notification to the parent's author here, in this same save.
+        if (hold is null)
+        {
+            // C-05 (#131): the reply and follower notifications are stored in the comment's own save.
+            created.PublishedAt = now;
+            await _notifications.NotifyCommentPublishedAsync(created, cancellationToken);
+        }
+
         await _db.SaveChangesAsync(cancellationToken);
         if (hold is not null)
         {
@@ -230,6 +246,48 @@ public sealed class ArticleCommentService
 
         var badges = await BadgesAsync(articleId, [userId], caller, cancellationToken);
         return ToDto(new CommentRow(created.Id, created.ParentId, userId, caller.DisplayName, body, created.Status, false, now, null, created.ParagraphId, excerpt, null), caller, badges);
+    }
+
+    /// <summary>
+    /// Starts or stops <paramref name="userId"/>'s following of the article's comments (C-05, #131): every
+    /// comment published there afterwards is a notification of theirs. Both are idempotent. Following
+    /// needs an article readers are served and a confirmed email (the notifications may go by email);
+    /// stopping needs nothing, so it works on an article that is gone from readers too.
+    /// </summary>
+    /// <exception cref="NotFoundException">Following: no such article readers are served (article_not_found).</exception>
+    /// <exception cref="ConflictException">Following: the email is not confirmed (email_not_confirmed).</exception>
+    public async Task SubscribeAsync(int articleId, int userId, bool subscribe, CancellationToken cancellationToken)
+    {
+        var existing = await _db.ArticleCommentSubscriptions
+            .FirstOrDefaultAsync(subscription => subscription.ArticleId == articleId && subscription.UserId == userId, cancellationToken);
+        if (!subscribe)
+        {
+            if (existing is not null)
+            {
+                _db.ArticleCommentSubscriptions.Remove(existing);
+                await _db.SaveChangesAsync(cancellationToken);
+            }
+
+            return;
+        }
+
+        await RequireArticleAsync(articleId, cancellationToken);
+        var caller = await CallerAsync(userId, cancellationToken) ?? throw new NotFoundException(AppErrors.ArticleNotFound);
+        if (!caller.EmailConfirmed)
+        {
+            throw new ConflictException(AppErrors.EmailNotConfirmed);
+        }
+
+        if (existing is null)
+        {
+            _db.ArticleCommentSubscriptions.Add(new ArticleCommentSubscription
+            {
+                ArticleId = articleId,
+                UserId = userId,
+                CreatedAt = _clock.GetUtcNow().UtcDateTime,
+            });
+            await _db.SaveChangesAsync(cancellationToken);
+        }
     }
 
     /// <summary>The new text of <paramref name="userId"/>'s own comment.</summary>

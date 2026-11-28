@@ -76,7 +76,7 @@ public abstract class NotificationEndpointTests
         var settings = await scholar.PutAsJsonAsync("/notifications/settings", new NotificationSettingsWriteDto(true, false, true), ApiJson.Options);
         settings.StatusCode.Should().Be(HttpStatusCode.OK);
         (await settings.Content.ReadFromJsonAsync<NotificationSettingsDto>(ApiJson.Options))
-            .Should().Be(new NotificationSettingsDto(true, false, true, false));
+            .Should().Be(new NotificationSettingsDto(true, false, true, true, false));
 
         var first = article.Paragraphs.Single(p => p.Order == 1);
         var edit = article with

@@ -67,7 +67,8 @@ public sealed record ArticleCommentParagraphDto(int? Id, string Excerpt);
 /// <param name="CanComment">The caller may write a comment or a reply.</param>
 /// <param name="Block">Why not, when <paramref name="CanComment"/> is false.</param>
 /// <param name="BannedUntil">With <see cref="ArticleCommentBlock.Banned"/>: when the ban ends; null for good.</param>
-public sealed record ArticleCommentViewerDto(bool CanComment, ArticleCommentBlock? Block, DateTime? BannedUntil = null);
+/// <param name="IsSubscribed">The caller follows the article's comments (C-05, #131); false for an anonymous reader.</param>
+public sealed record ArticleCommentViewerDto(bool CanComment, ArticleCommentBlock? Block, DateTime? BannedUntil = null, bool IsSubscribed = false);
 
 /// <summary>
 /// One page of an article's comments (C-01, #127): <paramref name="PageSize"/> top-level comments,

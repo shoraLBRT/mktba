@@ -718,6 +718,134 @@
         }
       }
     },
+    "/articles/{articleId}/comments/subscription": {
+      "put": {
+        "tags": [
+          "ArticleComments"
+        ],
+        "summary": "Follows the comments of a published article (C-05): each comment published there later is a notification.",
+        "description": "204 also when followed already. 404 article_not_found; 409 email_not_confirmed.",
+        "parameters": [
+          {
+            "name": "articleId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiProblemDetails"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too Many Requests",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "ArticleComments"
+        ],
+        "summary": "Stops following an article's comments (C-05).",
+        "description": "204 also when not followed, and for an article readers are no longer served.",
+        "parameters": [
+          {
+            "name": "articleId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiProblemDetails"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too Many Requests",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/comments/{id}": {
       "put": {
         "tags": [
@@ -7938,7 +8066,8 @@
       },
       "ArticleCommentViewerDto": {
         "required": [
-          "canComment"
+          "canComment",
+          "isSubscribed"
         ],
         "type": "object",
         "properties": {
@@ -7952,6 +8081,9 @@
             "type": "string",
             "format": "date-time",
             "nullable": true
+          },
+          "isSubscribed": {
+            "type": "boolean"
           }
         },
         "additionalProperties": false
@@ -10847,6 +10979,7 @@
       "NotificationSettingsDto": {
         "required": [
           "emailArticleReviews",
+          "emailComments",
           "emailRemarks",
           "emailScholarApplication",
           "emailsSent"
@@ -10862,6 +10995,9 @@
           "emailRemarks": {
             "type": "boolean"
           },
+          "emailComments": {
+            "type": "boolean"
+          },
           "emailsSent": {
             "type": "boolean"
           }
@@ -10871,6 +11007,7 @@
       "NotificationSettingsWriteDto": {
         "required": [
           "emailArticleReviews",
+          "emailComments",
           "emailRemarks",
           "emailScholarApplication"
         ],
@@ -10883,6 +11020,9 @@
             "type": "boolean"
           },
           "emailRemarks": {
+            "type": "boolean"
+          },
+          "emailComments": {
             "type": "boolean"
           }
         },
@@ -10898,7 +11038,9 @@
           "RemarkCreated",
           "RemarkReplied",
           "RemarkClosed",
-          "RemarkReopened"
+          "RemarkReopened",
+          "CommentReplied",
+          "ArticleCommented"
         ],
         "type": "string"
       },

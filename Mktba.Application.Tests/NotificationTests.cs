@@ -92,14 +92,15 @@ public sealed class NotificationTests : IDisposable
     {
         var userId = await UserAsync(null);
 
-        (await Service(_db, _clock).GetSettingsAsync(userId, default)).Should().Be(new NotificationSettingsDto(true, true, true, false));
-        var changed = await Service(_db, _clock).UpdateSettingsAsync(userId, new NotificationSettingsWriteDto(true, false, false), default);
-        changed.Should().Be(new NotificationSettingsDto(true, false, false, false));
+        (await Service(_db, _clock).GetSettingsAsync(userId, default)).Should().Be(new NotificationSettingsDto(true, true, true, true, false));
+        var changed = await Service(_db, _clock).UpdateSettingsAsync(userId, new NotificationSettingsWriteDto(true, false, false, false), default);
+        changed.Should().Be(new NotificationSettingsDto(true, false, false, false, false));
         (await Service(_db, _clock).GetSettingsAsync(userId, default)).Should().Be(changed);
 
         await NotifyAsync(NotificationType.ScholarApplicationApproved, null, userId, null);
         await NotifyAsync(NotificationType.ReReviewRequested, null, userId, null);
         await NotifyAsync(NotificationType.RemarkReplied, null, userId, "Ответ");
+        await NotifyAsync(NotificationType.CommentReplied, null, userId, "Ответ на комментарий");
 
         var emails = await _db.Notifications.AsNoTracking().Where(n => n.Email != null).Select(n => n.Type).ToListAsync();
         emails.Should().Equal(NotificationType.ScholarApplicationApproved);

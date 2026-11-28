@@ -31,6 +31,6 @@ public sealed record NotificationUnreadCountDto(int Unread);
 
 /// <summary>The caller's email choices per category; in-app notifications are always on.</summary>
 /// <param name="EmailsSent">Whether the site sends email at all now (a mail server is configured).</param>
-public sealed record NotificationSettingsDto(bool EmailScholarApplication, bool EmailArticleReviews, bool EmailRemarks, bool EmailsSent);
+public sealed record NotificationSettingsDto(bool EmailScholarApplication, bool EmailArticleReviews, bool EmailRemarks, bool EmailComments, bool EmailsSent);
 
-public sealed record NotificationSettingsWriteDto(bool EmailScholarApplication, bool EmailArticleReviews, bool EmailRemarks);
+public sealed record NotificationSettingsWriteDto(bool EmailScholarApplication, bool EmailArticleReviews, bool EmailRemarks, bool EmailComments = true);

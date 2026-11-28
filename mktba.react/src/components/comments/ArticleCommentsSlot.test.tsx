@@ -44,7 +44,7 @@ describe('ArticleCommentsSlot', () => {
       threads: 1,
       page: 1,
       pageSize: 20,
-      viewer: { canComment: false, block: 'SignInRequired' },
+      viewer: { canComment: false, block: 'SignInRequired', isSubscribed: false },
       paragraphs: [],
     });
 
@@ -55,5 +55,26 @@ describe('ArticleCommentsSlot', () => {
     // The chunk is imported for real here: give it time when the whole suite runs at once.
     expect(await screen.findByText('Спасибо', {}, { timeout: 10_000 })).toBeTruthy();
     expect(getArticleComments).toHaveBeenCalledWith(12, 1);
+  });
+
+  it('opens the comments at once when the address leads to them, as a notification link does (C-05)', async () => {
+    vi.mocked(getArticleComments).mockResolvedValue({
+      items: [],
+      total: 0,
+      threads: 0,
+      page: 1,
+      pageSize: 20,
+      viewer: { canComment: false, block: 'SignInRequired', isSubscribed: false },
+      paragraphs: [],
+    });
+    window.location.hash = '#comments';
+    try {
+      render(tree());
+
+      expect(screen.queryByRole('button', { name: 'Показать комментарии' })).toBeNull();
+      await vi.waitFor(() => expect(getArticleComments).toHaveBeenCalledWith(12, 1), { timeout: 10_000 });
+    } finally {
+      window.location.hash = '';
+    }
   });
 });

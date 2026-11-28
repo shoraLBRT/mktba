@@ -721,6 +721,140 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/articles/{articleId}/comments/subscription": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Follows the comments of a published article (C-05): each comment published there later is a notification.
+         * @description 204 also when followed already. 404 article_not_found; 409 email_not_confirmed.
+         */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    articleId: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description No Content */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Unauthorized */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ApiProblemDetails"];
+                    };
+                };
+                /** @description Not Found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ApiProblemDetails"];
+                    };
+                };
+                /** @description Conflict */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ApiProblemDetails"];
+                    };
+                };
+                /** @description Too Many Requests */
+                429: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ApiProblemDetails"];
+                    };
+                };
+            };
+        };
+        post?: never;
+        /**
+         * Stops following an article's comments (C-05).
+         * @description 204 also when not followed, and for an article readers are no longer served.
+         */
+        delete: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    articleId: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description No Content */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Unauthorized */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ApiProblemDetails"];
+                    };
+                };
+                /** @description Not Found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ApiProblemDetails"];
+                    };
+                };
+                /** @description Conflict */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ApiProblemDetails"];
+                    };
+                };
+                /** @description Too Many Requests */
+                429: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ApiProblemDetails"];
+                    };
+                };
+            };
+        };
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/comments/{id}": {
         parameters: {
             query?: never;
@@ -7741,6 +7875,7 @@ export interface components {
             block?: components["schemas"]["ArticleCommentBlock"];
             /** Format: date-time */
             bannedUntil?: string | null;
+            isSubscribed: boolean;
         };
         ArticleContentCreateDto: {
             title: string;
@@ -8584,15 +8719,17 @@ export interface components {
             emailScholarApplication: boolean;
             emailArticleReviews: boolean;
             emailRemarks: boolean;
+            emailComments: boolean;
             emailsSent: boolean;
         };
         NotificationSettingsWriteDto: {
             emailScholarApplication: boolean;
             emailArticleReviews: boolean;
             emailRemarks: boolean;
+            emailComments: boolean;
         };
         /** @enum {string} */
-        NotificationType: "ScholarApplicationApproved" | "ScholarApplicationRejected" | "ScholarStatusRevoked" | "ArticleReviewed" | "ReReviewRequested" | "RemarkCreated" | "RemarkReplied" | "RemarkClosed" | "RemarkReopened";
+        NotificationType: "ScholarApplicationApproved" | "ScholarApplicationRejected" | "ScholarStatusRevoked" | "ArticleReviewed" | "ReReviewRequested" | "RemarkCreated" | "RemarkReplied" | "RemarkClosed" | "RemarkReopened" | "CommentReplied" | "ArticleCommented";
         NotificationUnreadCountDto: {
             /** Format: int32 */
             unread: number;

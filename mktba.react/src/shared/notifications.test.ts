@@ -30,12 +30,15 @@ describe('notificationText', () => {
       'одобрили',
     );
     expect(notificationText(item({ type: 'ReReviewRequested', articleTitle: null }), notifications)).toContain('«статья удалена»');
+    expect(notificationText(item({ type: 'CommentReplied' }), notifications)).toBe('Ответ на ваш комментарий к статье «Намаз путника».');
+    expect(notificationText(item({ type: 'ArticleCommented' }), notifications)).toBe('Новый комментарий к статье «Намаз путника».');
   });
 });
 
 describe('notificationHref', () => {
   it('keeps a site-relative path and refuses anything that leaves the site', () => {
     expect(notificationHref(item({}))).toBe('/admin/articles/7/edit');
+    expect(notificationHref(item({ link: '/en/namaz#comments' }))).toBe('/en/namaz#comments');
     expect(notificationHref(item({ link: '//evil.example/x' }))).toBeNull();
     expect(notificationHref(item({ link: 'https://evil.example' }))).toBeNull();
     expect(notificationHref(item({ link: '/\\evil.example' }))).toBeNull();

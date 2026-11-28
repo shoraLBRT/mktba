@@ -29,6 +29,12 @@ public enum NotificationType
 
     /// <summary>A closed remark the recipient takes part in was reopened.</summary>
     RemarkReopened = 9,
+
+    /// <summary>Someone replied to the recipient's comment under an article (C-05, #131).</summary>
+    CommentReplied = 10,
+
+    /// <summary>A new comment under an article whose comments the recipient follows (C-05, #131).</summary>
+    ArticleCommented = 11,
 }
 
 /// <summary>
@@ -44,6 +50,9 @@ public enum NotificationCategory
 
     /// <summary>Remark threads: new remarks, replies, closing and reopening.</summary>
     Remarks = 3,
+
+    /// <summary>Readers' comments: replies to the user's comments and new comments under followed articles (C-05, #131).</summary>
+    Comments = 4,
 }
 
 /// <summary>
@@ -93,7 +102,7 @@ public class Notification
     /// <summary>The outcome of <see cref="NotificationType.RemarkClosed"/>.</summary>
     public ArticleRemarkStatus? RemarkStatus { get; set; }
 
-    /// <summary>The start of the message of a remark notification, as plain text; never sent by email.</summary>
+    /// <summary>The start of the message of a remark or comment notification, as plain text; never sent by email.</summary>
     public string? Excerpt { get; set; }
 
     /// <summary>Site-relative path of the page the notification leads to, e.g. <c>/admin/scholar-application</c>.</summary>
@@ -114,6 +123,7 @@ public class Notification
             or NotificationType.ScholarApplicationRejected
             or NotificationType.ScholarStatusRevoked => NotificationCategory.ScholarApplication,
         NotificationType.ArticleReviewed or NotificationType.ReReviewRequested => NotificationCategory.ArticleReviews,
+        NotificationType.CommentReplied or NotificationType.ArticleCommented => NotificationCategory.Comments,
         _ => NotificationCategory.Remarks,
     };
 }
@@ -177,10 +187,14 @@ public class UserNotificationSettings
 
     public bool EmailRemarks { get; set; } = true;
 
+    /// <summary>Replies to the user's comments and new comments under followed articles (C-05, #131).</summary>
+    public bool EmailComments { get; set; } = true;
+
     public bool EmailsFor(NotificationCategory category) => category switch
     {
         NotificationCategory.ScholarApplication => EmailScholarApplication,
         NotificationCategory.ArticleReviews => EmailArticleReviews,
+        NotificationCategory.Comments => EmailComments,
         _ => EmailRemarks,
     };
 }
