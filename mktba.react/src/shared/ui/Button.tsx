@@ -22,7 +22,7 @@ export const Button = ({ className, variant = 'secondary', type = 'button', ...p
   <button
     type={type}
     className={cn(
-      'inline-flex items-center justify-center gap-2 rounded-xl px-4 py-2 text-sm font-medium transition-[color,background-color,border-color,box-shadow,transform] duration-200 focus:outline-none focus:ring-4 focus:ring-[var(--color-focus-ring)] disabled:cursor-not-allowed disabled:opacity-60 active:translate-y-px',
+      'inline-flex items-center justify-center gap-2 rounded-xl px-4 py-2 text-sm font-medium transition-[color,background-color,border-color,box-shadow,transform] duration-200 focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-focus-ring)] disabled:cursor-not-allowed disabled:opacity-60 active:translate-y-px',
       variantClasses[variant],
       className,
     )}

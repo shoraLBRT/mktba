@@ -42,6 +42,13 @@
     min-height: 100vh;
   }
 
+  /* R-17 (#141): a visible keyboard focus on everything focusable. Controls with a ring of their
+     own (`Button`, `Input`, ...) turn it off with `outline-none`: utilities win over the base layer. */
+  :focus-visible {
+    outline: 2px solid var(--color-focus-ring);
+    outline-offset: 2px;
+  }
+
   ::selection {
     background: color-mix(in srgb, var(--color-brand-forest) 18%, transparent);
   }

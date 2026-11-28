@@ -137,7 +137,7 @@ export const InfoboxEditor = ({
                       disabled={disabled}
                       onClick={() => onRemoveField(field.id)}
                       aria-label={text.removeField}
-                      className="h-5 w-5 rounded-full px-0 py-0 text-red-500 hover:bg-red-50 hover:text-red-600"
+                      className="h-5 w-5 rounded-full px-0 py-0 text-red-600 hover:bg-red-50 hover:text-red-600"
                     >
                       <Trash2 size={11} />
                     </Button>

@@ -1,0 +1,115 @@
+import AxeBuilder from '@axe-core/playwright';
+import { expect, test, type Page } from '@playwright/test';
+import { API_URL, declineAnalytics, publishArticle } from './helpers';
+
+// WCAG 2.1 AA (R-17, #141): axe with every WCAG A/AA rule, colour contrast included, over the key
+// public pages, at the desktop and the phone width, in the light and the dark theme. Serious and
+// critical violations fail the test. The token pairs are also checked offline by `themeContrast.test.ts`.
+
+test.beforeEach(async ({ page }) => {
+  await declineAnalytics(page);
+});
+
+const WIDTHS = [
+  ['desktop', { width: 1440, height: 900 }],
+  ['mobile', { width: 390, height: 844 }],
+] as const;
+const THEMES = ['light', 'dark'] as const;
+
+const seriousViolations = async (page: Page): Promise<string[]> => {
+  const { violations } = await new AxeBuilder({ page })
+    .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'])
+    .analyze();
+  return violations
+    .filter((violation) => violation.impact === 'serious' || violation.impact === 'critical')
+    .map((violation) => `${violation.id}: ${violation.nodes.map((node) => node.target.join(' ')).join(', ')}`);
+};
+
+/** Opens `path` in every width and theme and collects what axe finds, labelled by where. */
+const scanEverywhere = async (page: Page, path: string, ready: (page: Page) => Promise<void>) => {
+  const found: string[] = [];
+  for (const [profile, viewport] of WIDTHS) {
+    await page.setViewportSize(viewport);
+    for (const theme of THEMES) {
+      await page.emulateMedia({ colorScheme: theme, reducedMotion: 'reduce' });
+      await page.goto(path);
+      await ready(page);
+      found.push(...(await seriousViolations(page)).map((violation) => `${path} ${profile} ${theme} - ${violation}`));
+    }
+  }
+  return found;
+};
+
+const h1 = (name: string | RegExp) => async (page: Page) => {
+  await expect(page.getByRole('heading', { level: 1, name })).toBeVisible();
+};
+
+test('the home page meets WCAG 2.1 AA in both themes and widths', async ({ page }) => {
+  expect(await scanEverywhere(page, '/', async (p) => {
+    await expect(p.getByRole('main')).toBeVisible();
+  })).toEqual([]);
+});
+
+test('an article with opinion tabs meets WCAG 2.1 AA in both themes and widths', async ({ page }) => {
+  expect(await scanEverywhere(page, '/salat', h1('Салат'))).toEqual([]);
+
+  // The compare mode of the opinions block too.
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.emulateMedia({ colorScheme: 'light' });
+  await page.goto('/salat');
+  await page.getByRole('button', { name: /Сравнить/ }).first().click();
+  await expect(page.getByTestId('opinion-compare').first()).toBeVisible();
+  expect(await seriousViolations(page)).toEqual([]);
+});
+
+test('the search results meet WCAG 2.1 AA in both themes and widths', async ({ page }) => {
+  expect(await scanEverywhere(page, `/search?q=${encodeURIComponent('салат')}`, async (p) => {
+    await expect(p.getByRole('main').getByRole('link', { name: /Салат/ }).first()).toBeVisible();
+  })).toEqual([]);
+});
+
+test('a tag page meets WCAG 2.1 AA in both themes and widths', async ({ page }) => {
+  await page.goto('/salat');
+  const tagLink = page.locator('a[href*="/tags/"]').first();
+  await expect(tagLink).toBeAttached();
+  const href = new URL((await tagLink.getAttribute('href'))!, page.url()).pathname;
+
+  expect(await scanEverywhere(page, href, async (p) => {
+    await expect(p.getByRole('heading', { level: 1 })).toBeVisible();
+  })).toEqual([]);
+});
+
+test('a section page meets WCAG 2.1 AA in both themes and widths', async ({ page, request }) => {
+  const stamp = Date.now();
+  const text = [{ order: 1, opinions: [{ content: 'Текст статьи раздела', isDefault: true, schoolIds: [] }] }];
+  const section = await publishArticle(request, `Раздел доступности ${stamp}`, null);
+  const child = await publishArticle(request, `Статья раздела доступности ${stamp}`, text, { parentArticleId: section.id });
+
+  try {
+    expect(await scanEverywhere(page, `/${section.slug}`, h1(`Раздел доступности ${stamp}`))).toEqual([]);
+  } finally {
+    // Later specs share the tree: leave it as it was.
+    for (const id of [child.id, section.id]) {
+      await request.delete(`${API_URL}/articles/${id}`, { headers: section.headers });
+    }
+  }
+});
+
+test('the keyboard focus is visible on a link', async ({ page }) => {
+  await page.emulateMedia({ colorScheme: 'light' });
+  await page.goto('/salat');
+  await expect(page.getByRole('heading', { level: 1, name: 'Салат' })).toBeVisible();
+
+  await page.keyboard.press('Tab');
+  // The page code is a string: the e2e project has no DOM types.
+  const focus = await page.evaluate(`(() => {
+    const element = document.activeElement;
+    const style = getComputedStyle(element);
+    return { tag: element.tagName, outline: style.outlineStyle, width: style.outlineWidth, shadow: style.boxShadow };
+  })()`) as { tag: string; outline: string; width: string; shadow: string };
+
+  expect(focus.tag).not.toBe('BODY');
+  const outlined = focus.outline !== 'none' && focus.width !== '0px';
+  const ringed = focus.shadow !== 'none';
+  expect(outlined || ringed, JSON.stringify(focus)).toBe(true);
+});

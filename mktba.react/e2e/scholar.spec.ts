@@ -37,7 +37,7 @@ test('a reader applies for the scholar status with a private document and can wi
   await page.getByLabel('Мазхаб').selectOption('shafii');
   await page.getByTestId('scholar-documents-file').setInputFiles({ name: 'диплом.pdf', mimeType: 'application/pdf', buffer: PDF });
   await expect(page.getByTestId('scholar-picked-documents')).toContainText('диплом.pdf');
-  const { violations } = await new AxeBuilder({ page }).disableRules(['color-contrast']).analyze();
+  const { violations } = await new AxeBuilder({ page }).analyze();
   expect(
     violations
       .filter((violation) => violation.impact === 'serious' || violation.impact === 'critical')
@@ -113,7 +113,7 @@ test('an admin refuses one application with a reason and approves the next', asy
 
   await page.getByRole('button', { name: 'Отклонить' }).click();
   await page.getByLabel('Причина (её увидит автор заявки)').fill('Скан нечитаем, приложите другой.');
-  const { violations } = await new AxeBuilder({ page }).disableRules(['color-contrast']).analyze();
+  const { violations } = await new AxeBuilder({ page }).analyze();
   expect(
     violations
       .filter((violation) => violation.impact === 'serious' || violation.impact === 'critical')
@@ -203,7 +203,7 @@ test('an approved scholar reviews the latest revision of a published article wit
   await page.getByRole('radio', { name: 'Есть ошибки' }).check();
   await expect(page.getByRole('button', { name: 'Отправить отметку' })).toBeDisabled();
   await page.getByLabel('Комментарий').fill('Во втором абзаце нужна ссылка на источник.');
-  const { violations } = await new AxeBuilder({ page }).disableRules(['color-contrast']).analyze();
+  const { violations } = await new AxeBuilder({ page }).analyze();
   expect(
     violations
       .filter((violation) => violation.impact === 'serious' || violation.impact === 'critical')
@@ -224,7 +224,7 @@ test('an approved scholar reviews the latest revision of a published article wit
   const historyRow = page.getByRole('table', { name: 'Мои отметки' }).getByRole('row').filter({ hasText: title });
   await expect(historyRow).toContainText('Есть ошибки');
   await expect(historyRow).toContainText('текущая версия');
-  const cabinet = await new AxeBuilder({ page }).disableRules(['color-contrast']).analyze();
+  const cabinet = await new AxeBuilder({ page }).analyze();
   expect(cabinet.violations.filter((violation) => violation.impact === 'serious' || violation.impact === 'critical').map((violation) => violation.id)).toEqual([]);
   await page.getByRole('link', { name: 'Очередь' }).click();
   await page.getByLabel('Поиск по названию').fill(title);
@@ -244,7 +244,7 @@ test('an approved scholar reviews the latest revision of a published article wit
   await widget.locator('summary').click();
   await expect(widget.getByTestId('article-verification-group')).toContainText('Мазхаб: Ханафитский');
   await expect(widget.getByRole('listitem')).toContainText('Учёный — есть ошибки, ревизия 1');
-  const onArticle = await new AxeBuilder({ page }).include('[data-testid="article-verification"]').disableRules(['color-contrast']).analyze();
+  const onArticle = await new AxeBuilder({ page }).include('[data-testid="article-verification"]').analyze();
   expect(onArticle.violations.map((violation) => violation.id)).toEqual([]);
   await page.setViewportSize({ width: 375, height: 700 });
   expect(await page.evaluate('document.documentElement.scrollWidth')).toBeLessThanOrEqual(375);
@@ -301,7 +301,7 @@ test('a scholar remarks on an opinion and the editor resolves the remark next to
   const form = page.getByRole('form', { name: 'Оставить замечание: Абзац 2' });
   await form.getByLabel('К чему относится').selectOption({ index: 1 });
   await form.getByLabel('Текст замечания').fill(remarkText);
-  const { violations } = await new AxeBuilder({ page }).disableRules(['color-contrast']).analyze();
+  const { violations } = await new AxeBuilder({ page }).analyze();
   expect(
     violations
       .filter((violation) => violation.impact === 'serious' || violation.impact === 'critical')
@@ -326,7 +326,7 @@ test('a scholar remarks on an opinion and the editor resolves the remark next to
   const thread = panel.getByRole('article', { name: 'Абзац 2, одно мнение: Открыто' });
   await expect(thread).toBeFocused();
   await expect(thread).toContainText(remarkText);
-  const inEditor = await new AxeBuilder({ page: editor }).include('[data-testid="editor-remarks-panel"]').disableRules(['color-contrast']).analyze();
+  const inEditor = await new AxeBuilder({ page: editor }).include('[data-testid="editor-remarks-panel"]').analyze();
   expect(inEditor.violations.map((violation) => violation.id)).toEqual([]);
   await thread.getByLabel('Ответ или комментарий').fill('Добавили ссылку на «Хидаю».');
   await thread.getByRole('button', { name: 'Исправлено' }).click();
@@ -345,7 +345,7 @@ test('a scholar remarks on an opinion and the editor resolves the remark next to
   await page.goto('/admin/notifications');
   await expect(page.getByRole('link', { name: `Замечание к статье «E2E замечание учёного ${stamp}» закрыто: исправлено.` })).toBeVisible();
   await expect(page.getByTestId('notification-bell')).toHaveAttribute('aria-label', 'Уведомления, непрочитанных: 2');
-  const onNotifications = await new AxeBuilder({ page }).disableRules(['color-contrast']).analyze();
+  const onNotifications = await new AxeBuilder({ page }).analyze();
   expect(onNotifications.violations.filter((violation) => violation.impact === 'serious' || violation.impact === 'critical').map((violation) => violation.id))
     .toEqual([]);
   await page.getByRole('button', { name: 'Отметить все прочитанными' }).click();

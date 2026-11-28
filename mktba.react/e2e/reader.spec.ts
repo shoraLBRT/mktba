@@ -260,10 +260,7 @@ test('an article page has no serious or critical accessibility violations (O-10)
   await page.goto('/salat');
   await expect(page.getByRole('heading', { name: 'Салат', level: 1 })).toBeVisible();
 
-  // Colour contrast is R-17 (#141); the rest must stay clean.
-  const { violations } = await new AxeBuilder({ page })
-    .disableRules(['color-contrast'])
-    .analyze();
+  const { violations } = await new AxeBuilder({ page }).analyze();
   const serious = violations
     .filter((violation) => violation.impact === 'serious' || violation.impact === 'critical')
     .map((violation) => `${violation.id}: ${violation.nodes.map((node) => node.target.join(' ')).join(', ')}`);
@@ -310,10 +307,7 @@ test('the home page has no serious or critical accessibility violations (R-05)',
   await page.goto('/');
   await expect(page.getByRole('main').getByRole('region', { name: 'Разделы' })).toBeVisible();
 
-  // Colour contrast is R-17 (#141); the rest must stay clean.
-  const { violations } = await new AxeBuilder({ page })
-    .disableRules(['color-contrast'])
-    .analyze();
+  const { violations } = await new AxeBuilder({ page }).analyze();
   const serious = violations
     .filter((violation) => violation.impact === 'serious' || violation.impact === 'critical')
     .map((violation) => `${violation.id}: ${violation.nodes.map((node) => node.target.join(' ')).join(', ')}`);
@@ -382,7 +376,7 @@ test('the table of contents follows the scroll, headings and paragraphs have lin
   await expect(page).toHaveURL(/#p-\d+$/);
   await expect(page.getByText('Вступление без заголовка.')).toBeInViewport();
 
-  const { violations } = await new AxeBuilder({ page }).disableRules(['color-contrast']).analyze();
+  const { violations } = await new AxeBuilder({ page }).analyze();
   expect(violations
     .filter((violation) => violation.impact === 'serious' || violation.impact === 'critical')
     .map((violation) => violation.id)).toEqual([]);
@@ -414,7 +408,7 @@ test('the bottom of an article leads to its children and neighbours and stays ac
   const related = page.getByRole('navigation', { name: 'Связанные статьи' });
   await expect(related.getByRole('link', { name: `Раздел перехода ${stamp}` })).toBeVisible();
 
-  const { violations } = await new AxeBuilder({ page }).disableRules(['color-contrast']).analyze();
+  const { violations } = await new AxeBuilder({ page }).analyze();
   expect(violations
     .filter((violation) => violation.impact === 'serious' || violation.impact === 'critical')
     .map((violation) => violation.id)).toEqual([]);
@@ -476,7 +470,7 @@ test('the navigation tree remembers collapsed sections, opens the path to the cu
   await page.keyboard.press('ArrowLeft');
   await expect(chapterLink).toBeHidden();
 
-  const { violations } = await new AxeBuilder({ page }).disableRules(['color-contrast']).analyze();
+  const { violations } = await new AxeBuilder({ page }).analyze();
   expect(violations
     .filter((violation) => violation.impact === 'serious' || violation.impact === 'critical')
     .map((violation) => violation.id)).toEqual([]);
@@ -493,9 +487,9 @@ test('the navigation tree remembers collapsed sections, opens the path to the cu
   expect(html).toContain(`href="/${leaf.slug}"`);
 });
 
-/** Serious and critical axe violations inside `scope`. Colour contrast is R-17 (#141). */
+/** Serious and critical axe violations inside `scope`. Colour contrast included (R-17, #141). */
 const seriousViolations = async (page: Page, scope: string): Promise<string[]> => {
-  const { violations } = await new AxeBuilder({ page }).include(scope).disableRules(['color-contrast']).analyze();
+  const { violations } = await new AxeBuilder({ page }).include(scope).analyze();
   return violations
     .filter((violation) => violation.impact === 'serious' || violation.impact === 'critical')
     .map((violation) => `${violation.id}: ${violation.nodes.map((node) => node.target.join(' ')).join(', ')}`);

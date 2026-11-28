@@ -222,7 +222,7 @@ const FeedbackPage = () => {
             {FEEDBACK_TYPES.map((option, index) => (
               <label
                 key={option}
-                className="flex cursor-pointer items-center gap-2 rounded-xl border border-[var(--color-border-soft)] bg-surface px-3 py-2 text-sm text-[var(--color-ink-strong)] has-[:checked]:border-[var(--color-brand-forest)] has-[:checked]:bg-[var(--color-brand-forest-soft)] has-[:focus-visible]:ring-4 has-[:focus-visible]:ring-[var(--color-focus-ring)]"
+                className="flex cursor-pointer items-center gap-2 rounded-xl border border-[var(--color-border-soft)] bg-surface px-3 py-2 text-sm text-[var(--color-ink-strong)] has-[:checked]:border-[var(--color-brand-forest)] has-[:checked]:bg-[var(--color-brand-forest-soft)] has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-[var(--color-focus-ring)]"
               >
                 <input
                   ref={index === 0 ? firstTypeRef : undefined}

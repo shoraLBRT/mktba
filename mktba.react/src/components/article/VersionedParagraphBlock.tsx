@@ -4,7 +4,7 @@ import { Link } from 'react-router';
 import { formatMessage } from '../../localization';
 import { useLocale } from '../../localization/hooks';
 import { getSchoolPalette, type SchoolPaletteKey } from '../mazhab/schoolPalette';
-import { TAB_KEY_STEPS } from '../../shared/tabKeys';
+import { directionOf, tabKeyStep } from '../../shared/tabKeys';
 
 /** One switchable opinion inside a paragraph slot. */
 export type OpinionTab = {
@@ -53,7 +53,7 @@ export const VersionedParagraphBlock = ({
   const panelId = (index: number) => `${idPrefix}-panel-${index}`;
 
   const handleTabKeyDown = (event: KeyboardEvent<HTMLButtonElement>, index: number) => {
-    const step = TAB_KEY_STEPS[event.key];
+    const step = tabKeyStep(event.key, directionOf(event.currentTarget));
     if (!step) return;
     event.preventDefault();
     const nextIndex = step(index, tabs.length);

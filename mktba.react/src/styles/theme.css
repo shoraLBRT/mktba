@@ -12,13 +12,17 @@
   --color-ink-strong: #1c1b18;
   --color-ink-default: #2c2b26;
   --color-ink-muted: #6b6a65;
-  --color-ink-subtle: #9b9a95;
+  /* R-17 (#141): every ink meets WCAG AA (4.5:1) on every page background in both themes;
+     `themeContrast.test.ts` checks it. */
+  --color-ink-subtle: #6d6c66;
   --color-brand-forest: #2d6a4f;
   --color-brand-forest-strong: #1f513a;
   --color-brand-forest-soft: #eef7f2;
   --color-border-soft: #e2e1dc;
   --color-border-mute: #eeede8;
-  --color-focus-ring: rgba(45, 106, 79, 0.2);
+  /* The keyboard focus indicator (R-17, #141): opaque and at least 3:1 on every page background
+     (WCAG 1.4.11). The global `:focus-visible` outline and the form controls' `ring` draw it. */
+  --color-focus-ring: #4f8a6e;
   --color-search-mark: #fdf0b8;
   /* Text and icons on a brand-forest fill (primary buttons, the infobox header, badges). */
   --color-on-brand: #ffffff;
@@ -84,14 +88,14 @@
     --color-ink-strong: #f2f1ec;
     --color-ink-default: #e0dfd8;
     --color-ink-muted: #aeada6;
-    --color-ink-subtle: #908f89;
+    --color-ink-subtle: #93928c;
     --color-brand-forest: #6cc497;
     --color-brand-forest-strong: #8ed4ae;
     --color-brand-forest-soft: #1c2d24;
     --color-border-soft: #363732;
     --color-border-mute: #2a2b27;
-    --color-focus-ring: rgba(108, 196, 151, 0.32);
-    --color-search-mark: #5e4c10;
+    --color-focus-ring: #6cc497;
+    --color-search-mark: #4a3c0c;
     --color-on-brand: #0f2219;
     --color-on-brand-muted: #1d3f2d;
     --color-brand-forest-border: #2f4a3b;
@@ -155,14 +159,14 @@
   --color-ink-strong: #f2f1ec;
   --color-ink-default: #e0dfd8;
   --color-ink-muted: #aeada6;
-  --color-ink-subtle: #908f89;
+  --color-ink-subtle: #93928c;
   --color-brand-forest: #6cc497;
   --color-brand-forest-strong: #8ed4ae;
   --color-brand-forest-soft: #1c2d24;
   --color-border-soft: #363732;
   --color-border-mute: #2a2b27;
-  --color-focus-ring: rgba(108, 196, 151, 0.32);
-  --color-search-mark: #5e4c10;
+  --color-focus-ring: #6cc497;
+  --color-search-mark: #4a3c0c;
   --color-on-brand: #0f2219;
   --color-on-brand-muted: #1d3f2d;
   --color-brand-forest-border: #2f4a3b;

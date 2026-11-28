@@ -3,7 +3,7 @@ import { Plus, Star, Trash2 } from 'lucide-react';
 import { formatMessage } from '../../localization';
 import { useLocale } from '../../localization/hooks';
 import { cn } from '../../shared/lib/cn';
-import { TAB_KEY_STEPS } from '../../shared/tabKeys';
+import { TAB_KEY_STEPS, directionOf, tabKeyStep } from '../../shared/tabKeys';
 import type { SchoolDto } from '../../shared/types/ApiTypes';
 import { canAssignSchools, opinionTabLabel, uncoveredSchools } from './draftHelpers';
 import { OpinionSourcesEditor } from './OpinionSourcesEditor';
@@ -264,7 +264,7 @@ export const OpinionBlockEditor = ({
   const selectTab = (index: number) => onFocusTarget({ blockId: block.id, localId: block.variants[index].localId });
 
   const handleTabKeyDown = (event: KeyboardEvent<HTMLButtonElement>, index: number) => {
-    const step = TAB_KEY_STEPS[event.key];
+    const step = tabKeyStep(event.key, directionOf(event.currentTarget));
     if (!step) return;
     event.preventDefault();
     const nextIndex = step(index, block.variants.length);
