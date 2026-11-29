@@ -20,15 +20,14 @@ import AdminScholarReviewPage from '../pages/admin/AdminScholarReviewPage';
 import AdminScholarReviewDetailPage from '../pages/admin/AdminScholarReviewDetailPage';
 import AdminReviewQueuePage from '../pages/admin/AdminReviewQueuePage';
 import AdminSessionsPage from '../pages/admin/AdminSessionsPage';
-import AdminSourcesPage from '../pages/admin/AdminSourcesPage';
-import AdminTagsPage from '../pages/admin/AdminTagsPage';
+import AdminDirectoriesPage from '../pages/admin/AdminDirectoriesPage';
 import AdminTrashPage from '../pages/admin/AdminTrashPage';
 import AdminAuditLogPage from '../pages/admin/AdminAuditLogPage';
 import AdminCommentsPage from '../pages/admin/AdminCommentsPage';
 import AdminUsersPage from '../pages/admin/AdminUsersPage';
 import AdminLayout from '../layouts/AdminLayout';
 import { AdminIndexRoute, AdminSectionRoute } from '../layouts/AdminRouteGuards';
-import { ADMIN_SECTIONS, type AdminSectionId } from '../layouts/adminSections';
+import { ADMIN_SECTIONS, LEGACY_DIRECTORY_PATHS, type AdminSectionId } from '../layouts/adminSections';
 import { useSession } from '../services/session';
 import { useHydrated } from '../shared/useHydrated';
 import { APP_CONSTANTS } from '../constants/AppConstants';
@@ -38,8 +37,7 @@ const SECTION_PAGES: Record<AdminSectionId, ReactElement> = {
   dashboard: <AdminDashboardPage />,
   articles: <AdminArticlesPage />,
   mine: <AdminMyArticlesPage />,
-  tags: <AdminTagsPage />,
-  sources: <AdminSourcesPage />,
+  directories: <AdminDirectoriesPage />,
   review: <AdminReviewQueuePage />,
   comments: <AdminCommentsPage />,
   users: <AdminUsersPage />,
@@ -89,9 +87,13 @@ export const AdminRoutes = () => (
       {ADMIN_SECTIONS.filter((section) => section.id !== 'dashboard').map((section) => (
         <Route
           key={section.id}
-          path={underAdmin(section.path)}
+          // «Справочники» (A-05, #148) has its own pages under its path.
+          path={section.id === 'directories' ? `${underAdmin(section.path)}/*` : underAdmin(section.path)}
           element={<AdminSectionRoute policy={section.policy}>{SECTION_PAGES[section.id]}</AdminSectionRoute>}
         />
+      ))}
+      {Object.entries(LEGACY_DIRECTORY_PATHS).map(([path, target]) => (
+        <Route key={path} path={path} element={<Navigate to={target} replace />} />
       ))}
       <Route
         path="articles/tree"

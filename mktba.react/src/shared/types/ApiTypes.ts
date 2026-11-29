@@ -12,6 +12,7 @@ export type ParagraphReadDto = Schemas['ParagraphReadDto'];
 export type SchoolDto = Schemas['SchoolDto'];
 export type SchoolCreateDto = Schemas['SchoolCreateDto'];
 export type SchoolUpdateDto = Schemas['SchoolUpdateDto'];
+export type SchoolDirectoryEntryDto = Schemas['SchoolDirectoryEntryDto'];
 export type SchoolScholarArticleDto = Schemas['SchoolScholarArticleDto'];
 export type SourceDto = Schemas['SourceDto'];
 export type SourceKind = Schemas['SourceKind'];

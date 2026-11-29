@@ -5,7 +5,7 @@ import { NoticeBanner } from '../../components/admin/NoticeBanner';
 import { useNotice } from '../../components/admin/useNotice';
 import { APP_CONSTANTS } from '../../constants/AppConstants';
 import { useLocale } from '../../localization/hooks';
-import { getTags, mergeTag, renameTag } from '../../services/tagService';
+import { deleteTag, getTags, mergeTag, renameTag } from '../../services/tagService';
 import { extractApiErrorMessage } from '../../shared/api-client/apiError';
 import { tagHref } from '../../shared/slug';
 import type { TagDto } from '../../shared/types/ApiTypes';
@@ -22,10 +22,14 @@ type TagRowProps = {
   busy: boolean;
   onRename: (tag: TagDto, name: string, slug: string) => void;
   onMerge: (tag: TagDto, into: TagDto) => void;
+  onDelete: (tag: TagDto) => void;
 };
 
-/** One tag: its page, its article count, a rename form and a merge into another tag of its language. */
-const TagRow = ({ tag, mergeTargets, busy, onRename, onMerge }: TagRowProps) => {
+/**
+ * One tag: its page, its article count, a rename form and a merge into another tag of its language;
+ * a tag no article carries can be deleted (A-05, #148).
+ */
+const TagRow = ({ tag, mergeTargets, busy, onRename, onMerge, onDelete }: TagRowProps) => {
   const t = useLocale().adminTags;
   const [name, setName] = useState(tag.name);
   const [slug, setSlug] = useState(tag.slug);
@@ -42,6 +46,20 @@ const TagRow = ({ tag, mergeTargets, busy, onRename, onMerge }: TagRowProps) => 
         <span className="text-xs text-[var(--color-ink-subtle)]">
           {t.meta.replace('{locale}', tag.locale).replace('{count}', String(tag.articleCount))}
         </span>
+        {tag.articleCount === 0 && (
+          <Button
+            variant="danger"
+            className="ms-auto"
+            disabled={busy}
+            onClick={() => {
+              if (window.confirm(t.deleteConfirm.replace('{name}', tag.name))) {
+                onDelete(tag);
+              }
+            }}
+          >
+            {t.delete.replace('{name}', tag.name)}
+          </Button>
+        )}
       </div>
       <form
         className="flex flex-wrap items-end gap-2"
@@ -97,8 +115,9 @@ const TagRow = ({ tag, mergeTargets, busy, onRename, onMerge }: TagRowProps) => 
 };
 
 /**
- * `/admin/tags` (M-06, #70): every tag with its article count, renamed or merged into another tag of
- * its language. Admins only, as in the API; neither action writes a revision.
+ * `/admin/directories/tags` (M-06, #70; under «Справочники» since A-05, #148): every tag with its
+ * article count, renamed or merged into another tag of its language, or deleted when no article
+ * carries it. Admins only, as in the API; no action writes a revision.
  */
 const AdminTagsPage = () => {
   const locale = useLocale();
@@ -122,7 +141,13 @@ const AdminTagsPage = () => {
     onError: (error) => showNotice('error', extractApiErrorMessage(error)),
     onSettled: settle,
   });
-  const busy = renameMutation.isPending || mergeMutation.isPending;
+  const deleteMutation = useMutation({
+    mutationFn: (tag: TagDto) => deleteTag(tag.id),
+    onSuccess: (_, tag) => showNotice('success', t.deleted.replace('{name}', tag.name)),
+    onError: (error) => showNotice('error', extractApiErrorMessage(error)),
+    onSettled: settle,
+  });
+  const busy = renameMutation.isPending || mergeMutation.isPending || deleteMutation.isPending;
 
   return (
     <div className="space-y-4">
@@ -150,6 +175,7 @@ const AdminTagsPage = () => {
                 busy={busy}
                 onRename={(target, name, slug) => renameMutation.mutate({ tag: target, name, slug })}
                 onMerge={(target, into) => mergeMutation.mutate({ tag: target, into })}
+                onDelete={(target) => deleteMutation.mutate(target)}
               />
             ))}
           </ul>

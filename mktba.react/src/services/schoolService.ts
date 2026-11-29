@@ -1,6 +1,6 @@
 import { articleLocaleQuery, DEFAULT_LANGUAGE, type Language } from '../localization/language';
 import apiClient from '../shared/api-client/ApiClient';
-import type { SchoolCreateDto, SchoolDto, SchoolUpdateDto } from '../shared/types/ApiTypes';
+import type { SchoolCreateDto, SchoolDirectoryEntryDto, SchoolDto, SchoolUpdateDto } from '../shared/types/ApiTypes';
 
 /**
  * The canonical schools named in a language (I-07, #111): the English names for `en`, the Russian ones
@@ -21,6 +21,12 @@ export const getSchoolsByArticleId = async (articleId: number): Promise<SchoolDt
 /** The directory of scholar opinions an author picks from (M-08, #116), by name. */
 export const getScholarOpinions = async (): Promise<SchoolDto[]> => {
   const response = await apiClient.get<SchoolDto[]>('/schools/custom');
+  return response.data;
+};
+
+/** The admin's directory (A-05, #148): the system schools, then every scholar opinion, each with its article count. */
+export const getSchoolDirectory = async (): Promise<SchoolDirectoryEntryDto[]> => {
+  const response = await apiClient.get<SchoolDirectoryEntryDto[]>('/schools/directory');
   return response.data;
 };
 

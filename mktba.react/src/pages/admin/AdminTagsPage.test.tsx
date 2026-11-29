@@ -3,12 +3,12 @@ import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-li
 import { MemoryRouter } from 'react-router';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { LocalizationProvider } from '../../localization/provider';
-import { getTags, mergeTag, renameTag } from '../../services/tagService';
+import { deleteTag, getTags, mergeTag, renameTag } from '../../services/tagService';
 import { ApiError, translateApiError } from '../../shared/api-client/apiError';
 import type { TagDto } from '../../shared/types/ApiTypes';
 import AdminTagsPage from './AdminTagsPage';
 
-vi.mock('../../services/tagService', () => ({ getTags: vi.fn(), renameTag: vi.fn(), mergeTag: vi.fn() }));
+vi.mock('../../services/tagService', () => ({ getTags: vi.fn(), renameTag: vi.fn(), mergeTag: vi.fn(), deleteTag: vi.fn() }));
 
 const fiqh: TagDto = { id: 1, locale: 'ru', name: 'Фикх', slug: 'fikkh', articleCount: 3 };
 const fiqhTypo: TagDto = { id: 2, locale: 'ru', name: 'Фиких', slug: 'fikikh', articleCount: 1 };
@@ -33,6 +33,7 @@ afterEach(() => {
   vi.mocked(getTags).mockReset();
   vi.mocked(renameTag).mockReset();
   vi.mocked(mergeTag).mockReset();
+  vi.mocked(deleteTag).mockReset();
 });
 
 describe('AdminTagsPage', () => {
@@ -88,5 +89,20 @@ describe('AdminTagsPage', () => {
     expect(confirm).toHaveBeenCalledWith('Перенести статьи с тега «Фиких» на «Фикх» и удалить «Фиких»?');
     await waitFor(() => expect(mergeTag).toHaveBeenCalledWith(2, { intoTagId: 1 }));
     expect(await screen.findByText('Теги объединены в «Фикх».')).toBeTruthy();
+  });
+  it('given a tag no article carries, when deleted after confirming (A-05), then only it offers the button and it is deleted', async () => {
+    const unused: TagDto = { id: 4, locale: 'ru', name: 'Старый', slug: 'staryj', articleCount: 0 };
+    vi.mocked(getTags).mockResolvedValue([fiqh, unused]);
+    vi.mocked(deleteTag).mockResolvedValue();
+    const confirm = vi.spyOn(window, 'confirm').mockReturnValue(true);
+    renderPage();
+
+    const row = await screen.findByTestId('tag-row-4');
+    expect(within(screen.getByTestId('tag-row-1')).queryByRole('button', { name: /Удалить тег/ })).toBeNull();
+    fireEvent.click(within(row).getByRole('button', { name: 'Удалить тег «Старый»' }));
+
+    expect(confirm).toHaveBeenCalledWith('Удалить тег «Старый»? Ни одна статья его не использует.');
+    await waitFor(() => expect(deleteTag).toHaveBeenCalledWith(4));
+    expect(await screen.findByText('Тег удалён: «Старый».')).toBeTruthy();
   });
 });

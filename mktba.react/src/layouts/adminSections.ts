@@ -1,7 +1,7 @@
-import { ArchiveRestore, BadgeCheck, Bell, Bot, ClipboardCheck, ClipboardList, FolderTree, GraduationCap, KeyRound, LayoutDashboard, Library, MessageSquareWarning, MonitorSmartphone, NotebookPen, ScrollText, Tags, Trash2, UserRound, type LucideIcon } from 'lucide-react';
+import { ArchiveRestore, BadgeCheck, Bell, Bot, ClipboardCheck, ClipboardList, FolderTree, GraduationCap, KeyRound, LayoutDashboard, Library, MessageSquareWarning, MonitorSmartphone, NotebookPen, ScrollText, Trash2, UserRound, type LucideIcon } from 'lucide-react';
 import type { RolePolicy } from '../auth/roleAccess';
 
-export type AdminSectionId = 'dashboard' | 'articles' | 'mine' | 'tags' | 'sources' | 'review' | 'comments' | 'users' | 'scholarReview' | 'articleReviews' | 'sessions' | 'notifications' | 'profile' | 'scholar' | 'ai' | 'trash' | 'audit' | 'maintenance';
+export type AdminSectionId = 'dashboard' | 'articles' | 'mine' | 'directories' | 'review' | 'comments' | 'users' | 'scholarReview' | 'articleReviews' | 'sessions' | 'notifications' | 'profile' | 'scholar' | 'ai' | 'trash' | 'audit' | 'maintenance';
 
 export type AdminSection = {
   id: AdminSectionId;
@@ -17,9 +17,9 @@ export const ADMIN_SECTIONS: readonly AdminSection[] = [
   { id: 'dashboard', path: '/admin', policy: 'canEditArticles', icon: LayoutDashboard },
   { id: 'articles', path: '/admin/articles', policy: 'canEditArticles', icon: FolderTree },
   { id: 'mine', path: '/admin/my-articles', policy: 'canEditArticles', icon: NotebookPen },
-  { id: 'tags', path: '/admin/tags', policy: 'canEditAnyArticle', icon: Tags },
-  // E-09 (#145): the shared directory of sources; editing or deleting an entry is the admins' (as in the API).
-  { id: 'sources', path: '/admin/sources', policy: 'canEditAnyArticle', icon: Library },
+  // A-05 (#148): one entry for the shared directories — tags, schools and scholars, sources (`DIRECTORY_TABS`);
+  // changing or deleting an entry is the admins' (as in the API). Its pages sit under its path, so it stays lit.
+  { id: 'directories', path: '/admin/directories', policy: 'canEditAnyArticle', icon: Library },
   { id: 'review', path: '/admin/review', policy: 'canReviewArticles', icon: ClipboardCheck },
   // C-02 (#128): comments held for moderation, reported or hidden, and comment bans.
   { id: 'comments', path: '/admin/comments', policy: 'canModerateComments', icon: MessageSquareWarning },
@@ -42,6 +42,21 @@ export const ADMIN_SECTIONS: readonly AdminSection[] = [
 
 export const adminSectionPath = (id: AdminSectionId): string =>
   ADMIN_SECTIONS.find((section) => section.id === id)!.path;
+
+export type DirectoryTabId = 'tags' | 'schools' | 'sources';
+
+/** The directories under «Справочники» (A-05, #148), in tab order; the first is where the section opens. */
+export const DIRECTORY_TABS: readonly { id: DirectoryTabId; path: string }[] = [
+  { id: 'tags', path: '/admin/directories/tags' },
+  { id: 'schools', path: '/admin/directories/schools' },
+  { id: 'sources', path: '/admin/directories/sources' },
+];
+
+/** The directories' addresses before A-05 grouped them, so old links keep working. */
+export const LEGACY_DIRECTORY_PATHS: Readonly<Record<string, string>> = {
+  tags: '/admin/directories/tags',
+  sources: '/admin/directories/sources',
+};
 
 /** Where the old single-page admin's `?section=` values now live, so bookmarked links keep working. */
 const LEGACY_SECTION_PATHS: Record<string, string> = {

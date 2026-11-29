@@ -1,10 +1,10 @@
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { NoticeBanner } from '../../components/admin/NoticeBanner';
 import { useNotice } from '../../components/admin/useNotice';
 import { formatMessage } from '../../localization';
 import { useLocale } from '../../localization/hooks';
-import { deleteSource, searchSources, updateSource } from '../../services/sourceService';
+import { createSource, deleteSource, searchSources, updateSource } from '../../services/sourceService';
 import { extractApiErrorMessage } from '../../shared/api-client/apiError';
 import type { SourceDto, SourceKind, SourceWriteDto } from '../../shared/types/ApiTypes';
 import { Button } from '../../shared/ui/Button';
@@ -25,6 +25,66 @@ const toWrite = (source: SourceDto): SourceWriteDto => ({
   url: source.url ?? '',
 });
 
+const EMPTY_SOURCE: SourceWriteDto = { kind: 'Book', title: '', author: '', details: '', url: '' };
+
+type SourceFormProps = {
+  label: string;
+  initial: SourceWriteDto;
+  busy: boolean;
+  submitLabel: string;
+  onSubmit: (payload: SourceWriteDto) => void;
+  /** More buttons after the submit one. */
+  children?: ReactNode;
+};
+
+/** The fields of an entry as a form: a row of the list, or the form that adds one (A-05, #148). */
+const SourceForm = ({ label, initial, busy, submitLabel, onSubmit, children }: SourceFormProps) => {
+  const locale = useLocale();
+  const t = locale.sourceDirectory;
+  const kinds = locale.addArticleEditor.sources.kinds;
+  const [draft, setDraft] = useState<SourceWriteDto>(initial);
+  const changed = (Object.keys(initial) as (keyof SourceWriteDto)[]).some((key) => (draft[key] ?? '') !== (initial[key] ?? ''));
+  const update = (patch: Partial<SourceWriteDto>) => setDraft((current) => ({ ...current, ...patch }));
+
+  return (
+    <form
+      className="grid gap-2 sm:grid-cols-2"
+      aria-label={label}
+      onSubmit={(event) => {
+        event.preventDefault();
+        onSubmit(draft);
+      }}
+    >
+      <label className={labelClass}>
+        {t.kindLabel}
+        <select value={draft.kind} className={selectClass} onChange={(event) => update({ kind: event.target.value as SourceKind })}>
+          {SOURCE_KINDS.map((kind) => <option key={kind} value={kind}>{kinds[kind]}</option>)}
+        </select>
+      </label>
+      <label className={labelClass}>
+        {t.titleLabel}
+        <Input value={draft.title} maxLength={300} required className="mt-1" onChange={(event) => update({ title: event.target.value })} />
+      </label>
+      <label className={labelClass}>
+        {t.authorLabel}
+        <Input value={draft.author ?? ''} maxLength={200} className="mt-1" onChange={(event) => update({ author: event.target.value })} />
+      </label>
+      <label className={labelClass}>
+        {t.detailsLabel}
+        <Input value={draft.details ?? ''} maxLength={500} className="mt-1" onChange={(event) => update({ details: event.target.value })} />
+      </label>
+      <label className={`${labelClass} sm:col-span-2`}>
+        {t.urlLabel}
+        <Input type="url" value={draft.url ?? ''} maxLength={2048} className="mt-1" onChange={(event) => update({ url: event.target.value })} />
+      </label>
+      <div className="flex flex-wrap gap-2 sm:col-span-2">
+        <Button type="submit" disabled={busy || !changed || !draft.title.trim()}>{submitLabel}</Button>
+        {children}
+      </div>
+    </form>
+  );
+};
+
 type SourceRowProps = {
   source: SourceDto;
   busy: boolean;
@@ -34,70 +94,39 @@ type SourceRowProps = {
 
 /** One directory entry: its fields as a form, saved or deleted. */
 const SourceRow = ({ source, busy, onSave, onDelete }: SourceRowProps) => {
-  const locale = useLocale();
-  const t = locale.sourceDirectory;
-  const kinds = locale.addArticleEditor.sources.kinds;
-  const [draft, setDraft] = useState<SourceWriteDto>(() => toWrite(source));
-  const saved = toWrite(source);
-  const changed = (Object.keys(saved) as (keyof SourceWriteDto)[]).some((key) => (draft[key] ?? '') !== (saved[key] ?? ''));
-  const update = (patch: Partial<SourceWriteDto>) => setDraft((current) => ({ ...current, ...patch }));
+  const t = useLocale().sourceDirectory;
 
   return (
     <li className="py-4" data-testid={`source-row-${source.id}`}>
-      <form
-        className="grid gap-2 sm:grid-cols-2"
-        aria-label={formatMessage(t.rowLabel, { title: source.title })}
-        onSubmit={(event) => {
-          event.preventDefault();
-          onSave(source, draft);
-        }}
+      <SourceForm
+        label={formatMessage(t.rowLabel, { title: source.title })}
+        initial={toWrite(source)}
+        busy={busy}
+        submitLabel={t.save}
+        onSubmit={(payload) => onSave(source, payload)}
       >
-        <label className={labelClass}>
-          {t.kindLabel}
-          <select value={draft.kind} className={selectClass} onChange={(event) => update({ kind: event.target.value as SourceKind })}>
-            {SOURCE_KINDS.map((kind) => <option key={kind} value={kind}>{kinds[kind]}</option>)}
-          </select>
-        </label>
-        <label className={labelClass}>
-          {t.titleLabel}
-          <Input value={draft.title} maxLength={300} required className="mt-1" onChange={(event) => update({ title: event.target.value })} />
-        </label>
-        <label className={labelClass}>
-          {t.authorLabel}
-          <Input value={draft.author ?? ''} maxLength={200} className="mt-1" onChange={(event) => update({ author: event.target.value })} />
-        </label>
-        <label className={labelClass}>
-          {t.detailsLabel}
-          <Input value={draft.details ?? ''} maxLength={500} className="mt-1" onChange={(event) => update({ details: event.target.value })} />
-        </label>
-        <label className={`${labelClass} sm:col-span-2`}>
-          {t.urlLabel}
-          <Input type="url" value={draft.url ?? ''} maxLength={2048} className="mt-1" onChange={(event) => update({ url: event.target.value })} />
-        </label>
-        <div className="flex flex-wrap gap-2 sm:col-span-2">
-          <Button type="submit" disabled={busy || !changed || !draft.title.trim()}>{t.save}</Button>
-          <Button
-            variant="danger"
-            disabled={busy}
-            onClick={() => {
-              if (window.confirm(formatMessage(t.deleteConfirm, { title: source.title }))) {
-                onDelete(source);
-              }
-            }}
-          >
-            {t.delete}
-          </Button>
-        </div>
-      </form>
+        <Button
+          variant="danger"
+          disabled={busy}
+          onClick={() => {
+            if (window.confirm(formatMessage(t.deleteConfirm, { title: source.title }))) {
+              onDelete(source);
+            }
+          }}
+        >
+          {t.delete}
+        </Button>
+      </SourceForm>
     </li>
   );
 };
 
 /**
- * `/admin/sources` (E-09, #145): the shared directory of sources, searched by title or author and
- * narrowed by kind; an entry is edited (every article citing it shows the change) or deleted. A
- * cited entry is not deleted — the API refuses with `source_in_use`, shown as the notice. Admins
- * only, as in the API; new entries are added by authors from the editor's picker.
+ * `/admin/directories/sources` (E-09, #145; under «Справочники» since A-05, #148): the shared
+ * directory of sources, searched by title or author and narrowed by kind; an entry is added (as
+ * authors do from the editor's picker), edited (every article citing it shows the change) or
+ * deleted. A cited entry is not deleted — the API refuses with `source_in_use`, shown as the notice.
+ * Admins only, as in the API.
  */
 const AdminSourcesPage = () => {
   const locale = useLocale();
@@ -127,7 +156,18 @@ const AdminSourcesPage = () => {
     onError: (error) => showNotice('error', extractApiErrorMessage(error)),
     onSettled: settle,
   });
-  const busy = saveMutation.isPending || deleteMutation.isPending;
+  // The create form starts again empty after each addition.
+  const [createKey, setCreateKey] = useState(0);
+  const createMutation = useMutation({
+    mutationFn: (payload: SourceWriteDto) => createSource(payload),
+    onSuccess: (created) => {
+      setCreateKey((key) => key + 1);
+      showNotice('success', formatMessage(t.created, { title: created.title }));
+    },
+    onError: (error) => showNotice('error', extractApiErrorMessage(error)),
+    onSettled: settle,
+  });
+  const busy = saveMutation.isPending || deleteMutation.isPending || createMutation.isPending;
 
   return (
     <div className="space-y-4">
@@ -136,6 +176,17 @@ const AdminSourcesPage = () => {
         <h1 className="text-xl font-bold tracking-tight text-[var(--color-ink-strong)]">{t.title}</h1>
         <p className="mt-2 text-sm text-[var(--color-ink-muted)]">{t.description}</p>
       </div>
+      <Card className="p-6">
+        <h2 className="m-0 mb-3 text-base font-semibold text-[var(--color-ink-strong)]">{t.createTitle}</h2>
+        <SourceForm
+          key={createKey}
+          label={t.createTitle}
+          initial={EMPTY_SOURCE}
+          busy={busy}
+          submitLabel={t.create}
+          onSubmit={(payload) => createMutation.mutate(payload)}
+        />
+      </Card>
       <Card className="p-6">
         <div className="flex flex-wrap items-end gap-2">
           <label className={labelClass}>

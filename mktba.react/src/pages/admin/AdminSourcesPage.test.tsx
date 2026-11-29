@@ -3,12 +3,12 @@ import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-li
 import { MemoryRouter } from 'react-router';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { LocalizationProvider } from '../../localization/provider';
-import { deleteSource, searchSources, updateSource } from '../../services/sourceService';
+import { createSource, deleteSource, searchSources, updateSource } from '../../services/sourceService';
 import { ApiError } from '../../shared/api-client/apiError';
 import type { SourceDto } from '../../shared/types/ApiTypes';
 import AdminSourcesPage from './AdminSourcesPage';
 
-vi.mock('../../services/sourceService', () => ({ searchSources: vi.fn(), updateSource: vi.fn(), deleteSource: vi.fn() }));
+vi.mock('../../services/sourceService', () => ({ searchSources: vi.fn(), updateSource: vi.fn(), deleteSource: vi.fn(), createSource: vi.fn() }));
 
 const bukhari: SourceDto = { id: 1, kind: 'HadithCollection', title: 'Сахих', author: 'аль-Бухари' };
 const quran: SourceDto = { id: 2, kind: 'Quran', title: 'Коран' };
@@ -30,6 +30,7 @@ afterEach(() => {
   vi.mocked(searchSources).mockReset();
   vi.mocked(updateSource).mockReset();
   vi.mocked(deleteSource).mockReset();
+  vi.mocked(createSource).mockReset();
 });
 
 describe('AdminSourcesPage', () => {
@@ -72,5 +73,20 @@ describe('AdminSourcesPage', () => {
     expect(confirm).toHaveBeenCalledWith('Удалить источник «Сахих» из справочника?');
     await waitFor(() => expect(deleteSource).toHaveBeenCalledWith(1));
     expect(await screen.findByText('На источник есть ссылки в статьях (3). Сначала уберите их.')).toBeTruthy();
+  });
+  it('given a new entry, when added on the page (A-05), then it is created and the form starts again empty', async () => {
+    vi.mocked(searchSources).mockResolvedValue([]);
+    vi.mocked(createSource).mockResolvedValue({ id: 3, kind: 'Book', title: 'Рияд ас-салихин', author: 'ан-Навави' });
+    renderPage();
+
+    const form = await screen.findByRole('form', { name: 'Новый источник' });
+    fireEvent.change(within(form).getByLabelText('Название'), { target: { value: 'Рияд ас-салихин' } });
+    fireEvent.change(within(form).getByLabelText('Автор'), { target: { value: 'ан-Навави' } });
+    fireEvent.click(within(form).getByRole('button', { name: 'Добавить' }));
+
+    await waitFor(() =>
+      expect(createSource).toHaveBeenCalledWith({ kind: 'Book', title: 'Рияд ас-салихин', author: 'ан-Навави', details: '', url: '' }));
+    expect(await screen.findByText('Источник добавлен: «Рияд ас-салихин».')).toBeTruthy();
+    expect((within(screen.getByRole('form', { name: 'Новый источник' })).getByLabelText('Название') as HTMLInputElement).value).toBe('');
   });
 });

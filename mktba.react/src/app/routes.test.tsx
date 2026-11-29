@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { createRoutesStub, useLocation } from 'react-router';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import App from '../root';
@@ -38,6 +38,9 @@ vi.mock('../pages/admin/AdminUsersPage', () => ({ default: () => <p>admin-users-
 vi.mock('../pages/admin/AdminSessionsPage', () => ({ default: () => <p>admin-sessions-page</p> }));
 vi.mock('../pages/admin/AdminMaintenancePage', () => ({ default: () => <p>admin-maintenance-page</p> }));
 vi.mock('../pages/admin/AdminNotificationsPage', () => ({ default: () => <p>admin-notifications-page</p> }));
+vi.mock('../pages/admin/AdminTagsPage', () => ({ default: () => <p>admin-tags-page</p> }));
+vi.mock('../pages/admin/AdminSchoolsPage', () => ({ default: () => <p>admin-schools-page</p> }));
+vi.mock('../pages/admin/AdminSourcesPage', () => ({ default: () => <p>admin-sources-page</p> }));
 vi.mock('../services/notificationService', () => ({ getUnreadNotificationCount: vi.fn(async () => 0) }));
 
 const signInAs = (role: UserRole) => {
@@ -392,8 +395,7 @@ describe('AdminLayout', () => {
       'Обзор',
       'Статьи',
       'Мои статьи',
-      'Теги',
-      'Источники',
+      'Справочники',
       'Модерация',
       'Комментарии',
       'Пользователи и приглашения',
@@ -468,6 +470,24 @@ describe('AdminLayout', () => {
     fireEvent.click(section('Обзор'));
     expect(await screen.findByText('admin-dashboard-page')).toBeTruthy();
     expect(current()).toEqual(['Обзор']);
+  });
+
+  // A-05 (#148): one menu entry for the directories; its tabs are pages under its path, and the old addresses redirect.
+  it('given an admin, when an old directory address opens and a tab is clicked, then «Справочники» stays highlighted', async () => {
+    signInAs('Admin');
+    renderAt('/admin/tags');
+
+    expect(await screen.findByText('admin-tags-page')).toBeTruthy();
+    const current = () =>
+      [...sectionLinks()].filter((link) => link.getAttribute('aria-current') === 'page').map((link) => link.textContent);
+    expect(current()).toEqual(['Справочники']);
+    const tabs = screen.getByRole('navigation', { name: 'Справочники' });
+    expect(within(tabs).getAllByRole('link').map((link) => link.textContent)).toEqual(['Теги', 'Школы и учёные', 'Источники']);
+
+    fireEvent.click(within(tabs).getByRole('link', { name: 'Школы и учёные' }));
+    expect(await screen.findByText('admin-schools-page')).toBeTruthy();
+    expect(current()).toEqual(['Справочники']);
+    expect(within(tabs).getByRole('link', { name: 'Школы и учёные' }).getAttribute('aria-current')).toBe('page');
   });
 
   it('given an author on an admin-only URL, when it opens, then shows the 403 view instead of the page', async () => {
