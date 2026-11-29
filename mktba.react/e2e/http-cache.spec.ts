@@ -47,7 +47,7 @@ test('an anonymous API read is revalidated by its ETag; a signed-in one is no-st
   const etag = anonymous.headers()['etag'];
   expect((await request.get(`${API_URL}/articles/recent`, { headers: { 'If-None-Match': etag } })).status()).toBe(304);
 
-  const { headers } = await publishArticle(request, `Кеш API ${Date.now()}`, null);
+  const { headers } = await publishArticle(request, `Кеш API ${Date.now()}`, [{ order: 1, opinions: [{ content: 'Текст', isDefault: true, schoolIds: [] }] }]);
   expect((await request.get(`${API_URL}/articles/recent`, { headers: { 'If-None-Match': etag } })).status()).toBe(200);
 
   const signedIn = await request.get(`${API_URL}/articles/recent`, { headers });
