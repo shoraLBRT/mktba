@@ -3,13 +3,13 @@ import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/re
 import { MemoryRouter, Route, Routes } from 'react-router';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { LocalizationProvider } from '../../localization/provider';
-import { changeArticleStatus, getReviewQueue } from '../../services/adminService';
+import { changeArticleStatus, decidePendingEdit, getReviewQueue } from '../../services/adminService';
 import { compareArticleRevisions, getArticleRevision } from '../../services/Article/revisionService';
 import { getSchoolsByArticleId, getSystemSchools } from '../../services/schoolService';
 import type { ArticleReadDto, ArticleRevisionDto, ArticleSnapshotDto, ReviewQueueItemDto } from '../../shared/types/ApiTypes';
 import AdminReviewArticlePage from './AdminReviewArticlePage';
 
-vi.mock('../../services/adminService', () => ({ getReviewQueue: vi.fn(), changeArticleStatus: vi.fn() }));
+vi.mock('../../services/adminService', () => ({ getReviewQueue: vi.fn(), changeArticleStatus: vi.fn(), decidePendingEdit: vi.fn() }));
 vi.mock('../../services/Article/revisionService', () => ({ compareArticleRevisions: vi.fn(), getArticleRevision: vi.fn() }));
 vi.mock('../../services/schoolService', () => ({ getSystemSchools: vi.fn(), getSchoolsByArticleId: vi.fn() }));
 
@@ -25,6 +25,7 @@ const item = (overrides: Partial<ReviewQueueItemDto> = {}): ReviewQueueItemDto =
   publishedAt: null,
   latestRevisionNumber: 2,
   publishedRevisionNumber: null,
+  isEditOfPublished: false,
   ...overrides,
 });
 
@@ -60,6 +61,7 @@ afterEach(() => {
   cleanup();
   vi.mocked(getReviewQueue).mockReset();
   vi.mocked(changeArticleStatus).mockReset();
+  vi.mocked(decidePendingEdit).mockReset();
   vi.mocked(compareArticleRevisions).mockReset();
   vi.mocked(getArticleRevision).mockReset();
 });
@@ -105,6 +107,21 @@ describe('AdminReviewArticlePage', () => {
 
     await waitFor(() => expect(changeArticleStatus).toHaveBeenCalledWith(7, 'Draft', 'Добавьте источники'));
     expect(await screen.findByText('Статья «Намаз» возвращена автору.')).toBeTruthy();
+  });
+
+  it('given an edit of a published article, when approved, then the edit is decided by its newest revision and the status is not moved', async () => {
+    vi.mocked(getReviewQueue).mockResolvedValue([item({ publishedRevisionNumber: 4, latestRevisionNumber: 6, isEditOfPublished: true })]);
+    vi.mocked(compareArticleRevisions).mockResolvedValue({ from: revision(4, 'Старый текст'), to: revision(6, 'Новый текст') });
+    vi.mocked(decidePendingEdit).mockResolvedValue({ id: 7, title: 'Намаз', status: 'Published' } as ArticleReadDto);
+
+    renderPage();
+
+    expect(await screen.findByText(/читатели видят ревизию 4, пока правку не одобрят/)).toBeTruthy();
+    fireEvent.click(await screen.findByRole('button', { name: 'Одобрить и опубликовать' }));
+
+    await waitFor(() => expect(decidePendingEdit).toHaveBeenCalledWith(7, 'approve', 6, ''));
+    expect(changeArticleStatus).not.toHaveBeenCalled();
+    expect(await screen.findByText('Правка статьи «Намаз» опубликована.')).toBeTruthy();
   });
 
   it('given an article no longer in the queue, when opened, then says so', async () => {

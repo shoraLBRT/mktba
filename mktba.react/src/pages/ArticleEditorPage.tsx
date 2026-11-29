@@ -374,8 +374,8 @@ const ArticleEditor: React.FC<{ mode: ArticleEditorMode }> = ({ mode }) => {
   const reloadAfterConflict = async (keepEdits: boolean) => {
     setIsReloadingAfterConflict(true);
     try {
-      const fresh = await getArticleContentById(articleId!);
-      queryClient.setQueryData([APP_CONSTANTS.QUERY_KEYS.ARTICLE_CONTENT, articleId], fresh);
+      const fresh = await getArticleContentById(articleId!, { edit: true });
+      queryClient.setQueryData([APP_CONSTANTS.QUERY_KEYS.ARTICLE_CONTENT, articleId, 'edit'], fresh);
       const saved = articleDraftFromDto(fresh);
       setBaseline(saved);
       setVersion(fresh.version ?? null);
@@ -651,8 +651,8 @@ const ArticleEditor: React.FC<{ mode: ArticleEditorMode }> = ({ mode }) => {
    * the editor reloads it and makes it the baseline, and the edits it replaced go with their copy.
    */
   const reloadAfterRestore = async (from: number, created: ArticleRevisionSummaryDto) => {
-    const fresh = await getArticleContentById(articleId!);
-    queryClient.setQueryData([APP_CONSTANTS.QUERY_KEYS.ARTICLE_CONTENT, articleId], fresh);
+    const fresh = await getArticleContentById(articleId!, { edit: true });
+    queryClient.setQueryData([APP_CONSTANTS.QUERY_KEYS.ARTICLE_CONTENT, articleId, 'edit'], fresh);
     const restored = articleDraftFromDto(fresh);
     clearDraftCopies();
     setVersion(fresh.version ?? null);
@@ -1046,6 +1046,8 @@ const ArticleEditor: React.FC<{ mode: ArticleEditorMode }> = ({ mode }) => {
               status={articleId !== null ? (
                 <ArticleStatusPanel
                   articleId={articleId}
+                  pendingEdit={mode.kind === 'edit' ? mode.article.pendingEdit ?? null : null}
+                  editsNeedReview={!can('canReviewArticles')}
                   hasUnsavedChanges={hasUnsavedChanges}
                   beforeChange={saveBeforeStatusChange}
                   disabled={isLocked || saveMutation.isPending}
@@ -1242,8 +1244,8 @@ const ArticleEditor: React.FC<{ mode: ArticleEditorMode }> = ({ mode }) => {
 const EditArticleLoader: React.FC<{ articleId: number }> = ({ articleId }) => {
   const locale = useLocale();
   const articleQuery = useQuery({
-    queryKey: [APP_CONSTANTS.QUERY_KEYS.ARTICLE_CONTENT, articleId],
-    queryFn: () => getArticleContentById(articleId),
+    queryKey: [APP_CONSTANTS.QUERY_KEYS.ARTICLE_CONTENT, articleId, 'edit'],
+    queryFn: () => getArticleContentById(articleId, { edit: true }),
     enabled: !Number.isNaN(articleId),
   });
 

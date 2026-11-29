@@ -102,6 +102,18 @@ public enum AuditAction
     /// message's number. Neither the address nor the text is logged.
     /// </summary>
     FeedbackReplied = 23,
+
+    /// <summary>
+    /// A reviewer approved an edit of a Published article (A-04b, #253): <see cref="AuditLogEntry.FromValue"/> →
+    /// <see cref="AuditLogEntry.ToValue"/> are the revision numbers readers were and are now served.
+    /// </summary>
+    ArticleEditApproved = 24,
+
+    /// <summary>
+    /// A reviewer returned an edit of a Published article to its author (A-04b, #253): <see cref="AuditLogEntry.ToValue"/>
+    /// is the returned revision's number, <see cref="AuditLogEntry.FromValue"/> the one readers stay on.
+    /// </summary>
+    ArticleEditReturned = 25,
 }
 
 /// <summary>

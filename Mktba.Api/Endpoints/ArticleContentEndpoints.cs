@@ -11,14 +11,16 @@ namespace Mktba.Api.Endpoints
         {
             var group = builder.MapGroup("/articles").WithTags("ArticleContent");
 
-            group.MapGet("/{id:int}/content", async (int id, ClaimsPrincipal user, ArticleContentService service) =>
+            group.MapGet("/{id:int}/content", async (int id, bool? edit, ClaimsPrincipal user, ArticleContentService service) =>
             {
-                var content = await service.GetContentByArticleIdAsync(id, user.ToArticleViewer());
+                var content = await service.GetContentByArticleIdAsync(id, user.ToArticleViewer(), edit == true);
                 return Results.Ok(content);
             })
             .WithDescription(
                 "An article the caller may not read answers 404 article_not_found, or 410 article_gone "
-                + "when it was published and is now Archived.")
+                + "when it was published and is now Archived. Readers get what is published; with edit=true "
+                + "someone who may edit a Published article with an edit waiting for review (A-04b, #253) gets "
+                + "that newest revision instead, with pendingEdit set.")
             .Produces<ArticleContentDto>()
             .ProducesApiProblem(StatusCodes.Status404NotFound, StatusCodes.Status410Gone);
 
@@ -53,7 +55,8 @@ namespace Mktba.Api.Endpoints
 
             group.MapPut("/{id:int}/content", async (int id, ArticleContentDto dto, ClaimsPrincipal user, HttpResponse response, ArticleContentService service) =>
             {
-                var (success, error, version) = await service.SaveContentAsync(id, dto, user.GetUserId());
+                var viewer = user.ToArticleViewer();
+                var (success, error, version) = await service.SaveContentAsync(id, dto, user.GetUserId(), canPublish: viewer.ReviewsArticles);
                 if (!success) return ApiProblemResults.Problem(StatusCodes.Status400BadRequest, error!);
                 response.Headers.ETag = VersionTag(version);
                 return Results.NoContent();
@@ -62,7 +65,9 @@ namespace Mktba.Api.Endpoints
             .WithDescription(
                 "Admins may save any article, authors only those they wrote or co-author (403 forbidden "
                 + "for a Published article of someone else, 404 article_not_found for their other drafts). "
-                + "A save of a Published article is live at once; review of such edits is D4 (#20). "
+                + "A save of a Published article by an admin is live at once; by an author it is a revision "
+                + "waiting for review (A-04b, #253): readers keep the published content until a reviewer "
+                + "approves it (POST /articles/{id}/pending-edit/approve). "
                 + "E-16 (#146): expectedVersion is the version the edits are based on; when the article was "
                 + "saved since, the answer is 409 article_version_conflict and nothing changes. The 204 "
                 + "carries the new version as its ETag header (\"7\"), the base of the next save.")
@@ -106,7 +111,8 @@ namespace Mktba.Api.Endpoints
                 Results.Ok(await service.RestoreAsync(id, number, dto.Comment, user.GetUserId(), user.ToArticleViewer(), dto.ExpectedVersion)))
             .WithSummary("Rolls the article back to a revision by saving it as a new revision.")
             .WithDescription(
-                "The working copy is replaced with the revision's snapshot and a new revision is written; "
+                "The working copy is replaced with the revision's snapshot and a new revision is written (by an "
+                + "author on a Published article, a revision waiting for review, A-04b #253); "
                 + "no revision is changed or deleted. Answers 400 when the snapshot no longer fits, e.g. "
                 + "its slug now belongs to another article or a related article was deleted, and 409 "
                 + "article_version_conflict when expectedVersion is set and the article was saved since.")

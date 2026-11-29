@@ -56,7 +56,9 @@ const ReviewQueueRow = ({ item }: { item: ReviewQueueItemDto }) => {
           {item.authorDisplayName ? formatMessage(t.byAuthor, { name: item.authorDisplayName }) : t.noAuthor} · {submitted}
         </p>
         <p className="m-0 text-xs text-[var(--color-ink-muted)]">
-          {item.publishedRevisionNumber == null
+          {item.isEditOfPublished && item.publishedRevisionNumber != null
+            ? formatMessage(t.editOfPublished, { number: item.publishedRevisionNumber })
+            : item.publishedRevisionNumber == null
             ? t.newArticle
             : formatMessage(t.republished, { number: item.publishedRevisionNumber })}
         </p>

@@ -181,6 +181,11 @@
     /// those sharing most tags first, then the article's siblings in the tree; at most 5. Null when
     /// the article has related links, or nothing fits. Ignored on update.
     /// </param>
+    /// <param name="PendingEdit">
+    /// Read only (A-04b, #253): set on the editor's read (<c>edit=true</c>) of a Published article with
+    /// an edit waiting for review, whose content the read then gives instead of the published one.
+    /// Null otherwise. Ignored on update.
+    /// </param>
     public record ArticleContentDto(
         int Id,
         string Title,
@@ -206,8 +211,25 @@
         int? Version = null,
         int? ExpectedVersion = null,
         List<ArticleLinkCardDto>? MentionedIn = null,
-        List<ArticleLinkCardDto>? SuggestedLinks = null
+        List<ArticleLinkCardDto>? SuggestedLinks = null,
+        ArticlePendingEditDto? PendingEdit = null
     );
+
+    /// <summary>
+    /// An edit of a Published article waiting for review (A-04b, #253), as the editor reads it: the
+    /// content around it is the newest revision, while readers are served <paramref name="PublishedRevisionNumber"/>.
+    /// </summary>
+    /// <param name="RevisionNumber">The newest revision: what approval publishes.</param>
+    /// <param name="PublishedRevisionNumber">The revision readers are served.</param>
+    /// <param name="ReturnedAt">When a reviewer returned the edit; null while it waits for review.</param>
+    /// <param name="ReturnedByDisplayName">Who returned it.</param>
+    /// <param name="ReturnComment">The reviewer's comment on the return.</param>
+    public record ArticlePendingEditDto(
+        int RevisionNumber,
+        int PublishedRevisionNumber,
+        DateTime? ReturnedAt = null,
+        string? ReturnedByDisplayName = null,
+        string? ReturnComment = null);
 
     /// <summary>An article another one leads to (O-11, #155): its reader page is <c>/{Slug}</c> in its locale.</summary>
     public record ArticleLinkCardDto(int Id, string Title, string Slug);

@@ -41,6 +41,13 @@ namespace Mktba.Infrastructure.Repositories
                 .Select(s => s.Id)
                 .ToListAsync(cancellationToken)).ToHashSet();
 
+        /// <summary>The directory entries of these ids that exist, untracked, by id.</summary>
+        public async Task<Dictionary<int, Source>> GetSourcesAsync(IReadOnlyCollection<int> sourceIds, CancellationToken cancellationToken = default)
+            => await _context.Sources
+                .AsNoTracking()
+                .Where(s => sourceIds.Contains(s.Id))
+                .ToDictionaryAsync(s => s.Id, cancellationToken);
+
         public Task<int> CountAsync(CancellationToken cancellationToken = default)
             => _dbSet.CountAsync(cancellationToken);
 

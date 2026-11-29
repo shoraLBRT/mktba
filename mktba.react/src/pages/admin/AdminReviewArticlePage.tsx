@@ -6,7 +6,7 @@ import { APP_CONSTANTS } from '../../constants/AppConstants';
 import { formatMessage } from '../../localization';
 import { useFormat, useLocale } from '../../localization/hooks';
 import { DEFAULT_LANGUAGE } from '../../localization/language';
-import { changeArticleStatus, getReviewQueue } from '../../services/adminService';
+import { changeArticleStatus, decidePendingEdit, getReviewQueue } from '../../services/adminService';
 import { compareArticleRevisions, getArticleRevision } from '../../services/Article/revisionService';
 import { getSchoolsByArticleId, getSystemSchools } from '../../services/schoolService';
 import { extractApiErrorMessage } from '../../shared/api-client/apiError';
@@ -33,16 +33,19 @@ const AdminReviewArticlePage = () => {
   const t = locale.adminReview;
   const format = useFormat();
   const queryClient = useQueryClient();
-  const [decided, setDecided] = useState<{ target: ArticleStatus; title: string } | null>(null);
+  const [decided, setDecided] = useState<{ target: ArticleStatus; title: string; edit: boolean } | null>(null);
 
   const queueQuery = useQuery({ queryKey: REVIEW_QUEUE_QUERY_KEY, queryFn: getReviewQueue, enabled: decided === null });
   const item = queueQuery.data?.find((entry) => entry.id === numericId);
 
   const mutation = useMutation({
+    // A-04b (#253): an edit of a Published article is decided on its own, the article stays Published.
     mutationFn: ({ target, comment }: { target: ArticleStatus; comment: string }) =>
-      changeArticleStatus(numericId, target, comment),
+      item?.isEditOfPublished
+        ? decidePendingEdit(numericId, target === 'Published' ? 'approve' : 'return', item.latestRevisionNumber, comment)
+        : changeArticleStatus(numericId, target, comment),
     onSuccess: async (article, { target }) => {
-      setDecided({ target, title: article.title });
+      setDecided({ target, title: article.title, edit: item?.isEditOfPublished === true });
       await invalidateArticleQueries(queryClient);
     },
   });
@@ -57,7 +60,12 @@ const AdminReviewArticlePage = () => {
     return (
       <div className="space-y-4">
         <p role="status" className="m-0 rounded-2xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-900">
-          {formatMessage(decided.target === 'Published' ? t.approved : t.returned, { title: decided.title })}
+          {formatMessage(
+            decided.edit
+              ? decided.target === 'Published' ? t.editApproved : t.editReturned
+              : decided.target === 'Published' ? t.approved : t.returned,
+            { title: decided.title },
+          )}
         </p>
         {backLink}
       </div>
@@ -93,6 +101,11 @@ const AdminReviewArticlePage = () => {
         {item.authorDisplayName ? formatMessage(t.byAuthor, { name: item.authorDisplayName }) : t.noAuthor}
         {item.submittedAt ? ` · ${formatMessage(t.submittedAt, { date: format.date(item.submittedAt, 'longDateTime') })}` : null}
       </p>
+      {item.isEditOfPublished && item.publishedRevisionNumber != null ? (
+        <p className="m-0 text-sm text-[var(--color-ink-muted)]">
+          {formatMessage(t.editOfPublished, { number: item.publishedRevisionNumber })}
+        </p>
+      ) : null}
       <ReviewComparisonCard item={item} />
       <ReviewDecisionCard
         pending={mutation.isPending}

@@ -143,6 +143,12 @@ public static class AppErrors
         new("article_status_transition_invalid", $"An article cannot move from {from} to {to}.",
             With(("from", from.ToString()), ("to", to.ToString())));
 
+    public static AppError ArticlePendingEditNotFound =>
+        new("article_pending_edit_not_found", "The article has no edit waiting for review.");
+
+    public static AppError ArticlePendingEditChanged(int latest) =>
+        new("article_pending_edit_changed", $"The edit has changed since: revision {latest} is the latest.", With(("latest", latest)));
+
     public static AppError ArticleStatusCommentTooLong => new(
         "article_status_comment_too_long",
         $"A status change comment must be at most {Infrastructure.Data.MktbaDbContext.StatusChangeCommentMaxLength} characters.",

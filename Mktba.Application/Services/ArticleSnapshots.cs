@@ -35,7 +35,8 @@ namespace Mktba.Application.Services
                     .Select(p => new ArticleSnapshotParagraphDto(
                         p.Order,
                         p.Opinions
-                            .OrderBy(o => o.Id)
+                            // An opinion not saved yet (id 0, an edit waiting for review) after the saved ones, as a save would number it.
+                            .OrderBy(o => o.Id == 0 ? int.MaxValue : o.Id)
                             .Select(o => new ArticleSnapshotOpinionDto(
                                 o.Content,
                                 o.IsDefault,

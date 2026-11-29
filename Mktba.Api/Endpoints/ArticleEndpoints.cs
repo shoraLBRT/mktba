@@ -201,9 +201,35 @@ namespace Mktba.Api.Endpoints
                 + "newest revision (what approval publishes) and the revision last published, if any, so the "
                 + "two can be compared through GET /articles/{id}/revisions/compare. locale filters to one "
                 + "language (an unsupported one answers 400 locale_unsupported); without it every language is listed. "
-                + "Approve or return through POST /articles/{id}/status.")
+                + "Approve or return through POST /articles/{id}/status. An item with isEditOfPublished is an "
+                + "edit of a Published article (A-04b, #253): readers keep the published revision meanwhile; "
+                + "approve or return it through POST /articles/{id}/pending-edit/approve or /return.")
             .Produces<List<ReviewQueueItemDto>>()
             .ProducesApiProblem(StatusCodes.Status400BadRequest)
+            .RequireAuthorization(Policies.CanReviewArticles);
+
+            group.MapPost("/{id:int}/pending-edit/approve", async (int id, ArticlePendingEditDecisionDto dto, ClaimsPrincipal user, ArticleService service) =>
+                Results.Ok(await service.DecidePendingEditAsync(id, approve: true, dto.RevisionNumber, user.ToArticleViewer(), user.GetUserId(), dto.Comment)))
+            .WithSummary("Publishes the edit of a Published article waiting for review.")
+            .WithDescription(
+                "A-04b (#253): readers are served revisionNumber from now on — it must be the newest revision, "
+                + "else 409 article_pending_edit_changed. 404 article_pending_edit_not_found when the article "
+                + "has no edit waiting for review; 400 when the revision no longer fits (e.g. its slug was taken "
+                + "since). The optional comment (at most 2000 characters) is kept in the status log.")
+            .Produces<ArticleReadDto>()
+            .ProducesApiProblem(StatusCodes.Status400BadRequest, StatusCodes.Status404NotFound, StatusCodes.Status409Conflict)
+            .RequireAuthorization(Policies.CanReviewArticles);
+
+            group.MapPost("/{id:int}/pending-edit/return", async (int id, ArticlePendingEditDecisionDto dto, ClaimsPrincipal user, ArticleService service) =>
+                Results.Ok(await service.DecidePendingEditAsync(id, approve: false, dto.RevisionNumber, user.ToArticleViewer(), user.GetUserId(), dto.Comment)))
+            .WithSummary("Returns the edit of a Published article to its author.")
+            .WithDescription(
+                "A-04b (#253): readers stay on the published revision; the edit leaves the queue until its "
+                + "author saves again, and the editor shows the comment. revisionNumber must be the newest "
+                + "revision (409 article_pending_edit_changed); 404 article_pending_edit_not_found when there "
+                + "is no edit waiting for review or it was already returned.")
+            .Produces<ArticleReadDto>()
+            .ProducesApiProblem(StatusCodes.Status400BadRequest, StatusCodes.Status404NotFound, StatusCodes.Status409Conflict)
             .RequireAuthorization(Policies.CanReviewArticles);
 
             group.MapPost("/{id:int}/move", async (int id, ArticleMoveDto dto, ArticleService service) =>

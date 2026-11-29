@@ -43,6 +43,19 @@ namespace Mktba.Application.DTOs
         public string? Comment { get; set; }
     }
 
+    /// <summary>A reviewer's decision on an edit of a Published article (A-04b, #253).</summary>
+    public class ArticlePendingEditDecisionDto
+    {
+        /// <summary>
+        /// The newest revision the reviewer compared; a newer one saved since answers 409
+        /// article_pending_edit_changed, so what is approved is what was read.
+        /// </summary>
+        public int RevisionNumber { get; set; }
+
+        /// <summary>Optional note kept in the status log, such as the reason for a return; at most 2000 characters.</summary>
+        public string? Comment { get; set; }
+    }
+
     /// <summary>One logged status move of an article (A-04, #87).</summary>
     public class ArticleStatusChangeEntryDto
     {
@@ -73,6 +86,11 @@ namespace Mktba.Application.DTOs
         public int LatestRevisionNumber { get; set; }
         /// <summary>The revision last published, to compare with; null when the article was never published.</summary>
         public int? PublishedRevisionNumber { get; set; }
+        /// <summary>
+        /// An edit of a Published article (A-04b, #253): the article stays on the site as published until
+        /// the edit is approved (POST /articles/{id}/pending-edit/approve) or returned (.../return).
+        /// </summary>
+        public bool IsEditOfPublished { get; set; }
     }
 
     /// <summary>Request to move an article to another parent and/or position among its siblings.</summary>

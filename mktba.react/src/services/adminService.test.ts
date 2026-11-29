@@ -44,7 +44,7 @@ describe('tree writes through the content save', () => {
 
     await renameArticle(3, ' Время намаза ');
 
-    expect(apiClient.get).toHaveBeenCalledWith('/articles/3/content');
+    expect(apiClient.get).toHaveBeenCalledWith('/articles/3/content', { params: { edit: true } });
     expect(apiClient.put).toHaveBeenCalledWith('/articles/3/content', { ...content, title: 'Время намаза', expectedVersion: 4 });
   });
 });

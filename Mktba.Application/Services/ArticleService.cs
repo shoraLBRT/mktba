@@ -15,11 +15,14 @@ namespace Mktba.Application.Services
         private readonly TimeProvider _clock;
         private readonly ISearchEngineNotifier _searchEngines;
         private readonly AuditLogRepository _auditLog;
+        private readonly ArticleContentService? _content;
 
         public ArticleService(
-            ArticleRepository articleRepository, IMapper mapper, TimeProvider clock, ISearchEngineNotifier searchEngines, AuditLogRepository auditLog)
+            ArticleRepository articleRepository, IMapper mapper, TimeProvider clock, ISearchEngineNotifier searchEngines, AuditLogRepository auditLog,
+            ArticleContentService? content = null)
         {
             _auditLog = auditLog;
+            _content = content;
             _articleRepository = articleRepository;
             _mapper = mapper;
             _clock = clock;
@@ -144,6 +147,7 @@ namespace Mktba.Application.Services
                 PublishedAt = row.PublishedAt,
                 LatestRevisionNumber = row.LatestRevisionNumber,
                 PublishedRevisionNumber = row.PublishedRevisionNumber,
+                IsEditOfPublished = row.IsEditOfPublished,
             }).ToList();
         }
 
@@ -178,6 +182,14 @@ namespace Mktba.Application.Services
             if (!ArticleStatusTransitions.IsAllowed(article.Status, target))
             {
                 throw new ValidationException(AppErrors.ArticleStatusTransitionInvalid(article.Status, target));
+            }
+
+            // A-04b (#253): leaving Published, an edit waiting for review becomes the working copy, so the
+            // article is edited and later published from its newest revision, as every non-Published one is.
+            if (article.Status == ArticleStatus.Published && target != ArticleStatus.Published && _content is not null
+                && await _articleRepository.GetPendingEditAsync(id) is { } pending)
+            {
+                await _content.ApplyRevisionAsync(id, pending.LatestRevisionNumber, _ => Task.CompletedTask);
             }
 
             var now = _clock.GetUtcNow().UtcDateTime;
@@ -216,6 +228,94 @@ namespace Mktba.Application.Services
             if (wasPublished || target == ArticleStatus.Published)
             {
                 _searchEngines.ArticleChanged(article.Locale, article.Slug);
+            }
+
+            return await WithLastStatusChangeAsync(ToReadDto(article, viewer), article, viewer);
+        }
+
+        /// <summary>
+        /// A reviewer's decision on the edit of a Published article waiting for review (A-04b, #253).
+        /// Approval brings what readers are served to the newest revision — the working copy, search
+        /// text, links and tags with it — and moves <see cref="Article.PublishedRevisionId"/> there; a
+        /// return leaves readers on the published revision and the edit with its author, out of the queue
+        /// until their next save. Both are logged as a Published → Published <see cref="ArticleStatusChange"/>
+        /// with the newest revision's number and <paramref name="comment"/>, and in the audit log, in the
+        /// same save. Who may decide is checked by the API (reviewers only).
+        /// </summary>
+        /// <exception cref="NotFoundException">No such article, or it has no edit waiting for review (article_pending_edit_not_found).</exception>
+        /// <exception cref="ConflictException">A newer revision than <paramref name="revisionNumber"/> was saved (article_pending_edit_changed).</exception>
+        /// <exception cref="ValidationException">The comment is too long, or the newest revision no longer fits (approval).</exception>
+        public async Task<ArticleReadDto> DecidePendingEditAsync(
+            int id, bool approve, int revisionNumber, ArticleViewer viewer, int? decidedById = null, string? comment = null)
+        {
+            var trimmedComment = string.IsNullOrWhiteSpace(comment) ? null : comment.Trim();
+            if (trimmedComment is { Length: > Infrastructure.Data.MktbaDbContext.StatusChangeCommentMaxLength })
+            {
+                throw new ValidationException(AppErrors.ArticleStatusCommentTooLong);
+            }
+
+            var article = await _articleRepository.GetByIdWithCoAuthorsAsync(id)
+                ?? throw new NotFoundException(AppErrors.ArticleNotFound);
+            var pending = await _articleRepository.GetPendingEditAsync(id);
+            if (pending is null || (!approve && pending.ReturnedAt is not null))
+            {
+                throw new NotFoundException(AppErrors.ArticlePendingEditNotFound);
+            }
+
+            if (pending.LatestRevisionNumber != revisionNumber)
+            {
+                throw new ConflictException(AppErrors.ArticlePendingEditChanged(pending.LatestRevisionNumber));
+            }
+
+            var now = _clock.GetUtcNow().UtcDateTime;
+            async Task LogAsync()
+            {
+                await _articleRepository.AddStatusChangeAsync(new ArticleStatusChange
+                {
+                    ArticleId = id,
+                    FromStatus = ArticleStatus.Published,
+                    ToStatus = ArticleStatus.Published,
+                    ChangedById = decidedById,
+                    ChangedAt = now,
+                    RevisionNumber = pending.LatestRevisionNumber,
+                    Comment = trimmedComment,
+                });
+                _auditLog.Add(new AuditLogEntry
+                {
+                    OccurredAt = now,
+                    ActorId = decidedById,
+                    Action = approve ? AuditAction.ArticleEditApproved : AuditAction.ArticleEditReturned,
+                    ArticleId = id,
+                    ArticleTitle = article.Title,
+                    FromValue = pending.PublishedRevisionNumber.ToString(System.Globalization.CultureInfo.InvariantCulture),
+                    ToValue = pending.LatestRevisionNumber.ToString(System.Globalization.CultureInfo.InvariantCulture),
+                });
+            }
+
+            if (approve)
+            {
+                var content = _content ?? throw new InvalidOperationException("Approving an edit needs the content service.");
+                var oldSlug = article.Slug;
+                await content.ApplyRevisionAsync(
+                    id,
+                    pending.LatestRevisionNumber,
+                    async applied =>
+                    {
+                        applied.PublishedRevisionId = pending.LatestRevisionId;
+                        await LogAsync();
+                    },
+                    pending.LatestAuthorId,
+                    pending.PublishedRevisionId);
+                _searchEngines.ArticleChanged(article.Locale, article.Slug);
+                if (oldSlug != article.Slug)
+                {
+                    _searchEngines.ArticleChanged(article.Locale, oldSlug);
+                }
+            }
+            else
+            {
+                await LogAsync();
+                await _articleRepository.SaveChangesAsync();
             }
 
             return await WithLastStatusChangeAsync(ToReadDto(article, viewer), article, viewer);

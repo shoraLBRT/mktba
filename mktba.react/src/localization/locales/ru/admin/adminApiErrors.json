@@ -74,6 +74,8 @@
   "school_field_too_long": "Поле «{field}» не может быть длиннее {maxLength} символов.",
   "article_status_transition_invalid": "Статью нельзя перевести в этот статус из текущего.",
   "article_status_comment_too_long": "Комментарий к смене статуса — не длиннее {maxLength} символов.",
+  "article_pending_edit_not_found": "У статьи нет правки, ожидающей проверки.",
+  "article_pending_edit_changed": "Правку изменили, пока вы её смотрели: последняя ревизия — {latest}. Обновите страницу.",
   "article_bulk_too_many": "За один раз можно изменить не больше {max} статей.",
   "article_coauthor_is_author": "Автор статьи не может быть одновременно её соавтором.",
   "article_move_cycle": "Статью нельзя переместить внутрь неё самой или её подстатьи.",

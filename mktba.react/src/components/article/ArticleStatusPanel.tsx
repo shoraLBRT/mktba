@@ -5,7 +5,7 @@ import { formatMessage } from '../../localization';
 import { useFormat, useLocale } from '../../localization/hooks';
 import { changeArticleStatus, getArticleById } from '../../services/adminService';
 import { Button } from '../../shared/ui/Button';
-import type { ArticleReadDto, ArticleStatus } from '../../shared/types/ApiTypes';
+import type { ArticlePendingEditDto, ArticleReadDto, ArticleStatus } from '../../shared/types/ApiTypes';
 import { ArticleStatusBadge } from './ArticleStatusBadge';
 
 type ArticleStatusPanelProps = {
@@ -24,6 +24,55 @@ type ArticleStatusPanelProps = {
    */
   beforeChange?: (target: ArticleStatus) => Promise<boolean>;
   disabled?: boolean;
+  /** The edit of this Published article waiting for review, as the editor loaded it (A-04b, #253). */
+  pendingEdit?: ArticlePendingEditDto | null;
+  /** The signed-in user's saves of a Published article wait for review (they are not a reviewer). */
+  editsNeedReview?: boolean;
+};
+
+/**
+ * A-04b (#253): on a Published article, what a save does — for an author it waits for review while
+ * readers keep the published revision; a returned edit shows the reviewer's comment; a reviewer is
+ * told that an edit waiting for review is published with their save.
+ */
+export const PublishedEditNote = ({
+  status,
+  pendingEdit,
+  editsNeedReview,
+}: {
+  status: ArticleStatus;
+  pendingEdit: ArticlePendingEditDto | null;
+  editsNeedReview: boolean;
+}) => {
+  const t = useLocale().editArticlePage;
+  const format = useFormat();
+  if (status !== 'Published' || (!editsNeedReview && !pendingEdit)) {
+    return null;
+  }
+
+  const numbers = pendingEdit ? { number: pendingEdit.revisionNumber, published: pendingEdit.publishedRevisionNumber } : null;
+  return (
+    <div
+      role="status"
+      className="rounded-xl border border-[var(--color-border-soft)] bg-[var(--color-surface-muted)] px-3 py-2 text-xs text-[var(--color-ink-default)]"
+      data-testid="published-edit-note"
+    >
+      {pendingEdit?.returnedAt ? (
+        <>
+          <p className="m-0 font-semibold">{t.publishedEditReturnedTitle}</p>
+          <p className="m-0 text-[11px] text-[var(--color-ink-subtle)]">
+            {pendingEdit.returnedByDisplayName
+              ? formatMessage(t.returnedBy, { name: pendingEdit.returnedByDisplayName, date: format.date(pendingEdit.returnedAt, 'longDateTime') })
+              : format.date(pendingEdit.returnedAt, 'longDateTime')}
+          </p>
+          {pendingEdit.returnComment ? <p className="mb-0 mt-1 whitespace-pre-wrap">{pendingEdit.returnComment}</p> : null}
+        </>
+      ) : numbers ? (
+        <p className="m-0">{formatMessage(editsNeedReview ? t.publishedEditPending : t.publishedEditPendingOther, numbers)}</p>
+      ) : null}
+      {editsNeedReview ? <p className={pendingEdit ? 'mb-0 mt-1' : 'm-0'}>{t.publishedEditNeedsReview}</p> : null}
+    </div>
+  );
 };
 
 
@@ -64,6 +113,8 @@ export const ArticleStatusPanel = ({
   hasUnsavedChanges = false,
   beforeChange,
   disabled = false,
+  pendingEdit = null,
+  editsNeedReview = false,
 }: ArticleStatusPanelProps) => {
   const locale = useLocale();
   const t = locale.editArticlePage;
@@ -107,6 +158,7 @@ export const ArticleStatusPanel = ({
       </div>
       <p className="mb-0 text-[11px] text-[var(--color-ink-subtle)]">{publication.statusHints[article.status]}</p>
       <ReturnedForRevisionNote article={article} />
+      <PublishedEditNote status={article.status} pendingEdit={pendingEdit} editsNeedReview={editsNeedReview} />
       {article.allowedTransitions.length > 0 ? (
         <div className="flex flex-wrap gap-2">
           {article.allowedTransitions.map((target) => (

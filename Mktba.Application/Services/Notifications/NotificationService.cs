@@ -178,7 +178,13 @@ public sealed partial class NotificationService
     /// review the article again (D5, #115; V-05, #121). An edit that leaves a scholar's scope as it was
     /// asks nothing, and a mark already stale is not asked about again. Does not save.
     /// </summary>
-    public async Task NotifyStaleReviewsAsync(int articleId, int revisionId, int? editorId, CancellationToken cancellationToken)
+    /// <param name="previousRevisionId">
+    /// The revision readers were served before (A-04b, #253: approving an edit publishes
+    /// <paramref name="revisionId"/> in place of the one published before it); null compares with the
+    /// revision saved just before <paramref name="revisionId"/>, which must then be the latest.
+    /// </param>
+    public async Task NotifyStaleReviewsAsync(
+        int articleId, int revisionId, int? editorId, CancellationToken cancellationToken, int? previousRevisionId = null)
     {
         var article = await _db.Articles.AsNoTracking()
             .Where(candidate => candidate.Id == articleId && candidate.Status == ArticleStatus.Published && candidate.DeletedAt == null)
@@ -189,18 +195,32 @@ public sealed partial class NotificationService
             return;
         }
 
-        var revisions = await _db.ArticleRevisions.AsNoTracking()
-            .Where(revision => revision.ArticleId == articleId)
-            .OrderByDescending(revision => revision.Number)
-            .Select(revision => new { revision.Id, revision.Number })
-            .Take(2)
-            .ToListAsync(cancellationToken);
-        if (revisions.Count < 2 || revisions[0].Id != revisionId)
+        int previousId;
+        if (previousRevisionId is int given)
         {
-            return;
+            if (given == revisionId)
+            {
+                return;
+            }
+
+            previousId = given;
+        }
+        else
+        {
+            var revisions = await _db.ArticleRevisions.AsNoTracking()
+                .Where(revision => revision.ArticleId == articleId)
+                .OrderByDescending(revision => revision.Number)
+                .Select(revision => new { revision.Id, revision.Number })
+                .Take(2)
+                .ToListAsync(cancellationToken);
+            if (revisions.Count < 2 || revisions[0].Id != revisionId)
+            {
+                return;
+            }
+
+            previousId = revisions[1].Id;
         }
 
-        var previousId = revisions[1].Id;
         var reviews = await _db.ArticleReviews.AsNoTracking()
             .Where(review => review.ArticleId == articleId
                 && review.Scholar.Role == UserRole.Scholar

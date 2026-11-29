@@ -46,7 +46,56 @@ namespace Mktba.Application.Services
         /// </summary>
         /// <exception cref="GoneException"><c>article_gone</c>: not visible, and Archived after it had been published.</exception>
         /// <exception cref="NotFoundException">No such article, or it is not visible.</exception>
-        public async Task<ArticleContentDto> GetContentByArticleIdAsync(int articleId, ArticleViewer viewer)
+        /// <param name="edit">
+        /// The editor's read (A-04b, #253): for a viewer who may edit a Published article with an edit
+        /// waiting for review, the content is that newest revision with <see cref="ArticleContentDto.PendingEdit"/>;
+        /// everyone else, and every other article, gets the working copy — what readers are served.
+        /// </param>
+        public async Task<ArticleContentDto> GetContentByArticleIdAsync(int articleId, ArticleViewer viewer, bool edit = false)
+        {
+            var content = await GetPublishedContentAsync(articleId, viewer);
+            if (!edit || !viewer.CanEdit(await _articleRepo.GetByIdWithCoAuthorsAsync(articleId) ?? throw new NotFoundException(AppErrors.ArticleNotFound)))
+            {
+                return content;
+            }
+
+            var pending = await _articleRepo.GetPendingEditAsync(articleId);
+            if (pending is null)
+            {
+                return content;
+            }
+
+            var revision = await _articleRepo.GetRevisionAsync(articleId, pending.LatestRevisionNumber)
+                ?? throw new NotFoundException(AppErrors.RevisionNotFound(pending.LatestRevisionNumber));
+            var snapshot = ArticleSnapshots.Deserialize(revision.Snapshot);
+            var newest = ArticleSnapshots.ToUpdate(articleId, snapshot, null, await _articleRepo.GetParagraphIdsAsync(articleId));
+            var sources = snapshot.Paragraphs
+                .SelectMany(p => p.Opinions)
+                .SelectMany(o => o.Sources ?? [])
+                .DistinctBy(s => s.SourceId)
+                .Select(s => new SourceDto(s.SourceId, s.Kind, s.Title, s.Author, s.Details, s.Url))
+                .ToList();
+            return content with
+            {
+                Title = newest.Title,
+                Paragraphs = newest.Paragraphs,
+                Infobox = newest.Infobox,
+                Summary = newest.Summary,
+                Tags = newest.Tags,
+                RelatedLinks = newest.RelatedLinks,
+                Slug = newest.Slug,
+                Seo = newest.Seo ?? content.Seo,
+                Sources = sources,
+                PendingEdit = new ArticlePendingEditDto(
+                    pending.LatestRevisionNumber,
+                    pending.PublishedRevisionNumber,
+                    pending.ReturnedAt,
+                    pending.ReturnedByDisplayName,
+                    pending.ReturnComment),
+            };
+        }
+
+        private async Task<ArticleContentDto> GetPublishedContentAsync(int articleId, ArticleViewer viewer)
         {
             var article = await _articleRepo.GetByIdWithContentAsync(articleId);
             if (article is null)
@@ -351,10 +400,11 @@ namespace Mktba.Application.Services
         /// with <c>source_not_found</c>. True (restoring a revision): such citations are left out, so a
         /// source deleted since does not block the rollback.
         /// </param>
+        /// <param name="canPublish">See <see cref="SaveContentAsync"/>.</param>
         public async Task<(bool Success, AppError? Error)> UpdateContentAsync(
-            int articleId, ArticleContentDto dto, int? authorId, bool dropMissingSources = false)
+            int articleId, ArticleContentDto dto, int? authorId, bool dropMissingSources = false, bool canPublish = true)
         {
-            var (success, error, _) = await SaveContentAsync(articleId, dto, authorId, dropMissingSources);
+            var (success, error, _) = await SaveContentAsync(articleId, dto, authorId, dropMissingSources, canPublish);
             return (success, error);
         }
 
@@ -363,10 +413,67 @@ namespace Mktba.Application.Services
         /// set, must be the article's current <see cref="Article.Version"/> (E-16, #146); a save also
         /// fails when another one, based on the same version, is written first.
         /// </summary>
+        /// <param name="canPublish">
+        /// Whether the saver's edits of a Published article go live at once (a reviewer's). When false
+        /// and the article is Published, the save is an edit waiting for review (A-04b, #253): only the
+        /// revision is written, readers keep the published content (the working copy) until a reviewer
+        /// approves it through <see cref="ApplyRevisionAsync"/>.
+        /// </param>
         /// <returns>On success, the article's new version.</returns>
         /// <exception cref="ConflictException">article_version_conflict: the article was saved since that version.</exception>
-        public async Task<(bool Success, AppError? Error, int Version)> SaveContentAsync(
-            int articleId, ArticleContentDto dto, int? authorId, bool dropMissingSources = false)
+        public Task<(bool Success, AppError? Error, int Version)> SaveContentAsync(
+            int articleId, ArticleContentDto dto, int? authorId, bool dropMissingSources = false, bool canPublish = true)
+            => SaveCoreAsync(articleId, dto, authorId, dropMissingSources, canPublish ? SaveMode.Live : SaveMode.ReviewIfPublished, null);
+
+        /// <summary>
+        /// Brings the working copy — what readers are served — to revision <paramref name="number"/>
+        /// without writing a revision (A-04b, #253: approving an edit of a Published article, or settling
+        /// it when the article leaves Published). The snapshot is applied as a rollback would apply it:
+        /// citations of sources deleted since are left out. <paramref name="inTransaction"/> runs on the
+        /// tracked article after the content is flushed, in the same transaction, and its changes are saved
+        /// with it; then the scholars whose marks the published text makes stale are asked to review again,
+        /// compared with <paramref name="previousPublishedId"/>.
+        /// </summary>
+        /// <exception cref="NotFoundException">No such article or revision.</exception>
+        /// <exception cref="ValidationException">The snapshot no longer fits, e.g. its slug now belongs to another article.</exception>
+        public async Task ApplyRevisionAsync(
+            int articleId, int number, Func<Article, Task> inTransaction, int? editorId = null, int? previousPublishedId = null)
+        {
+            var revision = await _articleRepo.GetRevisionAsync(articleId, number)
+                ?? throw new NotFoundException(AppErrors.RevisionNotFound(number));
+            var dto = ArticleSnapshots.ToUpdate(
+                articleId, ArticleSnapshots.Deserialize(revision.Snapshot), null, await _articleRepo.GetParagraphIdsAsync(articleId));
+            var (success, error, _) = await SaveCoreAsync(articleId, dto, editorId, dropMissingSources: true, SaveMode.Apply, async article =>
+            {
+                await inTransaction(article);
+                await _uow.SaveChangesAsync();
+                if (_notifications is not null && previousPublishedId is int previous)
+                {
+                    await _notifications.NotifyStaleReviewsAsync(articleId, revision.Id, editorId, CancellationToken.None, previous);
+                    await _uow.SaveChangesAsync();
+                }
+            });
+            if (!success)
+            {
+                throw new ValidationException(error!);
+            }
+        }
+
+        /// <summary>How <see cref="SaveCoreAsync"/> writes.</summary>
+        private enum SaveMode
+        {
+            /// <summary>The working copy and a new revision: what readers are served changes at once.</summary>
+            Live,
+
+            /// <summary>Like <see cref="Live"/>, except for a Published article: only a revision waiting for review.</summary>
+            ReviewIfPublished,
+
+            /// <summary>Only the working copy, from a revision already written; the version stays.</summary>
+            Apply,
+        }
+
+        private async Task<(bool Success, AppError? Error, int Version)> SaveCoreAsync(
+            int articleId, ArticleContentDto dto, int? authorId, bool dropMissingSources, SaveMode mode, Func<Article, Task>? inTransaction)
         {
             if (!await ValidateArticleExistsAsync(articleId, dto.Id))
                 return (false, articleId != dto.Id ? AppErrors.ArticleIdMismatch : AppErrors.ArticleNotFound, 0);
@@ -454,6 +561,14 @@ namespace Mktba.Application.Services
                 return (false, ex.Error, 0);
             }
 
+            if (mode == SaveMode.ReviewIfPublished && article.Status == ArticleStatus.Published)
+            {
+                var pending = await BuildPendingSnapshotAsync(
+                    articleId, existingParagraphs, incomingParagraphs, dto.Title, normalizedInfobox, dto.Summary,
+                    incomingRelatedLinks, tagNames, seo, newSlug);
+                return await SavePendingAsync(article, pending, authorId, dto.EditComment);
+            }
+
             try
             {
                 await _uow.BeginTransactionAsync();
@@ -475,9 +590,31 @@ namespace Mktba.Application.Services
                     article.TranslatedFromRevision = matchedRevision;
                 }
 
+                if (mode == SaveMode.Apply)
+                {
+                    await _uow.SaveChangesAsync();
+                    if (inTransaction is not null)
+                    {
+                        await inTransaction(article);
+                    }
+
+                    await _uow.CommitAsync();
+                    return (true, null, article.Version);
+                }
+
                 article.Version++;
                 await _uow.SaveChangesAsync();
-                await WriteRevisionAsync(articleId, authorId, dto.EditComment);
+                var published = article.Status == ArticleStatus.Published;
+                var written = await WriteRevisionAsync(
+                    articleId, authorId, dto.EditComment, previousPublishedId: published ? article.PublishedRevisionId : null);
+                if (published)
+                {
+                    // A live save of a Published article is what readers are served now (A-04b, #253);
+                    // an edit waiting for review, if any, is part of it.
+                    article.PublishedRevisionId = written.Id;
+                    await _uow.SaveChangesAsync();
+                }
+
                 await DropSavedDraftAsync(authorId, articleId);
                 await _uow.CommitAsync();
                 return (true, null, article.Version);
@@ -508,6 +645,104 @@ namespace Mktba.Application.Services
             }
         }
 
+        /// <summary>
+        /// The snapshot a save would write, built on an untracked copy of the working copy so nothing
+        /// that readers are served changes (A-04b, #253). New paragraphs and opinions have no id in it
+        /// (as in snapshots before version 4); approval creates them.
+        /// </summary>
+        private async Task<ArticleSnapshotDto> BuildPendingSnapshotAsync(
+            int articleId,
+            List<Paragraph> existingParagraphs,
+            List<ParagraphDto> incomingParagraphs,
+            string title,
+            ArticleInfoboxCreateDto? infobox,
+            string? summary,
+            List<ArticleRelatedLinkCreateDto>? relatedLinks,
+            List<string> tagNames,
+            ArticleSeoDto seo,
+            string? newSlug)
+        {
+            var copy = await _articleRepo.GetByIdWithContentUntrackedAsync(articleId)
+                ?? throw new NotFoundException(AppErrors.ArticleNotFound);
+            var incomingIds = incomingParagraphs.Where(p => p.Id != 0).Select(p => p.Id).ToHashSet();
+            foreach (var removed in copy.Paragraphs.Where(p => !incomingIds.Contains(p.Id)).ToList())
+            {
+                copy.Paragraphs.Remove(removed);
+            }
+
+            UpdateExistingParagraphs(copy.Paragraphs.ToList(), incomingParagraphs);
+            foreach (var incoming in incomingParagraphs.Where(p => p.Id == 0))
+            {
+                copy.Paragraphs.Add(NewParagraph(articleId, incoming));
+            }
+
+            var citations = copy.Paragraphs.SelectMany(p => p.Opinions).SelectMany(o => o.Sources).ToList();
+            var sources = await _paragraphRepo.GetSourcesAsync(citations.Select(c => c.SourceId).Distinct().ToList());
+            foreach (var citation in citations)
+            {
+                citation.Source = sources[citation.SourceId];
+            }
+
+            UpdateArticleMetadata(copy, title, infobox, summary, relatedLinks);
+            foreach (var link in copy.RelatedLinks)
+            {
+                var related = await _articleRepo.GetByIdAsync(link.RelatedArticleId)
+                    ?? throw new ValidationException(AppErrors.RelatedArticleNotFound(link.RelatedArticleId));
+                link.RelatedArticle = new Article { Id = related.Id, Title = related.Title, Slug = related.Slug };
+            }
+
+            ArticleSeo.Apply(copy, seo);
+            if (newSlug is not null)
+            {
+                copy.Slug = newSlug;
+            }
+
+            var snapshot = ArticleSnapshots.From(copy);
+            return snapshot with
+            {
+                Tags = tagNames,
+                Paragraphs = snapshot.Paragraphs
+                    .Select(p => p with
+                    {
+                        Id = p.Id == 0 ? null : p.Id,
+                        Opinions = p.Opinions.Select(o => o with { Id = o.Id == 0 ? null : o.Id }).ToList(),
+                    })
+                    .ToList(),
+            };
+        }
+
+        /// <summary>
+        /// Writes an edit of a Published article as a revision waiting for review (A-04b, #253): the
+        /// working copy, its date and what readers are served stay; the version moves, so the editor's
+        /// next save is based on this one. An article published before its published revision was
+        /// recorded gets the one it is served from (the latest before this save).
+        /// </summary>
+        private async Task<(bool Success, AppError? Error, int Version)> SavePendingAsync(
+            Article article, ArticleSnapshotDto snapshot, int? authorId, string? comment)
+        {
+            try
+            {
+                await _uow.BeginTransactionAsync();
+                article.PublishedRevisionId ??= await _articleRepo.GetLatestRevisionIdAsync(article.Id);
+                article.Version++;
+                await _uow.SaveChangesAsync();
+                await WriteRevisionAsync(article.Id, authorId, comment, snapshot);
+                await DropSavedDraftAsync(authorId, article.Id);
+                await _uow.CommitAsync();
+                return (true, null, article.Version);
+            }
+            catch (DbUpdateConcurrencyException)
+            {
+                await _uow.RollbackAsync();
+                throw new ConflictException(AppErrors.ArticleVersionConflict);
+            }
+            catch
+            {
+                await _uow.RollbackAsync();
+                return (false, AppErrors.ArticleContentUpdateFailed, 0);
+            }
+        }
+
         private static AppError? CheckEditComment(string? comment)
             => comment is not null && comment.Trim().Length > Infrastructure.Data.MktbaDbContext.RevisionCommentMaxLength
                 ? AppErrors.RevisionCommentTooLong
@@ -515,20 +750,35 @@ namespace Mktba.Application.Services
 
         /// <summary>
         /// Appends the next revision: a snapshot of the working copy as just saved. Call inside the
-        /// save's transaction, after its changes are flushed.
+        /// save's transaction, after its changes are flushed. With <paramref name="pending"/> (an edit of a
+        /// Published article waiting for review, A-04b #253) that snapshot is written instead and no
+        /// scholar is asked to review again: readers still see the published text.
         /// </summary>
-        private async Task WriteRevisionAsync(int articleId, int? authorId, string? comment)
+        private async Task<ArticleRevision> WriteRevisionAsync(
+            int articleId, int? authorId, string? comment, ArticleSnapshotDto? pending = null, int? previousPublishedId = null)
         {
-            var saved = await _articleRepo.GetByIdWithContentUntrackedAsync(articleId)
-                ?? throw new NotFoundException(AppErrors.ArticleNotFound);
+            ArticleSnapshotDto snapshot;
+            DateTime createdAt;
+            if (pending is null)
+            {
+                var saved = await _articleRepo.GetByIdWithContentUntrackedAsync(articleId)
+                    ?? throw new NotFoundException(AppErrors.ArticleNotFound);
+                snapshot = ArticleSnapshots.From(saved);
+                createdAt = saved.UpdatedAt;
+            }
+            else
+            {
+                snapshot = pending;
+                createdAt = _clock.GetUtcNow().UtcDateTime;
+            }
+
             var number = await _articleRepo.GetLatestRevisionNumberAsync(articleId) + 1;
-            var snapshot = ArticleSnapshots.From(saved);
             var schools = await _articleRepo.GetReviewScopeSchoolsAsync();
             var revision = new ArticleRevision
             {
                 ArticleId = articleId,
                 Number = number,
-                CreatedAt = saved.UpdatedAt,
+                CreatedAt = createdAt,
                 AuthorId = authorId,
                 Comment = NormalizeOptionalText(comment),
                 Snapshot = ArticleSnapshots.Serialize(snapshot),
@@ -538,12 +788,14 @@ namespace Mktba.Application.Services
             };
             await _articleRepo.AddRevisionAsync(revision);
             await _uow.SaveChangesAsync();
-            if (_notifications is not null)
+            if (_notifications is not null && pending is null)
             {
                 // The re-review requests (V-09, #125) are stored in the save's transaction too.
-                await _notifications.NotifyStaleReviewsAsync(articleId, revision.Id, authorId, CancellationToken.None);
+                await _notifications.NotifyStaleReviewsAsync(articleId, revision.Id, authorId, CancellationToken.None, previousPublishedId);
                 await _uow.SaveChangesAsync();
             }
+        
+            return revision;
         }
 
         /// <summary>
@@ -884,29 +1136,34 @@ namespace Mktba.Application.Services
         {
             foreach (var incoming in incomingParagraphs.Where(p => p.Id == 0))
             {
-                var paragraph = new Paragraph
-                {
-                    ArticleId = articleId,
-                    Order = incoming.Order,
-                };
-
-                foreach (var opinionDto in incoming.Opinions)
-                {
-                    var opinion = new Opinion
-                    {
-                        Content = opinionDto.Content,
-                        IsDefault = opinionDto.IsDefault,
-                    };
-                    foreach (var schoolId in opinionDto.SchoolIds)
-                    {
-                        opinion.OpinionSchools.Add(new OpinionSchool { SchoolId = schoolId });
-                    }
-                    OpinionCitations.AddTo(opinion, opinionDto.Sources);
-                    paragraph.Opinions.Add(opinion);
-                }
-
-                await _paragraphRepo.AddAsync(paragraph);
+                await _paragraphRepo.AddAsync(NewParagraph(articleId, incoming));
             }
+        }
+
+        private static Paragraph NewParagraph(int articleId, ParagraphDto incoming)
+        {
+            var paragraph = new Paragraph
+            {
+                ArticleId = articleId,
+                Order = incoming.Order,
+            };
+
+            foreach (var opinionDto in incoming.Opinions)
+            {
+                var opinion = new Opinion
+                {
+                    Content = opinionDto.Content,
+                    IsDefault = opinionDto.IsDefault,
+                };
+                foreach (var schoolId in opinionDto.SchoolIds)
+                {
+                    opinion.OpinionSchools.Add(new OpinionSchool { SchoolId = schoolId });
+                }
+                OpinionCitations.AddTo(opinion, opinionDto.Sources);
+                paragraph.Opinions.Add(opinion);
+            }
+
+            return paragraph;
         }
 
         private void UpdateArticleMetadata(

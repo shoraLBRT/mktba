@@ -41,6 +41,8 @@ const AUDIT_ACTIONS: readonly AuditAction[] = [
   'ContentExported',
   'ContentImported',
   'FeedbackReplied',
+  'ArticleEditApproved',
+  'ArticleEditReturned',
 ];
 
 const PAGE_SIZE = 50;

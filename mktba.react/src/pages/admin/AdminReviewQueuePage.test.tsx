@@ -29,8 +29,8 @@ afterEach(() => {
 describe('AdminReviewQueuePage', () => {
   it('given articles in review, when shown, then each names its author and links to its review', async () => {
     vi.mocked(getReviewQueue).mockResolvedValue([
-      { id: 7, title: 'Намаз', slug: 'namaz', locale: 'ru', authorId: 2, authorDisplayName: 'Автор', submittedAt: '2026-11-20T10:00:00Z', updatedAt: '2026-11-20T09:00:00Z', publishedAt: null, latestRevisionNumber: 2, publishedRevisionNumber: null },
-      { id: 8, title: 'Закят', slug: 'zakyat', locale: 'ru', authorId: null, authorDisplayName: null, submittedAt: null, updatedAt: '2026-11-19T09:00:00Z', publishedAt: '2026-11-01T09:00:00Z', latestRevisionNumber: 5, publishedRevisionNumber: 4 },
+      { id: 7, title: 'Намаз', slug: 'namaz', locale: 'ru', authorId: 2, authorDisplayName: 'Автор', submittedAt: '2026-11-20T10:00:00Z', updatedAt: '2026-11-20T09:00:00Z', publishedAt: null, latestRevisionNumber: 2, publishedRevisionNumber: null, isEditOfPublished: false },
+      { id: 8, title: 'Закят', slug: 'zakyat', locale: 'ru', authorId: null, authorDisplayName: null, submittedAt: null, updatedAt: '2026-11-19T09:00:00Z', publishedAt: '2026-11-01T09:00:00Z', latestRevisionNumber: 5, publishedRevisionNumber: 4, isEditOfPublished: false },
     ]);
 
     renderPage();

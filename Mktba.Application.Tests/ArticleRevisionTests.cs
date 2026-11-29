@@ -30,7 +30,7 @@ public class ArticleRevisionTests : IDisposable
         _content = new ArticleContentService(articleRepo, new ParagraphRepository(_context), uow, new TagRepository(_context), new ArticleDraftRepository(_context), TimeProvider.System);
         _revisions = new ArticleRevisionService(articleRepo, _content);
         var mapper = new MapperConfiguration(cfg => cfg.AddProfile<MappingProfile>(), NullLoggerFactory.Instance).CreateMapper();
-        _articles = new ArticleService(articleRepo, mapper, TimeProvider.System, new RecordingSearchEngineNotifier(), new AuditLogRepository(_context));
+        _articles = new ArticleService(articleRepo, mapper, TimeProvider.System, new RecordingSearchEngineNotifier(), new AuditLogRepository(_context), _content);
     }
 
     public void Dispose() => _context.Dispose();
@@ -54,7 +54,7 @@ public class ArticleRevisionTests : IDisposable
             null,
             EditComment: comment), authorId);
 
-    private async Task<ArticleContentDto> EditAsync(int articleId, string title, string text, int? authorId, string? comment = null)
+    private async Task<ArticleContentDto> EditAsync(int articleId, string title, string text, int? authorId, string? comment = null, bool canPublish = true)
     {
         _context.ChangeTracker.Clear();
         var current = await _content.GetContentByArticleIdAsync(articleId, TestViewers.Admin);
@@ -64,7 +64,7 @@ public class ArticleRevisionTests : IDisposable
             Paragraphs = [new ParagraphDto { Order = 1, Opinions = [new OpinionDto { Content = text, IsDefault = true }] }],
             EditComment = comment,
         };
-        var (success, error) = await _content.UpdateContentAsync(articleId, edited, authorId);
+        var (success, error) = await _content.UpdateContentAsync(articleId, edited, authorId, canPublish: canPublish);
         success.Should().BeTrue(error?.Code);
         _context.ChangeTracker.Clear();
         return await _content.GetContentByArticleIdAsync(articleId, TestViewers.Admin);
@@ -248,16 +248,44 @@ public class ArticleRevisionTests : IDisposable
     }
 
     [Fact]
-    public async Task Publish_RecordsLatestRevisionAsPublished_AndLaterEditsDoNotMoveIt()
+    public async Task Publish_RecordsLatestRevisionAsPublished_AndALiveEditMovesIt()
     {
         var created = await CreateAsync(authorId: null);
         await _articles.ChangeStatusAsync(created.Id, ArticleStatus.InReview, TestViewers.Admin);
         await _articles.ChangeStatusAsync(created.Id, ArticleStatus.Published, TestViewers.Admin);
+        (await _revisions.ListAsync(created.Id, TestViewers.Admin)).Single(r => r.IsPublished).Number.Should().Be(1);
+
         await EditAsync(created.Id, "Правка после публикации", "Второй текст", authorId: null);
 
         var list = await _revisions.ListAsync(created.Id, TestViewers.Admin);
+        list.Single(r => r.IsPublished).Number.Should().Be(2);
+    }
 
-        list.Single(r => r.IsPublished).Number.Should().Be(1);
+    [Fact]
+    public async Task GivenAnEditWaitingForReview_WhenReadAndApproved_ThenReadersGetItOnlyAfterApproval()
+    {
+        var created = await CreateAsync(authorId: null);
+        await _articles.ChangeStatusAsync(created.Id, ArticleStatus.InReview, TestViewers.Admin);
+        await _articles.ChangeStatusAsync(created.Id, ArticleStatus.Published, TestViewers.Admin);
+
+        var published = await EditAsync(created.Id, "Правка на проверке", "Новый текст", authorId: null, canPublish: false);
+
+        published.Title.Should().Be(created.Title);
+        var editor = await _content.GetContentByArticleIdAsync(created.Id, TestViewers.Admin, edit: true);
+        editor.Title.Should().Be("Правка на проверке");
+        editor.Paragraphs.Single().Id.Should().Be(0, "the new paragraph is created on approval");
+        editor.PendingEdit.Should().BeEquivalentTo(new ArticlePendingEditDto(2, 1));
+        (await _revisions.ListAsync(created.Id, TestViewers.Admin)).Single(r => r.IsPublished).Number.Should().Be(1);
+
+        _context.ChangeTracker.Clear();
+        await _articles.DecidePendingEditAsync(created.Id, approve: true, revisionNumber: 2, TestViewers.Admin);
+        _context.ChangeTracker.Clear();
+
+        var approved = await _content.GetContentByArticleIdAsync(created.Id, TestViewers.Admin);
+        approved.Title.Should().Be("Правка на проверке");
+        approved.Paragraphs.Single().Opinions.Single().Content.Should().Be("Новый текст");
+        (await _revisions.ListAsync(created.Id, TestViewers.Admin)).Should().HaveCount(2, "approval writes no revision");
+        (await _revisions.ListAsync(created.Id, TestViewers.Admin)).Single(r => r.IsPublished).Number.Should().Be(2);
     }
 
     [Fact]

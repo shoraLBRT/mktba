@@ -431,6 +431,10 @@
     "historyLink": "История правок",
     "returnedTitle": "Статью вернули на доработку",
     "returnedBy": "{name}, {date}",
+    "publishedEditNeedsReview": "Статья опубликована: ваши правки увидят читатели после проверки модератором.",
+    "publishedEditPending": "Правка (ревизия {number}) ждёт проверки. Читатели видят опубликованную версию — ревизию {published}.",
+    "publishedEditPendingOther": "В статье есть неодобренная правка (ревизия {number}); читатели видят ревизию {published}. Сохранение опубликует её вместе с вашими изменениями.",
+    "publishedEditReturnedTitle": "Правку вернули на доработку",
     "concurrentEditing": {
       "one": "Эту статью сейчас тоже редактирует {names}.",
       "many": "Эту статью сейчас тоже редактируют: {names}.",
