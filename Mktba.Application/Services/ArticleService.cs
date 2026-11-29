@@ -1,5 +1,7 @@
 ﻿using AutoMapper;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Options;
+using Mktba.Application.Configuration;
 using Mktba.Application.DTOs;
 using Mktba.Application.Exceptions;
 using Mktba.Application.Services.IndexNow;
@@ -16,11 +18,13 @@ namespace Mktba.Application.Services
         private readonly ISearchEngineNotifier _searchEngines;
         private readonly AuditLogRepository _auditLog;
         private readonly ArticleContentService? _content;
+        private readonly TimeSpan _trashRetention;
 
         public ArticleService(
             ArticleRepository articleRepository, IMapper mapper, TimeProvider clock, ISearchEngineNotifier searchEngines, AuditLogRepository auditLog,
-            ArticleContentService? content = null)
+            ArticleContentService? content = null, IOptions<TrashOptions>? trashOptions = null)
         {
+            _trashRetention = (trashOptions?.Value ?? new TrashOptions()).Retention;
             _auditLog = auditLog;
             _content = content;
             _articleRepository = articleRepository;
@@ -419,7 +423,13 @@ namespace Mktba.Application.Services
         /// </summary>
         /// <exception cref="NotFoundException">No such article, or it is already in the trash.</exception>
         /// <exception cref="ValidationException"><c>article_has_children</c>: it has children outside the trash.</exception>
-        public async Task MoveToTrashAsync(int id, int? deletedById)
+        public Task MoveToTrashAsync(int id, int? deletedById) => MoveToTrashAsync(id, deletedById, _clock.GetUtcNow().UtcDateTime);
+
+        /// <param name="deletedAt">
+        /// The trash time; one bulk operation gives the same to every article it trashes, which is how a
+        /// subtree restore knows what was trashed together (#355).
+        /// </param>
+        private async Task MoveToTrashAsync(int id, int? deletedById, DateTime deletedAt)
         {
             var article = await _articleRepository.GetByIdAsync(id);
             if (article is null || article.DeletedAt is not null)
@@ -433,7 +443,7 @@ namespace Mktba.Application.Services
                 throw new ValidationException(AppErrors.ArticleHasChildren);
             }
 
-            article.DeletedAt = _clock.GetUtcNow().UtcDateTime;
+            article.DeletedAt = deletedAt;
             article.DeletedById = deletedById;
             AddAuditEntry(AuditAction.ArticleTrashed, article, deletedById);
             Renumber((await _articleRepository.GetSiblingsAsync(article.ParentArticleId))
@@ -451,7 +461,10 @@ namespace Mktba.Application.Services
         /// only the article's own siblings are renumbered: the subtree keeps its inner order.
         /// </summary>
         /// <exception cref="NotFoundException">No such article, or it is already in the trash.</exception>
-        public async Task MoveSubtreeToTrashAsync(int id, int? deletedById)
+        public Task MoveSubtreeToTrashAsync(int id, int? deletedById)
+            => MoveSubtreeToTrashAsync(id, deletedById, _clock.GetUtcNow().UtcDateTime);
+
+        private async Task MoveSubtreeToTrashAsync(int id, int? deletedById, DateTime now)
         {
             var article = await _articleRepository.GetByIdAsync(id);
             if (article is null || article.DeletedAt is not null)
@@ -463,7 +476,6 @@ namespace Mktba.Application.Services
             var bottomUp = new List<int>();
             CollectBottomUp(id, children, new HashSet<int>(), bottomUp);
             var tracked = (await _articleRepository.GetByIdsAsync(bottomUp)).ToDictionary(entry => entry.Id);
-            var now = _clock.GetUtcNow().UtcDateTime;
             var trashed = new List<Article>();
             foreach (var articleId in bottomUp)
             {
@@ -514,6 +526,8 @@ namespace Mktba.Application.Services
         {
             var plan = PlanBulkTrash(await _articleRepository.GetTreeRowsAsync(), ids, withChildren);
             var codes = new Dictionary<int, string?>(plan.Refused.Select(pair => KeyValuePair.Create(pair.Key, (string?)pair.Value)));
+            // One time for the whole operation, so its articles are restored together (#355).
+            var deletedAt = _clock.GetUtcNow().UtcDateTime;
             foreach (var step in plan.Steps)
             {
                 string? code = null;
@@ -521,11 +535,11 @@ namespace Mktba.Application.Services
                 {
                     if (withChildren)
                     {
-                        await MoveSubtreeToTrashAsync(step.Id, deletedById);
+                        await MoveSubtreeToTrashAsync(step.Id, deletedById, deletedAt);
                     }
                     else
                     {
-                        await MoveToTrashAsync(step.Id, deletedById);
+                        await MoveToTrashAsync(step.Id, deletedById, deletedAt);
                     }
                 }
                 catch (AppException failure)
@@ -674,7 +688,10 @@ namespace Mktba.Application.Services
 
         /// <summary>The trash, most recently trashed first.</summary>
         public async Task<List<ArticleTrashItemDto>> GetTrashAsync(CancellationToken cancellationToken = default)
-            => (await _articleRepository.GetTrashRowsAsync(cancellationToken))
+        {
+            var rows = await _articleRepository.GetTrashRowsAsync(cancellationToken);
+            var together = TrashedTogetherLookup(rows);
+            return rows
                 .Select(row => new ArticleTrashItemDto
                 {
                     Id = row.Id,
@@ -687,8 +704,142 @@ namespace Mktba.Application.Services
                     ParentArticleId = row.ParentArticleId,
                     ParentTitle = row.ParentTitle,
                     ParentInTrash = row.ParentInTrash,
+                    TrashedWithCount = TrashedTogether(row.Id, together).Count - 1,
+                    PurgeAt = row.DeletedAt + _trashRetention,
                 })
                 .ToList();
+        }
+
+        /// <summary>
+        /// The trashed children of each trashed article that went to the trash in the same operation as
+        /// their parent: the same <see cref="Article.DeletedAt"/> (#355).
+        /// </summary>
+        private static ILookup<int, int> TrashedTogetherLookup(IEnumerable<ArticleTrashRow> rows)
+        {
+            var deletedAt = rows.ToDictionary(row => row.Id, row => row.DeletedAt);
+            return rows
+                .Where(row => row.ParentArticleId is int parentId
+                    && deletedAt.TryGetValue(parentId, out var parentDeletedAt) && parentDeletedAt == row.DeletedAt)
+                .ToLookup(row => row.ParentArticleId!.Value, row => row.Id);
+        }
+
+        /// <summary><paramref name="id"/> and the descendants trashed together with it, parents before children.</summary>
+        private static List<int> TrashedTogether(int id, ILookup<int, int> together)
+        {
+            var order = new List<int>();
+            var seen = new HashSet<int>();
+            var queue = new Queue<int>([id]);
+            while (queue.TryDequeue(out var next))
+            {
+                if (!seen.Add(next))
+                {
+                    continue;
+                }
+
+                order.Add(next);
+                foreach (var child in together[next])
+                {
+                    queue.Enqueue(child);
+                }
+            }
+
+            return order;
+        }
+
+        /// <summary>
+        /// Takes the article out of the trash together with the descendants that were trashed with it —
+        /// by one bulk delete or one subtree delete, so the same <see cref="Article.DeletedAt"/> — in one
+        /// save (#355; owner decision in #198: a whole subtree in one click). The article goes last among
+        /// its parent's children, the descendants keep their places under it; descendants trashed by an
+        /// earlier, separate delete stay in the trash. Each restored article gets its own audit entry.
+        /// </summary>
+        /// <returns>How many articles came back, the article included.</returns>
+        /// <exception cref="NotFoundException"><c>article_not_in_trash</c>: no such article in the trash.</exception>
+        /// <exception cref="ValidationException"><c>article_parent_in_trash</c>: its parent is in the trash; restore that first.</exception>
+        public async Task<int> RestoreSubtreeAsync(int id, int? restoredById)
+        {
+            var article = await _articleRepository.GetTrashedAsync(id)
+                ?? throw new NotFoundException(AppErrors.ArticleNotInTrash);
+            if (article.ParentArticleId is int parentId && await _articleRepository.IsTrashedAsync(parentId))
+            {
+                throw new ValidationException(AppErrors.ArticleParentInTrash);
+            }
+
+            var ids = TrashedTogether(id, TrashedTogetherLookup(await _articleRepository.GetTrashRowsAsync()));
+            var tracked = (await _articleRepository.GetTrashedByIdsAsync(ids)).ToDictionary(entry => entry.Id);
+            article.Order = await _articleRepository.GetNextSiblingOrderAsync(article.ParentArticleId);
+            var restored = new List<Article>();
+            foreach (var articleId in ids)
+            {
+                if (tracked.TryGetValue(articleId, out var entry))
+                {
+                    entry.DeletedAt = null;
+                    entry.DeletedById = null;
+                    AddAuditEntry(AuditAction.ArticleRestored, entry, restoredById);
+                    restored.Add(entry);
+                }
+            }
+
+            await _articleRepository.SaveChangesAsync();
+            foreach (var entry in restored.Where(entry => entry.Status == ArticleStatus.Published))
+            {
+                _searchEngines.ArticleChanged(entry.Locale, entry.Slug);
+            }
+
+            return restored.Count;
+        }
+
+        /// <summary>
+        /// Purges every article that has been in the trash longer than <paramref name="retention"/> (#355;
+        /// owner decision in #198: 7 days), children before parents, each in its own save through
+        /// <see cref="PurgeAsync"/> with no actor in the audit log. One that fails is skipped and tried
+        /// again on the next run.
+        /// </summary>
+        public async Task<ArticleTrashPurgeRun> PurgeExpiredAsync(TimeSpan retention, CancellationToken cancellationToken = default)
+        {
+            var cutoff = _clock.GetUtcNow().UtcDateTime - retention;
+            var rows = await _articleRepository.GetTrashRowsAsync(cancellationToken);
+            var parentOf = rows.ToDictionary(row => row.Id, row => row.ParentArticleId);
+            int Depth(int id)
+            {
+                var depth = 0;
+                var seen = new HashSet<int> { id };
+                for (var parent = parentOf[id]; parent is int parentId && parentOf.ContainsKey(parentId) && seen.Add(parentId);
+                    parent = parentOf[parentId])
+                {
+                    depth++;
+                }
+
+                return depth;
+            }
+
+            var expired = rows.Where(row => row.DeletedAt <= cutoff)
+                .OrderByDescending(row => Depth(row.Id))
+                .ThenBy(row => row.DeletedAt)
+                .ThenBy(row => row.Id)
+                .Select(row => row.Id)
+                .ToList();
+            int purged = 0, failed = 0;
+            Exception? firstError = null;
+            foreach (var id in expired)
+            {
+                cancellationToken.ThrowIfCancellationRequested();
+                try
+                {
+                    await PurgeAsync(id, purgedById: null);
+                    purged++;
+                }
+                catch (Exception error) when (!cancellationToken.IsCancellationRequested)
+                {
+                    // Drop the failed purge, so the next article's save does not try it again.
+                    _articleRepository.ClearTracking();
+                    firstError ??= error;
+                    failed++;
+                }
+            }
+
+            return new ArticleTrashPurgeRun(purged, failed, firstError);
+        }
 
         /// <summary>
         /// Takes the article out of the trash with the status, slug and content it had, last among the

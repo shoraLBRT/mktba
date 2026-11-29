@@ -30,9 +30,16 @@ export const getArticleTrash = async (): Promise<ArticleTrashItemDto[]> => {
   return response.data;
 };
 
-/** Takes an article out of the trash; 400 `article_parent_in_trash` while its parent is still there. */
-export const restoreArticleFromTrash = async (id: number): Promise<void> => {
-  await apiClient.post(`/articles/trash/${id}/restore`);
+/**
+ * Takes an article out of the trash; 400 `article_parent_in_trash` while its parent is still there.
+ * With `withChildren`, the descendants trashed in the same delete (`trashedWithCount`) come back too (#355).
+ */
+export const restoreArticleFromTrash = async (id: number, withChildren = false): Promise<void> => {
+  if (withChildren) {
+    await apiClient.post(`/articles/trash/${id}/restore`, undefined, { params: { withChildren: true } });
+  } else {
+    await apiClient.post(`/articles/trash/${id}/restore`);
+  }
 };
 
 /** Deletes a trashed article for good. */

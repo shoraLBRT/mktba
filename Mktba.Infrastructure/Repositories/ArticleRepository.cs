@@ -610,6 +610,16 @@ namespace Mktba.Infrastructure.Repositories
                 .IgnoreQueryFilters()
                 .AnyAsync(article => article.Id == articleId && article.DeletedAt != null, cancellationToken);
 
+        /// <summary>The trashed articles with these ids, tracked.</summary>
+        public Task<List<Article>> GetTrashedByIdsAsync(IReadOnlyCollection<int> articleIds, CancellationToken cancellationToken = default)
+            => _dbSet
+                .IgnoreQueryFilters()
+                .Where(article => articleIds.Contains(article.Id) && article.DeletedAt != null)
+                .ToListAsync(cancellationToken);
+
+        /// <summary>Forgets every tracked change, so a failed save is not retried by the next one.</summary>
+        public void ClearTracking() => _context.ChangeTracker.Clear();
+
         /// <summary>The trashed children of an article, tracked.</summary>
         public Task<List<Article>> GetTrashedChildrenAsync(int articleId, CancellationToken cancellationToken = default)
             => _dbSet

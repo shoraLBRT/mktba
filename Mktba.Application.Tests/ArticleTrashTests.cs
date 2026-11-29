@@ -23,13 +23,14 @@ public class ArticleTrashTests : IDisposable
     private readonly ArticleContentService _content;
     private readonly NavigationTreeService _tree;
     private readonly RecordingSearchEngineNotifier _searchEngines = new();
+    private readonly FeedbackTests.FakeClock _clock = new(Now);
 
     public ArticleTrashTests()
     {
         _context = TestDbHelper.CreateInMemoryContext();
         var articleRepo = new ArticleRepository(_context);
         var mapper = new MapperConfiguration(cfg => cfg.AddProfile<MappingProfile>(), NullLoggerFactory.Instance).CreateMapper();
-        _articles = new ArticleService(articleRepo, mapper, new FeedbackTests.FakeClock(Now), _searchEngines, new AuditLogRepository(_context));
+        _articles = new ArticleService(articleRepo, mapper, _clock, _searchEngines, new AuditLogRepository(_context));
         var uow = Substitute.For<IUnitOfWork>();
         uow.SaveChangesAsync().Returns(_ => _context.SaveChangesAsync());
         _content = new ArticleContentService(articleRepo, new ParagraphRepository(_context), uow, new TagRepository(_context), new ArticleDraftRepository(_context), TimeProvider.System);
@@ -250,6 +251,114 @@ public class ArticleTrashTests : IDisposable
         await _articles.RestoreAsync(child.Id, restoredById: null);
         _context.ChangeTracker.Clear();
         (await _tree.GetTreeAsync(TestViewers.Admin)).Select(node => node.Title).Should().Equal("koren", "statya");
+    }
+
+    [Fact]
+    public async Task GivenSubtreeTrashedTogether_WhenRestoredWithChildren_ThenItComesBackWholeInPlaceWithAnAuditEntryEach()
+    {
+        var section = await AddAsync("razdel", ArticleStatus.Published, everPublished: true);
+        var first = await AddAsync("pervaya", ArticleStatus.Published, everPublished: true, section.Id, order: 0);
+        var second = await AddAsync("vtoraya", ArticleStatus.Draft, everPublished: false, section.Id, order: 1);
+        var grandchild = await AddAsync("vnuchka", ArticleStatus.Published, everPublished: true, second.Id);
+        await AddAsync("koren", ArticleStatus.Published, everPublished: true, order: 1);
+        await _articles.MoveSubtreeToTrashAsync(section.Id, deletedById: null);
+        _clock.Advance(TimeSpan.FromHours(1));
+
+        var trash = await _articles.GetTrashAsync();
+        trash.Single(item => item.Id == section.Id).TrashedWithCount.Should().Be(3);
+        trash.Single(item => item.Id == second.Id).TrashedWithCount.Should().Be(1);
+        trash.Single(item => item.Id == grandchild.Id).TrashedWithCount.Should().Be(0);
+        trash.Should().OnlyContain(item => item.PurgeAt == Now.AddDays(7));
+        _searchEngines.Paths.Clear();
+
+        var restored = await _articles.RestoreSubtreeAsync(section.Id, restoredById: null);
+        _context.ChangeTracker.Clear();
+
+        restored.Should().Be(4);
+        (await _articles.GetTrashAsync()).Should().BeEmpty();
+        (await _tree.GetTreeAsync(TestViewers.Admin)).Select(node => node.Title).Should().Equal("koren", "razdel");
+        OrdersUnder(section.Id).Should().Equal((first.Id, 0), (second.Id, 1));
+        OrdersUnder(second.Id).Should().Equal((grandchild.Id, 0));
+        _context.AuditLogEntries.Where(entry => entry.Action == AuditAction.ArticleRestored).Select(entry => entry.ArticleId)
+            .Should().BeEquivalentTo([section.Id, first.Id, second.Id, grandchild.Id]);
+        _searchEngines.Paths.Should().BeEquivalentTo(["/razdel", "/pervaya", "/vnuchka"]);
+    }
+
+    [Fact]
+    public async Task GivenSectionAndChildrenSelectedInOneBulkDelete_WhenRestoredWithChildren_ThenTheyComeBackTogether()
+    {
+        var section = await AddAsync("razdel", ArticleStatus.Published, everPublished: true);
+        var child = await AddAsync("statya", ArticleStatus.Published, everPublished: true, section.Id);
+        await _articles.BulkMoveToTrashAsync([section.Id, child.Id], withChildren: false, deletedById: null);
+
+        (await _articles.RestoreSubtreeAsync(section.Id, restoredById: null)).Should().Be(2);
+        _context.ChangeTracker.Clear();
+
+        (await _articles.GetTrashAsync()).Should().BeEmpty();
+        OrdersUnder(section.Id).Should().Equal((child.Id, 0));
+    }
+
+    [Fact]
+    public async Task GivenChildTrashedEarlierOnItsOwn_WhenTheSectionIsRestoredWithChildren_ThenTheChildStaysInTheTrash()
+    {
+        var section = await AddAsync("razdel", ArticleStatus.Published, everPublished: true);
+        var early = await AddAsync("rannyaya", ArticleStatus.Published, everPublished: true, section.Id, order: 0);
+        var later = await AddAsync("pozdnyaya", ArticleStatus.Published, everPublished: true, section.Id, order: 1);
+        await _articles.MoveToTrashAsync(early.Id, deletedById: null);
+        _clock.Advance(TimeSpan.FromMinutes(5));
+        await _articles.MoveSubtreeToTrashAsync(section.Id, deletedById: null);
+
+        (await _articles.GetTrashAsync()).Single(item => item.Id == section.Id).TrashedWithCount.Should().Be(1);
+        (await _articles.RestoreSubtreeAsync(section.Id, restoredById: null)).Should().Be(2);
+        _context.ChangeTracker.Clear();
+
+        (await _articles.GetTrashAsync()).Should().ContainSingle()
+            .Which.Should().BeEquivalentTo(new { early.Id, ParentInTrash = false });
+        OrdersUnder(section.Id).Should().Equal((later.Id, 0));
+    }
+
+    [Fact]
+    public async Task GivenSubtreeWhoseParentIsStillTrashed_WhenRestoredWithChildren_ThenRefusedAndNothingChanges()
+    {
+        var section = await AddAsync("razdel", ArticleStatus.Published, everPublished: true);
+        var child = await AddAsync("statya", ArticleStatus.Published, everPublished: true, section.Id);
+        await AddAsync("vnuchka", ArticleStatus.Published, everPublished: true, child.Id);
+        await _articles.MoveSubtreeToTrashAsync(section.Id, deletedById: null);
+
+        var restore = () => _articles.RestoreSubtreeAsync(child.Id, restoredById: null);
+        var missing = () => _articles.RestoreSubtreeAsync(999_999, restoredById: null);
+
+        (await restore.Should().ThrowAsync<ValidationException>()).Which.Error.Code.Should().Be("article_parent_in_trash");
+        (await missing.Should().ThrowAsync<NotFoundException>()).Which.Error.Code.Should().Be("article_not_in_trash");
+        _context.ChangeTracker.Clear();
+        (await _articles.GetTrashAsync()).Should().HaveCount(3);
+    }
+
+    [Fact]
+    public async Task GivenTrashOlderThanTheRetention_WhenThePurgeRuns_ThenOnlyExpiredArticlesGoChildrenFirstAndAreLoggedWithoutActor()
+    {
+        var section = await AddAsync("razdel", ArticleStatus.Published, everPublished: true);
+        var child = await AddAsync("statya", ArticleStatus.Published, everPublished: true, section.Id, oldSlug: "staraya");
+        await AddAsync("vnuchka", ArticleStatus.Draft, everPublished: false, child.Id);
+        var fresh = await AddAsync("svezhaya", ArticleStatus.Published, everPublished: true, order: 1);
+        await _articles.MoveSubtreeToTrashAsync(section.Id, deletedById: null);
+        _clock.Advance(TimeSpan.FromDays(6));
+        await _articles.MoveToTrashAsync(fresh.Id, deletedById: null);
+
+        (await _articles.PurgeExpiredAsync(TimeSpan.FromDays(7))).Should().Be(new ArticleTrashPurgeRun(0, 0));
+        _clock.Advance(TimeSpan.FromDays(1));
+        var run = await _articles.PurgeExpiredAsync(TimeSpan.FromDays(7));
+        _context.ChangeTracker.Clear();
+
+        run.Should().Be(new ArticleTrashPurgeRun(3, 0));
+        (await _articles.GetTrashAsync()).Should().ContainSingle().Which.Id.Should().Be(fresh.Id);
+        (await _context.Articles.IgnoreQueryFilters().Select(article => article.Id).ToListAsync()).Should().Equal(fresh.Id);
+        _context.DeletedArticleSlugs.Select(deleted => deleted.Slug).Should().BeEquivalentTo(["razdel", "statya", "staraya"]);
+        var purges = _context.AuditLogEntries.Where(entry => entry.Action == AuditAction.ArticlePurged).OrderBy(entry => entry.Id).ToList();
+        purges.Select(entry => entry.ArticleTitle).Should().Equal("vnuchka", "statya", "razdel");
+        purges.Should().OnlyContain(entry => entry.ActorId == null);
+        var lookup = () => _content.GetContentBySlugAsync("staraya", ArticleViewer.Anonymous);
+        (await lookup.Should().ThrowAsync<GoneException>()).Which.Error.Code.Should().Be("article_gone");
     }
 
     private async Task<Article> AddAsync(
