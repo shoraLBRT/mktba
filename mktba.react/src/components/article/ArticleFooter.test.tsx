@@ -89,6 +89,15 @@ describe('ArticleFooter', () => {
     expect(hrefs(block)).toEqual(['/post']);
   });
 
+  it('given articles mentioning this one, when rendered, then «Упоминается в» links them on every width', () => {
+    renderFooter({ mentionedIn: [{ id: 9, slug: 'safar', title: 'Сафар' }] });
+
+    const block = screen.getByRole('navigation', { name: 'Упоминается в' });
+    expect(block.className).not.toContain('xl:hidden');
+    expect(hrefs(block)).toEqual(['/safar']);
+    expect(screen.queryByRole('navigation', { name: 'Связанные статьи' })).toBeNull();
+  });
+
   it('given both neighbours, when rendered, then the previous and the next article are linked with rel', () => {
     renderFooter({
       previous: { id: 1, slug: 'omovenie', title: 'Омовение' },

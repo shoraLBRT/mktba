@@ -117,7 +117,7 @@ describe('ArticleRightSidebar empty blocks (R-14)', () => {
 
   it('given only related articles, when rendered, then neither an empty table of contents nor a placeholder is shown', () => {
     renderWith({
-      relatedLinks: [{ id: 1, relatedArticleId: 7, relatedArticleTitle: 'Омовение', relatedArticleSlug: 'omovenie', order: 1 }],
+      relatedLinks: [{ id: 7, title: 'Омовение', slug: 'omovenie' }],
     });
 
     expect(screen.queryByRole('navigation', { name: 'На этой странице' })).toBeNull();

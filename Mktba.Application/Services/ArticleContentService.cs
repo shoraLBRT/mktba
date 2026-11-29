@@ -65,8 +65,40 @@ namespace Mktba.Application.Services
                 .Select(credit => new ArticleAuthorDto(credit.DisplayName, credit.HasPublicPage ? credit.Slug : null))
                 .ToList();
             var content = BuildArticleContentDto(article, includeUnpublishedLinks: viewer.CanEdit(article)) with { Authors = authors };
+            content = await WithInternalLinksAsync(content, article);
             return await WithTranslationsAsync(content, article, viewer);
         }
+
+        private const int MentionedInLimit = 20;
+        private const int SuggestedLinksLimit = 5;
+
+        /// <summary>
+        /// Adds «упоминается в» and, when the editor linked no related article, the suggested ones
+        /// (O-11, #155). A <c>/{slug}</c> link in the text opens the default locale's page, so only an
+        /// article of that locale can be mentioned.
+        /// </summary>
+        private async Task<ArticleContentDto> WithInternalLinksAsync(ArticleContentDto content, Article article)
+        {
+            var mentionedIn = article.Locale == Locales.Default
+                ? await _articleRepo.ListMentioningAsync(article.Id, article.Slug, article.Locale, MentionedInLimit)
+                : [];
+            var suggested = content.RelatedLinks is null
+                ? await _articleRepo.ListSuggestedAsync(
+                    article.Id,
+                    article.Locale,
+                    article.TagLinks.Select(link => link.TagId).ToList(),
+                    article.ParentArticleId,
+                    SuggestedLinksLimit)
+                : [];
+            return content with
+            {
+                MentionedIn = ToCards(mentionedIn),
+                SuggestedLinks = ToCards(suggested),
+            };
+        }
+
+        private static List<ArticleLinkCardDto>? ToCards(List<ArticleLinkCardRow> rows)
+            => rows.Count == 0 ? null : rows.Select(row => new ArticleLinkCardDto(row.Id, row.Title, row.Slug)).ToList();
 
         /// <summary>
         /// Adds the article's other language versions the viewer may see and, for those who may edit
@@ -231,6 +263,7 @@ namespace Mktba.Application.Services
                 await _tags.ApplyAsync(article, tagNames);
                 ArticleSeo.Apply(article, seo);
                 ArticleTimestamps.StampCreated(article, authorId, _clock);
+                ArticleLinkIndex.Apply(article, incomingParagraphs.SelectMany(p => p.Opinions).Select(o => o.Content));
 
                 await _articleRepo.AddAsync(article);
                 await _uow.SaveChangesAsync();
@@ -426,6 +459,7 @@ namespace Mktba.Application.Services
                 UpdateExistingParagraphs(existingParagraphs, incomingParagraphs);
                 await AddNewParagraphsAsync(articleId, incomingParagraphs);
                 UpdateArticleMetadata(article, dto.Title, normalizedInfobox, dto.Summary, incomingRelatedLinks);
+                ArticleLinkIndex.Apply(article, incomingParagraphs.SelectMany(p => p.Opinions).Select(o => o.Content));
                 await _tags.ApplyAsync(article, tagNames);
                 ArticleSeo.Apply(article, seo);
                 if (newSlug is not null)

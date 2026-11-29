@@ -107,6 +107,7 @@
     "sectionArticlesLabel": "Статьи раздела",
     "sectionDescription": "Все статьи раздела «{title}».",
     "relatedArticles": "Связанные статьи",
+    "mentionedIn": "Упоминается в",
     "adjacentArticles": "Соседние статьи",
     "previousArticle": "Предыдущая статья",
     "nextArticle": "Следующая статья",

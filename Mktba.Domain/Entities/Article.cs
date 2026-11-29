@@ -64,6 +64,13 @@
         /// <summary>True asks search engines not to index the article (robots noindex).</summary>
         public bool NoIndex { get; set; }
         public ICollection<ArticleRelatedLink> RelatedLinks { get; set; } = new List<ArticleRelatedLink>();
+        /// <summary>The internal links of the article's text (O-11, #155), one row per linked slug.</summary>
+        public ICollection<ArticleLink> OutgoingLinks { get; set; } = new List<ArticleLink>();
+        /// <summary>
+        /// True once <see cref="OutgoingLinks"/> has been built from the text (O-11, #155): articles
+        /// saved before it get theirs before the API serves (<c>ArticleLinkBackfill</c>).
+        /// </summary>
+        public bool LinksIndexed { get; set; }
         /// <summary>Кастомные школы, созданные редактором только для этой статьи</summary>
         public ICollection<School> CustomSchools { get; set; } = new List<School>();
         /// <summary>Slugs the article used before; requests for them redirect to <see cref="Slug"/>.</summary>

@@ -20,6 +20,23 @@ namespace Mktba.Infrastructure.Repositories
             }
         }
 
+        /// <summary>The article, trashed or not, tracked with its <see cref="Article.OutgoingLinks"/> (O-11, #155).</summary>
+        public Task<Article?> GetArticleWithLinksAsync(int articleId, CancellationToken cancellationToken = default)
+            => _context.Articles
+                .IgnoreQueryFilters()
+                .Include(article => article.OutgoingLinks)
+                .FirstOrDefaultAsync(article => article.Id == articleId, cancellationToken);
+
+        /// <summary>The Markdown of every opinion of the article, as stored.</summary>
+        public Task<List<string>> GetOpinionContentsAsync(int articleId, CancellationToken cancellationToken = default)
+            => _context.Opinions
+                .AsNoTracking()
+                .Where(opinion => opinion.Paragraph.ArticleId == articleId)
+                .OrderBy(opinion => opinion.Paragraph.Order)
+                .ThenBy(opinion => opinion.Id)
+                .Select(opinion => opinion.Content)
+                .ToListAsync(cancellationToken);
+
         public Task<List<Paragraph>> GetParagraphsByArticleAsync(int articleId, CancellationToken cancellationToken = default)
             => _dbSet
                 .Where(p => p.ArticleId == articleId)

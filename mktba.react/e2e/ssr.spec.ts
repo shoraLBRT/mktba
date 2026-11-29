@@ -371,7 +371,7 @@ const footerBlock = (html: string, testId: string): string =>
 const linkedSlugs = (blockHtml: string): string[] =>
   [...blockHtml.matchAll(/href="\/([^"]+)"/g)].map((match) => match[1]);
 
-test('the server sends the article footer: children, related and neighbours, without drafts and with stubs unlinked (R-08)', async ({ request }) => {
+test('the server sends the article footer: children, related, mentioned-in and neighbours, without drafts and with stubs unlinked (R-08, O-11)', async ({ request }) => {
   const stamp = Date.now();
   const text = [{ order: 1, opinions: [{ content: 'Текст', isDefault: true, schoolIds: [] }] }];
   const section = await publishArticle(request, `Раздел низа ${stamp}`, text);
@@ -384,7 +384,9 @@ test('the server sends the article footer: children, related and neighbours, wit
   });
   expect(draft.status()).toBe(201);
   const draftSlug = (await draft.json() as { slug: string }).slug;
-  const last = await publishArticle(request, `Последняя низа ${stamp}`, text, {
+  // The last one's text links to the first: the first is «упоминается в» it (O-11).
+  const linking = [{ order: 1, opinions: [{ content: `См. [первую](/${first.slug}).`, isDefault: true, schoolIds: [] }] }];
+  const last = await publishArticle(request, `Последняя низа ${stamp}`, linking, {
     ...inSection,
     relatedLinks: [{ relatedArticleId: first.id, order: 1 }],
   });
@@ -409,7 +411,10 @@ test('the server sends the article footer: children, related and neighbours, wit
   expect(firstHtml).not.toContain('data-testid="article-children"');
 
   expect(linkedSlugs(footerBlock(lastHtml, 'article-related'))).toEqual([first.slug]);
-  expect(firstHtml).not.toContain('data-testid="article-related"');
+  // The first has no related articles of its own: its sibling is suggested instead (O-11).
+  expect(linkedSlugs(footerBlock(firstHtml, 'article-related'))).toEqual([last.slug]);
+  expect(linkedSlugs(footerBlock(firstHtml, 'article-mentioned-in'))).toEqual([last.slug]);
+  expect(lastHtml).not.toContain('data-testid="article-mentioned-in"');
   // The footer's headings are not part of the article's outline.
   expect(lastHtml.match(/<h1[\s>]/g)).toHaveLength(1);
 });

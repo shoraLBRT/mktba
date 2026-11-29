@@ -8958,6 +8958,20 @@
             "type": "integer",
             "format": "int32",
             "nullable": true
+          },
+          "mentionedIn": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ArticleLinkCardDto"
+            },
+            "nullable": true
+          },
+          "suggestedLinks": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ArticleLinkCardDto"
+            },
+            "nullable": true
           }
         },
         "additionalProperties": false
@@ -9152,6 +9166,27 @@
             "type": "string"
           },
           "value": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false
+      },
+      "ArticleLinkCardDto": {
+        "required": [
+          "id",
+          "slug",
+          "title"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "title": {
+            "type": "string"
+          },
+          "slug": {
             "type": "string"
           }
         },
