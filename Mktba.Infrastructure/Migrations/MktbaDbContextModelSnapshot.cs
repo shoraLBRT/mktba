@@ -1757,6 +1757,49 @@ namespace Mktba.Infrastructure.Migrations
                     b.ToTable("SchoolTranslations");
                 });
 
+            modelBuilder.Entity("Mktba.Domain.Entities.SiteSettings", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<bool>("CloseFromIndexing")
+                        .HasColumnType("boolean");
+
+                    b.Property<string>("DescriptionEn")
+                        .HasMaxLength(160)
+                        .HasColumnType("character varying(160)");
+
+                    b.Property<string>("DescriptionRu")
+                        .HasMaxLength(160)
+                        .HasColumnType("character varying(160)");
+
+                    b.Property<string>("GoogleVerification")
+                        .HasMaxLength(128)
+                        .HasColumnType("character varying(128)");
+
+                    b.Property<long?>("MetrikaCounterId")
+                        .HasColumnType("bigint");
+
+                    b.Property<string>("RobotsDisallow")
+                        .HasMaxLength(4096)
+                        .HasColumnType("character varying(4096)");
+
+                    b.Property<string>("SiteName")
+                        .HasMaxLength(60)
+                        .HasColumnType("character varying(60)");
+
+                    b.Property<string>("YandexVerification")
+                        .HasMaxLength(128)
+                        .HasColumnType("character varying(128)");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("SiteSettings");
+                });
+
             modelBuilder.Entity("Mktba.Domain.Entities.Source", b =>
                 {
                     b.Property<int>("Id")

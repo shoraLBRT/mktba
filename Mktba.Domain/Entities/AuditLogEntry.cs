@@ -79,6 +79,14 @@ public enum AuditAction
 
     /// <summary>An admin deleted a source from the directory (A-05, #148): <see cref="AuditLogEntry.FromValue"/> is its title.</summary>
     SourceDeleted = 19,
+
+    /// <summary>
+    /// An admin changed a site setting (A-08, #149): <see cref="AuditLogEntry.FromValue"/> is the setting's
+    /// key (<c>siteName</c>, <c>metrikaCounterId</c>, <c>robotsDisallow</c>…), <see cref="AuditLogEntry.ToValue"/>
+    /// its new value cut to the column's length, null when it went back to the default. One entry per
+    /// changed setting; the value before is the previous entry of the same key.
+    /// </summary>
+    SiteSettingChanged = 20,
 }
 
 /// <summary>

@@ -64,7 +64,8 @@ export default defineConfig({
     {
       command: 'npm run dev -- --port 5173 --strictPort',
       // Test tokens for the webmaster verification tags (O-12, #61); crawler.spec checks them.
-      env: { YANDEX_VERIFICATION: 'e2e-yandex-token', GOOGLE_SITE_VERIFICATION: 'e2e-google-token' },
+      // No cache of the admin's site settings (A-08, #149): site-settings.spec sees a save at once.
+      env: { YANDEX_VERIFICATION: 'e2e-yandex-token', GOOGLE_SITE_VERIFICATION: 'e2e-google-token', SITE_SETTINGS_CACHE_SECONDS: '0' },
       url: APP_URL,
       reuseExistingServer: !isCI,
       timeout: 60_000,

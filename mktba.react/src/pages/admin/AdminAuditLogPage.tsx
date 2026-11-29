@@ -37,6 +37,7 @@ const AUDIT_ACTIONS: readonly AuditAction[] = [
   'TagDeleted',
   'SchoolDeleted',
   'SourceDeleted',
+  'SiteSettingChanged',
 ];
 
 const PAGE_SIZE = 50;
@@ -44,7 +45,11 @@ const PAGE_SIZE = 50;
 /** The directory actions (A-05, #148): their values are names as they were, shown as they are. */
 const DIRECTORY_ACTIONS: ReadonlySet<AuditAction> = new Set<AuditAction>(['TagRenamed', 'TagMerged', 'TagDeleted', 'SchoolDeleted', 'SourceDeleted']);
 
-const isAuditAction = (value: string): value is AuditAction => (AUDIT_ACTIONS as readonly string[]).includes(value);
+/** The name of a site setting (A-08, #149) by its key; an unknown key as it is. */
+const siteSettingLabel = (labels: Record<string, string>, key: string | null | undefined): string =>
+  key ? labels[key] ?? key : '';
+
+const isAuditAction =(value: string): value is AuditAction => (AUDIT_ACTIONS as readonly string[]).includes(value);
 
 /**
  * `/admin/audit` (U-09, #135): the audit log — who changed an article's status, trashed, restored or
@@ -87,6 +92,8 @@ const AdminAuditLogPage = () => {
   };
 
   const target = (entry: AuditLogEntryDto) => {
+    // A-08 (#149): the setting's key is FromValue.
+    if (entry.action === 'SiteSettingChanged') return siteSettingLabel(t.siteSettings, entry.fromValue);
     if (entry.targetUserId !== null && entry.targetUserId !== undefined) return userLabel(entry.targetUserId, entry.targetUser);
     if (entry.articleId === null || entry.articleId === undefined) return '';
     const title = entry.articleTitle ?? formatMessage(t.articleFallback, { id: entry.articleId });
@@ -149,7 +156,9 @@ const AdminAuditLogPage = () => {
                     <td className="px-3 py-2">{t.actions[entry.action]}</td>
                     <td className="px-3 py-2">{target(entry)}</td>
                     <td className="px-3 py-2 whitespace-nowrap text-[var(--color-ink-muted)]">
-                      {entry.fromValue && entry.toValue
+                      {entry.action === 'SiteSettingChanged'
+                        ? entry.toValue ?? t.siteSettingDefault
+                        : entry.fromValue && entry.toValue
                         ? formatMessage(t.change, { from: valueLabel(entry, entry.fromValue), to: valueLabel(entry, entry.toValue) })
                         : valueLabel(entry, DIRECTORY_ACTIONS.has(entry.action) ? entry.toValue ?? entry.fromValue : entry.toValue)}
                     </td>

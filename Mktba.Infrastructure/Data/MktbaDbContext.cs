@@ -38,6 +38,7 @@ namespace Mktba.Infrastructure.Data
         public DbSet<Tag> Tags { get; set; } = null!;
         public DbSet<ArticleTag> ArticleTags { get; set; } = null!;
         public DbSet<AiProviderSettings> AiProviderSettings { get; set; } = null!;
+        public DbSet<SiteSettings> SiteSettings { get; set; } = null!;
         public DbSet<User> Users { get; set; } = null!;
         public DbSet<UserLink> UserLinks { get; set; } = null!;
         public DbSet<Invite> Invites { get; set; } = null!;
@@ -582,6 +583,17 @@ namespace Mktba.Infrastructure.Data
             modelBuilder.Entity<AiProviderSettings>()
                 .Property(s => s.Model)
                 .HasMaxLength(120);
+
+            // SiteSettings (A-08, #149): one row; the lengths are the service's rules.
+            modelBuilder.Entity<SiteSettings>(settings =>
+            {
+                settings.Property(s => s.SiteName).HasMaxLength(60);
+                settings.Property(s => s.DescriptionRu).HasMaxLength(160);
+                settings.Property(s => s.DescriptionEn).HasMaxLength(160);
+                settings.Property(s => s.YandexVerification).HasMaxLength(128);
+                settings.Property(s => s.GoogleVerification).HasMaxLength(128);
+                settings.Property(s => s.RobotsDisallow).HasMaxLength(4096);
+            });
 
             // User (ex-AdminUser)
             modelBuilder.Entity<User>()

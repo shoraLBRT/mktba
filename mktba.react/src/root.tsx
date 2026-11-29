@@ -33,6 +33,9 @@ import type { RouteHandle } from './app/routeHandle';
 import { SiteUrlContext } from './app/siteUrl';
 import { resolveSiteUrl } from './server/siteUrl.server';
 import { resolveSiteVerification, type SiteVerificationMeta } from './server/siteVerification.server';
+import { getSiteSettings } from './server/siteSettings.server';
+import { METRIKA_COUNTER_META } from './analytics/metrika';
+import { siteBrandFor, type SiteBrandSettings } from './localization/siteBrand';
 import { resolveMissingTranslation } from './server/missingTranslation.server';
 import { MissingTranslationContext, type MissingTranslationMode } from './shared/missingTranslation';
 import { ThemeContext, parseThemeCookie, themeAttribute, themeCookie, type ThemePreference } from './shared/theme';
@@ -53,15 +56,33 @@ type RootData = {
   missingTranslation: MissingTranslationMode;
   /** The reader's colour theme from the `mktba.theme` cookie (R-16, #140), so <html> is rendered with it. */
   theme: ThemePreference;
+  /** The admin's site name and descriptions (A-08, #149); null keeps the dictionaries' own. */
+  brand: SiteBrandSettings;
+  /** The Metrika counter (N-01 #51, A-08 #149): the admin's setting, else `VITE_METRIKA_ID`; null: none. */
+  metrikaCounterId: number | null;
 };
 
-/** On the server, once per document: the address absolute page URLs are built on, and the verification tags. */
-export const loader = ({ request }: LoaderFunctionArgs): RootData => ({
-  siteUrl: resolveSiteUrl(request),
-  siteVerification: resolveSiteVerification(),
-  missingTranslation: resolveMissingTranslation(),
-  theme: parseThemeCookie(request.headers.get('Cookie')),
-});
+/** The counter baked in at build time, the default when the admin set none. */
+const BUILD_METRIKA_COUNTER_ID = Number(import.meta.env.VITE_METRIKA_ID ?? 0) || null;
+
+/**
+ * On the server, once per document: the address absolute page URLs are built on, the verification
+ * tags and the admin's site settings (A-08, #149; cached by `getSiteSettings`, never a query per page).
+ */
+export const loader = async ({ request }: LoaderFunctionArgs): Promise<RootData> => {
+  const settings = await getSiteSettings();
+  return {
+    siteUrl: resolveSiteUrl(request),
+    siteVerification: resolveSiteVerification(settings),
+    missingTranslation: resolveMissingTranslation(),
+    theme: parseThemeCookie(request.headers.get('Cookie')),
+    brand: {
+      name: settings?.siteName ?? null,
+      descriptions: { ru: settings?.descriptionRu ?? null, en: settings?.descriptionEn ?? null },
+    },
+    metrikaCounterId: settings?.metrikaCounterId ?? BUILD_METRIKA_COUNTER_ID,
+  };
+};
 
 /**
  * The body text font (Inter, regular, Cyrillic) is fetched with the HTML instead of after the CSS
@@ -78,6 +99,7 @@ export const shouldRevalidate = () => false;
 export function Layout({ children }: { children: ReactNode }) {
   const rootData = useRouteLoaderData<typeof loader>('root');
   const siteVerification = rootData?.siteVerification ?? [];
+  const metrikaCounterId = rootData?.metrikaCounterId ?? null;
   // The language of the URL (I-01, #105): in the server HTML and kept on client-side navigation.
   const language = languageFromPath(useLocation().pathname);
   // The colour theme (R-16, #140): rendered on the server from the cookie, changed here by the toggle.
@@ -105,6 +127,8 @@ export function Layout({ children }: { children: ReactNode }) {
         {siteVerification.map(({ name, content }) => (
           <meta key={name} name={name} content={content} />
         ))}
+        {/* The counter number only: the browser code loads Metrika itself, after consent (A-08, #149). */}
+        {metrikaCounterId ? <meta name={METRIKA_COUNTER_META} content={String(metrikaCounterId)} /> : null}
         <Meta />
         <Links />
       </head>
@@ -168,13 +192,13 @@ const FallbackPageMeta = () => {
 export default function App() {
   // One client per server render and one for the browser's lifetime.
   const [queryClient] = useState(createQueryClient);
-  const { siteUrl, missingTranslation } = useLoaderData<typeof loader>();
+  const { siteUrl, missingTranslation, brand } = useLoaderData<typeof loader>();
   const language = languageFromPath(useLocation().pathname);
 
   return (
     <SiteUrlContext.Provider value={siteUrl}>
       <MissingTranslationContext.Provider value={missingTranslation}>
-        <LocalizationProvider language={language}>
+        <LocalizationProvider language={language} brand={siteBrandFor(brand, language)}>
           <QueryClientProvider client={queryClient}>
             <MazhabProvider>
               <FallbackPageMeta />
@@ -193,7 +217,8 @@ export default function App() {
 
 /** A loader that failed or a page that threw while rendering. */
 export function ErrorBoundary() {
-  const siteUrl = useRouteLoaderData<typeof loader>('root')?.siteUrl ?? null;
+  const rootData = useRouteLoaderData<typeof loader>('root');
+  const siteUrl = rootData?.siteUrl ?? null;
   const error = useRouteError();
   const language = languageFromPath(useLocation().pathname);
   // A thrown response (404 and the like) is an answer, not a fault (X-05, #159).
@@ -203,7 +228,7 @@ export function ErrorBoundary() {
 
   return (
     <SiteUrlContext.Provider value={siteUrl}>
-      <LocalizationProvider language={language}>
+      <LocalizationProvider language={language} brand={siteBrandFor(rootData?.brand, language)}>
         <ErrorPageMeta />
         <ErrorFallback />
       </LocalizationProvider>

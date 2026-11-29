@@ -97,6 +97,65 @@
         }
       }
     },
+    "/admin/site-settings": {
+      "get": {
+        "tags": [
+          "Admin"
+        ],
+        "summary": "The site's settings: name, description, Metrika counter, verification codes, robots.txt additions (A-08, #149).",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SiteSettingsDto"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "Admin"
+        ],
+        "summary": "Replaces the site's settings; a blank value keeps the deployment's default (A-08, #149).",
+        "description": "Only plain validated values, never script or HTML. Answers 400 site_name_invalid, site_description_invalid, metrika_counter_invalid, site_verification_invalid, robots_rule_invalid or robots_rules_too_many. Every changed setting is an entry of the audit log (SiteSettingChanged). The SSR server caches the settings for up to a minute.",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SiteSettingsDto"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SiteSettingsDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/admin/ai-style": {
       "post": {
         "tags": [
@@ -6590,6 +6649,27 @@
         }
       }
     },
+    "/seo/site-settings": {
+      "get": {
+        "tags": [
+          "Seo"
+        ],
+        "summary": "The site's settings the SSR server renders into every page and robots.txt (A-08, #149).",
+        "description": "Public: every value ends up in the pages anyway. Null keeps the deployment's default (the dictionaries' name and description, VITE_METRIKA_ID, YANDEX_VERIFICATION / GOOGLE_SITE_VERIFICATION). The SSR server caches the answer, so pages do not query it on every request.",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SiteSettingsDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/sources": {
       "get": {
         "tags": [
@@ -10295,7 +10375,8 @@
           "TagMerged",
           "TagDeleted",
           "SchoolDeleted",
-          "SourceDeleted"
+          "SourceDeleted",
+          "SiteSettingChanged"
         ],
         "type": "string"
       },
@@ -13011,6 +13092,50 @@
           },
           "totals": {
             "$ref": "#/components/schemas/SiteAnalyticsTotalsDto"
+          }
+        },
+        "additionalProperties": false
+      },
+      "SiteSettingsDto": {
+        "required": [
+          "closeFromIndexing",
+          "robotsDisallow"
+        ],
+        "type": "object",
+        "properties": {
+          "siteName": {
+            "type": "string",
+            "nullable": true
+          },
+          "descriptionRu": {
+            "type": "string",
+            "nullable": true
+          },
+          "descriptionEn": {
+            "type": "string",
+            "nullable": true
+          },
+          "metrikaCounterId": {
+            "type": "integer",
+            "format": "int64",
+            "nullable": true
+          },
+          "yandexVerification": {
+            "type": "string",
+            "nullable": true
+          },
+          "googleVerification": {
+            "type": "string",
+            "nullable": true
+          },
+          "closeFromIndexing": {
+            "type": "boolean"
+          },
+          "robotsDisallow": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
           }
         },
         "additionalProperties": false

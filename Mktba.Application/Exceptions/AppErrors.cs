@@ -521,6 +521,25 @@ public static class AppErrors
     public static AppError NotificationNotFound =>
         new("notification_not_found", "Notification not found.");
 
+    /// <summary>A-08 (#149): the site's name is plain text of at most <paramref name="maxLength"/> characters.</summary>
+    public static AppError SiteNameInvalid(int maxLength) =>
+        new("site_name_invalid", $"The site name must be plain text of at most {maxLength} characters.", With(("maxLength", maxLength)));
+
+    public static AppError SiteDescriptionInvalid(int maxLength) =>
+        new("site_description_invalid", $"The site description must be one line of at most {maxLength} characters.", With(("maxLength", maxLength)));
+
+    public static AppError MetrikaCounterInvalid =>
+        new("metrika_counter_invalid", "The Metrika counter must be a positive number of at most 11 digits.");
+
+    public static AppError SiteVerificationInvalid =>
+        new("site_verification_invalid", "A verification code must be 1-128 Latin letters, digits, '-' and '_'.");
+
+    public static AppError RobotsRuleInvalid(int maxLength) =>
+        new("robots_rule_invalid", $"A Disallow path must start with '/' and be at most {maxLength} Latin letters, digits and /_-.~*$%?=& characters.", With(("maxLength", maxLength)));
+
+    public static AppError RobotsRulesTooMany(int max) =>
+        new("robots_rules_too_many", $"At most {max} Disallow paths.", With(("max", max)));
+
     private static IReadOnlyDictionary<string, object?> With(params (string Key, object? Value)[] values) =>
         values.ToDictionary(value => value.Key, value => value.Value);
 }

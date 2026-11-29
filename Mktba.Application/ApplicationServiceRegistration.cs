@@ -38,6 +38,7 @@ namespace Mktba.Application
             services.AddScoped<ArticleAuthorshipService>();
             services.TryAddSingleton(TimeProvider.System);
             services.AddScoped<AdminService>();
+            services.AddScoped<SiteSettingsService>();
             services.AddScoped<SessionService>();
             services.AddScoped<AdminAuthService>();
             services.AddScoped<InviteService>();

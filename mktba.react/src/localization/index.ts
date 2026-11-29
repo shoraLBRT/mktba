@@ -34,6 +34,7 @@ export const dictionaries = loadedDictionaries as typeof loadedDictionaries & {
     & { account: typeof import('./locales/ru/admin/account.json') }
     & { sourceDirectory: typeof import('./locales/ru/admin/sourceDirectory.json') }
     & { schoolDirectory: typeof import('./locales/ru/admin/schoolDirectory.json') }
+    & { siteSettings: typeof import('./locales/ru/admin/siteSettings.json') }
     & { adminApiErrors: typeof import('./locales/ru/admin/adminApiErrors.json') };
 };
 

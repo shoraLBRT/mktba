@@ -210,4 +210,16 @@ describe('robots.txt', () => {
     ]);
     expect(CLEAN_PARAMS).toEqual(expect.arrayContaining(['mazhab', 'utm_source']));
   });
+
+  it('given extra Disallow paths (A-08), when writing robots.txt, then adds the valid ones after the admin panel', () => {
+    const robots = robotsTxt(SITE, { robotsDisallow: ['/private', '/drafts/*', 'no-slash', '/a\nAllow: /', '/admin'] });
+
+    expect(robots.split('\n').slice(0, 4)).toEqual(['User-agent: *', 'Disallow: /admin', 'Disallow: /private', 'Disallow: /drafts/*']);
+    expect(robots).not.toContain('Allow: /');
+    expect(robots).not.toContain('no-slash');
+  });
+
+  it('given a site closed from indexing (A-08), when writing robots.txt, then bars everything and names no sitemap', () => {
+    expect(robotsTxt(SITE, { closeFromIndexing: true, robotsDisallow: ['/private'] })).toBe('User-agent: *\nDisallow: /\n');
+  });
 });

@@ -141,6 +141,7 @@ export type AiConnectionCheckResultDto = Schemas['AiConnectionCheckResultDto'];
 export type NavigationArticleDto = Schemas['NavigationArticleDto'];
 export type SitemapArticleDto = Schemas['SitemapArticleDto'];
 export type IndexNowKeyDto = Schemas['IndexNowKeyDto'];
+export type SiteSettingsDto = Schemas['SiteSettingsDto'];
 export type RecentArticleDto = Schemas['RecentArticleDto'];
 export type RecentArticlesDto = Schemas['RecentArticlesDto'];
 export type PopularArticleDto = Schemas['PopularArticleDto'];
