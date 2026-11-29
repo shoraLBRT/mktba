@@ -3681,45 +3681,6 @@
             }
           }
         }
-      },
-      "post": {
-        "tags": [
-          "Articles"
-        ],
-        "summary": "Creates an empty article (a section of the tree) with a title and a parent.",
-        "description": "The title is trimmed; an empty one answers 400 article_title_required. The article is a Draft, placed last under the parent, with a slug made from the title.",
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/ArticleCreateDto"
-              }
-            }
-          },
-          "required": true
-        },
-        "responses": {
-          "201": {
-            "description": "Created",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ArticleReadDto"
-                }
-              }
-            }
-          },
-          "400": {
-            "description": "Bad Request",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ApiProblemDetails"
-                }
-              }
-            }
-          }
-        }
       }
     },
     "/articles/admin-list": {
@@ -4071,69 +4032,6 @@
           },
           "404": {
             "description": "Not Found",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ApiProblemDetails"
-                }
-              }
-            }
-          }
-        }
-      },
-      "put": {
-        "tags": [
-          "Articles"
-        ],
-        "summary": "Renames an article and sets its parent.",
-        "description": "Sets the title (trimmed; an empty one answers 400 article_title_required) and the parent: send the current parent to only rename. A changed parent is checked like POST /articles/{id}/move (article_parent_not_found, article_move_cycle) and places the article last under it. The slug is kept; no revision is written, UpdatedAt is set. expectedVersion (E-16, #146), when set, must be the article's version, or 409 article_version_conflict.",
-        "parameters": [
-          {
-            "name": "id",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "integer",
-              "format": "int32"
-            }
-          }
-        ],
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/ArticleUpdateDto"
-              }
-            }
-          },
-          "required": true
-        },
-        "responses": {
-          "204": {
-            "description": "No Content"
-          },
-          "400": {
-            "description": "Bad Request",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ApiProblemDetails"
-                }
-              }
-            }
-          },
-          "404": {
-            "description": "Not Found",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ApiProblemDetails"
-                }
-              }
-            }
-          },
-          "409": {
-            "description": "Conflict",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -5756,43 +5654,6 @@
             }
           }
         }
-      },
-      "post": {
-        "tags": [
-          "Paragraphs"
-        ],
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/ParagraphCreateDto"
-              }
-            }
-          },
-          "required": true
-        },
-        "responses": {
-          "201": {
-            "description": "Created",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ParagraphReadDto"
-                }
-              }
-            }
-          },
-          "400": {
-            "description": "Bad Request",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ApiProblemDetails"
-                }
-              }
-            }
-          }
-        }
       }
     },
     "/paragraph/{id}": {
@@ -5821,88 +5682,6 @@
                 }
               }
             }
-          },
-          "404": {
-            "description": "Not Found",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ApiProblemDetails"
-                }
-              }
-            }
-          }
-        }
-      },
-      "put": {
-        "tags": [
-          "Paragraphs"
-        ],
-        "parameters": [
-          {
-            "name": "id",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "integer",
-              "format": "int32"
-            }
-          }
-        ],
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/ParagraphUpdateDto"
-              }
-            }
-          },
-          "required": true
-        },
-        "responses": {
-          "204": {
-            "description": "No Content"
-          },
-          "400": {
-            "description": "Bad Request",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ApiProblemDetails"
-                }
-              }
-            }
-          },
-          "404": {
-            "description": "Not Found",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ApiProblemDetails"
-                }
-              }
-            }
-          }
-        }
-      },
-      "delete": {
-        "tags": [
-          "Paragraphs"
-        ],
-        "parameters": [
-          {
-            "name": "id",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "integer",
-              "format": "int32"
-            }
-          }
-        ],
-        "responses": {
-          "204": {
-            "description": "No Content"
           },
           "404": {
             "description": "Not Found",
@@ -9209,23 +8988,6 @@
         },
         "additionalProperties": false
       },
-      "ArticleCreateDto": {
-        "required": [
-          "title"
-        ],
-        "type": "object",
-        "properties": {
-          "title": {
-            "type": "string"
-          },
-          "parentArticleId": {
-            "type": "integer",
-            "format": "int32",
-            "nullable": true
-          }
-        },
-        "additionalProperties": false
-      },
       "ArticleDraftDto": {
         "required": [
           "snapshot",
@@ -10896,28 +10658,6 @@
           },
           "parentInTrash": {
             "type": "boolean"
-          }
-        },
-        "additionalProperties": false
-      },
-      "ArticleUpdateDto": {
-        "required": [
-          "title"
-        ],
-        "type": "object",
-        "properties": {
-          "title": {
-            "type": "string"
-          },
-          "parentArticleId": {
-            "type": "integer",
-            "format": "int32",
-            "nullable": true
-          },
-          "expectedVersion": {
-            "type": "integer",
-            "format": "int32",
-            "nullable": true
           }
         },
         "additionalProperties": false
@@ -13013,42 +12753,6 @@
         },
         "additionalProperties": false
       },
-      "OpinionUpdateDto": {
-        "required": [
-          "content",
-          "id",
-          "isDefault",
-          "schoolIds"
-        ],
-        "type": "object",
-        "properties": {
-          "id": {
-            "type": "integer",
-            "format": "int32"
-          },
-          "content": {
-            "type": "string"
-          },
-          "isDefault": {
-            "type": "boolean"
-          },
-          "schoolIds": {
-            "type": "array",
-            "items": {
-              "type": "integer",
-              "format": "int32"
-            }
-          },
-          "sources": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/OpinionSourceDto"
-            },
-            "nullable": true
-          }
-        },
-        "additionalProperties": false
-      },
       "ParagraphCreateDto": {
         "required": [
           "articleId",
@@ -13124,26 +12828,6 @@
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/OpinionDto"
-            }
-          }
-        },
-        "additionalProperties": false
-      },
-      "ParagraphUpdateDto": {
-        "required": [
-          "opinions",
-          "order"
-        ],
-        "type": "object",
-        "properties": {
-          "order": {
-            "type": "integer",
-            "format": "int32"
-          },
-          "opinions": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/OpinionUpdateDto"
             }
           }
         },

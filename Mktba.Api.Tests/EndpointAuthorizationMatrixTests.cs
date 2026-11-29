@@ -121,12 +121,10 @@ public abstract class EndpointAuthorizationMatrixTests
         ["GET /schools/system"] = Public,
         ["GET /schools/article/{articleId:int}"] = Public,
 
-        ["POST /articles/"] = Policies.CanEditArticles,
         ["POST /articles/content"] = Policies.CanEditArticles,
         // U-02 (#30): the role gate; the per-article check (ArticleOwnershipEndpointTests) then
         // lets an author through only for articles they wrote or co-author.
 
-        ["PUT /articles/{id:int}"] = Policies.CanEditAnyArticle,
         ["PUT /articles/{id:int}/content"] = Policies.CanEditArticles,
         ["DELETE /articles/{id:int}"] = Policies.CanEditAnyArticle,
         ["GET /articles/trash"] = Policies.CanEditAnyArticle,
@@ -150,9 +148,6 @@ public abstract class EndpointAuthorizationMatrixTests
         ["DELETE /articles/{id:int}/editing"] = Policies.CanEditArticles,
         ["GET /paragraph/"] = Policies.CanEditAnyArticle,
         ["GET /paragraph/{id}"] = Policies.CanEditAnyArticle,
-        ["POST /paragraph/"] = Policies.CanEditAnyArticle,
-        ["PUT /paragraph/{id}"] = Policies.CanEditAnyArticle,
-        ["DELETE /paragraph/{id}"] = Policies.CanEditAnyArticle,
         ["POST /schools/"] = Policies.CanEditArticles,
         // M-08 (#116): the directory and a change of one entry; the per-entry rule is ArticleAccessGuard.CheckSchoolAsync.
         ["GET /schools/custom"] = Policies.CanEditArticles,
@@ -284,22 +279,23 @@ public abstract class EndpointAuthorizationMatrixTests
     {
         var (author, authorId) = await RoleClients.CreateAsync(_factory, UserRole.Author);
 
-        var response = await author.PostAsJsonAsync("/articles", new ArticleCreateDto { Title = "Черновик автора" });
+        var response = await author.PostAsJsonAsync("/articles/content", new ArticleContentCreateDto("Черновик автора", null, [], null, null, null, null), ApiJson.Options);
 
         response.StatusCode.Should().Be(HttpStatusCode.Created);
-        var article = await response.Content.ReadFromJsonAsync<ArticleReadDto>(ApiJson.Options);
-        article!.Status.Should().Be(ArticleStatus.Draft);
+        var article = await response.Content.ReadFromJsonAsync<ArticleContentDto>(ApiJson.Options);
         using var scope = _factory.Services.CreateScope();
         var db = scope.ServiceProvider.GetRequiredService<MktbaDbContext>();
-        db.Articles.Single(a => a.Id == article.Id).AuthorId.Should().Be(authorId);
+        var stored = db.Articles.Single(a => a.Id == article!.Id);
+        stored.Status.Should().Be(ArticleStatus.Draft);
+        stored.AuthorId.Should().Be(authorId);
     }
 
     [Fact]
     public async Task GivenAnAuthor_WhenPublishingTheirDraft_ThenReturnsForbidden()
     {
         var (author, _) = await RoleClients.CreateAsync(_factory, UserRole.Author);
-        var created = await author.PostAsJsonAsync("/articles", new ArticleCreateDto { Title = "Без одобрения" });
-        var article = await created.Content.ReadFromJsonAsync<ArticleReadDto>(ApiJson.Options);
+        var created = await author.PostAsJsonAsync("/articles/content", new ArticleContentCreateDto("Без одобрения", null, [], null, null, null, null), ApiJson.Options);
+        var article = await created.Content.ReadFromJsonAsync<ArticleContentDto>(ApiJson.Options);
 
         var response = await author.PostAsJsonAsync(
             $"/articles/{article!.Id}/status", new { Status = "Published" }, ApiJson.Options);

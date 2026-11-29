@@ -137,8 +137,9 @@ public abstract class ArticleCommentEndpointTests
     public async Task GivenDraftArticle_WhenListingItsComments_ThenItAnswersNotFound()
     {
         var (author, _) = await RoleClients.CreateAsync(_factory, UserRole.Author);
-        var created = await author.PostAsJsonAsync("/articles", new ArticleCreateDto { Title = $"Черновик {Guid.NewGuid():N}" });
-        var article = (await created.Content.ReadFromJsonAsync<ArticleReadDto>(ApiJson.Options))!;
+        var created = await author.PostAsJsonAsync(
+            "/articles/content", new ArticleContentCreateDto($"Черновик {Guid.NewGuid():N}", null, [], null, null, null, null), ApiJson.Options);
+        var article = (await created.Content.ReadFromJsonAsync<ArticleContentDto>(ApiJson.Options))!;
 
         var response = await _factory.CreateClient().GetAsync($"/articles/{article.Id}/comments");
 

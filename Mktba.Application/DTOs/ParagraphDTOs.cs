@@ -89,16 +89,6 @@ namespace Mktba.Application.DTOs
         List<OpinionSourceDto>? Sources = null
     );
 
-    /// <param name="SchoolIds">Schools the opinion is linked to; must be empty when the paragraph has a single opinion (<c>paragraph_plain_schools_not_allowed</c>).</param>
-    /// <param name="Sources">The sources the opinion cites, in order; replaces the current ones, null means none.</param>
-    public record OpinionUpdateDto(
-        int Id,                    // 0 = новый, >0 = обновить существующий
-        string Content,
-        bool IsDefault,
-        List<int> SchoolIds,
-        List<OpinionSourceDto>? Sources = null
-    );
-
     // ── Paragraph (slot) ─────────────────────────────────────────────────────
 
     /// <summary>Ответ: слот параграфа с вложенными мнениями.</summary>
@@ -115,13 +105,6 @@ namespace Mktba.Application.DTOs
         public int ArticleId { get; set; }
         public int Order { get; set; }
         public List<OpinionCreateDto> Opinions { get; set; } = new();
-    }
-
-    /// <summary>Обновление слота (порядок + мнения).</summary>
-    public class ParagraphUpdateDto
-    {
-        public int Order { get; set; }
-        public List<OpinionUpdateDto> Opinions { get; set; } = new();
     }
 
     // Kept for AutoMapper — maps Paragraph entity for list endpoints

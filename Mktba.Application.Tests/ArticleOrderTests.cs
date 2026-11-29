@@ -57,13 +57,13 @@ public class ArticleOrderTests : IDisposable
     public async Task CreateAsync_GivenExistingSiblings_AppendsLastUnderTheParent()
     {
         var parent = await Create("Раздел");
-        var first = await _articles.CreateAsync(new ArticleCreateDto { Title = "Первая", ParentArticleId = parent }, null);
+        var first = await Create("Первая", parent);
         var second = await _content.CreateArticleWithContentAsync(
             new ArticleContentCreateDto("Вторая", parent,
                 [new ParagraphCreateDto { Order = 1, Opinions = [new OpinionCreateDto("Текст", true, [])] }],
                 null, null, null, null), null);
 
-        first.Order.Should().Be(0);
+        (await _context.Articles.FindAsync(first))!.Order.Should().Be(0);
         (await _context.Articles.FindAsync(second.Id))!.Order.Should().Be(1);
         (await TitlesUnder(parent)).Should().Equal("Первая", "Вторая");
     }
@@ -159,70 +159,66 @@ public class ArticleOrderTests : IDisposable
         var parent = await Create("Раздел");
         var article = await Create("Статья");
         var updatedAt = (await _context.Articles.FindAsync(article))!.UpdatedAt;
+        var revisionsBefore = _context.ArticleRevisions.Count();
 
         await _articles.MoveAsync(article, new ArticleMoveDto { ParentArticleId = parent });
 
         (await _context.Articles.FindAsync(article))!.UpdatedAt.Should().Be(updatedAt);
-        _context.ArticleRevisions.Should().BeEmpty();
+        _context.ArticleRevisions.Count().Should().Be(revisionsBefore);
     }
 
     [Fact]
-    public async Task UpdateAsync_GivenDescendantAsNewParent_ThrowsCycle()
-    {
-        var top = await Create("Верх");
-        var child = await Create("Низ", top);
-
-        var update = () => _articles.UpdateAsync(top, new ArticleUpdateDto { Title = "Верх", ParentArticleId = child });
-
-        (await update.Should().ThrowAsync<ValidationException>()).Which.Error.Code.Should().Be("article_move_cycle");
-    }
-
-    [Fact]
-    public async Task UpdateAsync_GivenNewParent_AppendsLastUnderIt()
+    public async Task CreateArticleWithContentAsync_GivenNoParagraphs_CreatesASectionWithItsFirstRevision()
     {
         var parent = await Create("Раздел");
-        await Create("Старшая", parent);
-        var article = await Create("Статья");
 
-        await _articles.UpdateAsync(article, new ArticleUpdateDto { Title = "Статья", ParentArticleId = parent });
+        var section = await Create("Подраздел", parent);
 
-        (await TitlesUnder(parent)).Should().Equal("Старшая", "Статья");
+        (await TitlesUnder(parent)).Should().Equal("Подраздел");
+        _context.ArticleRevisions.Count(revision => revision.ArticleId == section).Should().Be(1);
+        _context.Paragraphs.Count(paragraph => paragraph.ArticleId == section).Should().Be(0);
     }
 
     [Fact]
-    public async Task UpdateAsync_GivenNewTitleAndTheSameParent_RenamesInPlaceKeepingSlugOrderAndRevisions()
+    public async Task SaveContentAsync_GivenNewTitle_RenamesInPlaceKeepingSlugAndOrderAndWritesARevision()
     {
         var parent = await Create("Раздел");
         var first = await Create("Первая", parent);
         await Create("Вторая", parent);
         var slugBefore = (await _context.Articles.FindAsync(first))!.Slug;
+        var content = await _content.GetContentByArticleIdAsync(first, TestViewers.Admin);
+        _context.ChangeTracker.Clear();
 
-        await _articles.UpdateAsync(first, new ArticleUpdateDto { Title = "  Новое имя  ", ParentArticleId = parent });
+        var (success, error, _) = await _content.SaveContentAsync(first, content with { Title = "Новое имя" }, null);
 
+        success.Should().BeTrue(error?.Code);
         var renamed = (await _context.Articles.FindAsync(first))!;
         renamed.Title.Should().Be("Новое имя");
         renamed.Slug.Should().Be(slugBefore);
         (await TitlesUnder(parent)).Should().Equal("Новое имя", "Вторая");
-        _context.ArticleRevisions.Count(revision => revision.ArticleId == first).Should().Be(0);
+        _context.ArticleRevisions.Count(revision => revision.ArticleId == first).Should().Be(2);
     }
 
     [Theory]
     [InlineData("")]
     [InlineData("   ")]
-    public async Task UpdateAsync_GivenBlankTitle_ThrowsTitleRequiredAndKeepsTheOldTitle(string title)
+    public async Task SaveContentAsync_GivenBlankTitle_RefusesTitleRequiredAndKeepsTheOldTitle(string title)
     {
         var article = await Create("Статья");
+        var content = await _content.GetContentByArticleIdAsync(article, TestViewers.Admin);
+        _context.ChangeTracker.Clear();
 
-        var update = () => _articles.UpdateAsync(article, new ArticleUpdateDto { Title = title });
+        var (success, error, _) = await _content.SaveContentAsync(article, content with { Title = title }, null);
 
-        (await update.Should().ThrowAsync<ValidationException>()).Which.Error.Code.Should().Be("article_title_required");
+        success.Should().BeFalse();
+        error!.Code.Should().Be("article_title_required");
         (await _context.Articles.FindAsync(article))!.Title.Should().Be("Статья");
     }
 
     [Fact]
-    public async Task CreateAsync_GivenBlankTitle_ThrowsTitleRequiredAndCreatesNothing()
+    public async Task CreateArticleWithContentAsync_GivenBlankTitle_ThrowsTitleRequiredAndCreatesNothing()
     {
-        var create = () => _articles.CreateAsync(new ArticleCreateDto { Title = " " }, null);
+        var create = () => Create(" ");
 
         (await create.Should().ThrowAsync<ValidationException>()).Which.Error.Code.Should().Be("article_title_required");
         _context.Articles.Count().Should().Be(0);
@@ -244,8 +240,9 @@ public class ArticleOrderTests : IDisposable
         (await TitlesUnder(parent.Id)).Should().Equal("Первая", "Вторая-a", "Вторая-b", "Третья");
     }
 
+    /// <summary>An article without text, as the tree creates a section (#188: through the content save).</summary>
     private async Task<int> Create(string title, int? parentId = null)
-        => (await _articles.CreateAsync(new ArticleCreateDto { Title = title, ParentArticleId = parentId }, null)).Id;
+        => (await _content.CreateArticleWithContentAsync(new ArticleContentCreateDto(title, parentId, [], null, null, null, null), null)).Id;
 
     private List<int> OrdersUnder(int parentId)
         => _context.Articles.Where(x => x.ParentArticleId == parentId).OrderBy(x => x.Order).Select(x => x.Order).ToList();

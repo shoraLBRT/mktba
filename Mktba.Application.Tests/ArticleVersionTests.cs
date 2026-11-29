@@ -1,9 +1,6 @@
-using AutoMapper;
 using FluentAssertions;
-using Microsoft.Extensions.Logging.Abstractions;
 using Mktba.Application.DTOs;
 using Mktba.Application.Exceptions;
-using Mktba.Application.Mappings;
 using Mktba.Application.Services;
 using Mktba.Domain.Entities;
 using Mktba.Infrastructure.Repositories;
@@ -18,8 +15,6 @@ public class ArticleVersionTests : IDisposable
     private readonly Infrastructure.Data.MktbaDbContext _context;
     private readonly ArticleContentService _content;
     private readonly ArticleRevisionService _revisions;
-    private readonly ArticleService _articles;
-    private readonly ParagraphService _paragraphs;
 
     public ArticleVersionTests()
     {
@@ -29,9 +24,6 @@ public class ArticleVersionTests : IDisposable
         uow.SaveChangesAsync().Returns(_ => _context.SaveChangesAsync());
         _content = new ArticleContentService(articleRepo, new ParagraphRepository(_context), uow, new TagRepository(_context), new ArticleDraftRepository(_context), TimeProvider.System);
         _revisions = new ArticleRevisionService(articleRepo, _content);
-        var mapper = new MapperConfiguration(cfg => cfg.AddProfile<MappingProfile>(), NullLoggerFactory.Instance).CreateMapper();
-        _articles = new ArticleService(articleRepo, mapper, TimeProvider.System, new RecordingSearchEngineNotifier(), new AuditLogRepository(_context));
-        _paragraphs = new ParagraphService(new ParagraphRepository(_context), mapper);
     }
 
     public void Dispose() => _context.Dispose();
@@ -117,40 +109,6 @@ public class ArticleVersionTests : IDisposable
         _context.ChangeTracker.Clear();
 
         await _revisions.RestoreAsync(created.Id, 1, null, null, TestViewers.Admin, expectedVersion: 1);
-        (await ReadAsync(created.Id)).Version.Should().Be(2);
-    }
-
-    [Fact]
-    public async Task A_rename_moves_the_version_and_is_refused_when_based_on_an_older_one()
-    {
-        var created = await CreateAsync();
-        _context.ChangeTracker.Clear();
-
-        await _articles.UpdateAsync(created.Id, new ArticleUpdateDto { Title = "Новое имя", ExpectedVersion = 0 });
-        _context.ChangeTracker.Clear();
-        var stale = () => _articles.UpdateAsync(created.Id, new ArticleUpdateDto { Title = "Ещё одно", ExpectedVersion = 0 });
-
-        await stale.Should().ThrowAsync<ConflictException>();
-        var stored = await ReadAsync(created.Id);
-        stored.Version.Should().Be(1);
-        stored.Title.Should().Be("Новое имя");
-    }
-
-    [Fact]
-    public async Task Writes_through_the_paragraph_endpoints_move_the_version()
-    {
-        var created = await CreateAsync();
-        _context.ChangeTracker.Clear();
-
-        var added = await _paragraphs.CreateAsync(new ParagraphCreateDto
-        {
-            ArticleId = created.Id,
-            Order = 2,
-            Opinions = [new OpinionCreateDto("Второй абзац", true, [])],
-        });
-        _context.ChangeTracker.Clear();
-        await _paragraphs.DeleteAsync(added!.Id);
-
         (await ReadAsync(created.Id)).Version.Should().Be(2);
     }
 

@@ -2,7 +2,7 @@ import React, { useCallback, useState } from 'react';
 import { Plus } from 'lucide-react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useLocale } from '../../localization/hooks';
-import { createArticle, moveArticle, updateArticle } from '../../services/adminService';
+import { createSection, moveArticle, renameArticle } from '../../services/adminService';
 import { useNavigationTree } from '../../hooks/useNavigationTree';
 import { invalidateArticleQueries } from '../../app/queryClient';
 import { useCurrentUser } from '../../auth/useCurrentUser';
@@ -59,7 +59,7 @@ const AdminArticleTreePage: React.FC = () => {
   };
 
   const createNodeMutation = useMutation({
-    mutationFn: (title: string) => createArticle({ title, parentArticleId: createTarget?.parentId }),
+    mutationFn: (title: string) => createSection(title, createTarget?.parentId),
     onSuccess: () => {
       void invalidateArticleQueries(queryClient);
       // The new child is shown at once even under a collapsed section.
@@ -92,7 +92,7 @@ const AdminArticleTreePage: React.FC = () => {
 
   const renameNodeMutation = useMutation({
     mutationFn: ({ target, title }: { target: RenameTarget; title: string }) =>
-      updateArticle(target.article.id, { title, parentArticleId: target.parentId }),
+      renameArticle(target.article.id, title),
     onSuccess: () => {
       void invalidateArticleQueries(queryClient);
       setRenameTarget(null);

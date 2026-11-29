@@ -8,10 +8,10 @@ import type {
   ArticleAuthorsDto,
   ArticleBulkResultDto,
   ArticleBulkStatusDto,
-  ArticleCreateDto,
+  ArticleContentCreateDto,
+  ArticleContentDto,
   ArticleListPageDto,
   ArticleMoveDto,
-  ArticleUpdateDto,
   ArticleReadDto,
   ArticleStatus,
   ArticleSummaryDto,
@@ -71,8 +71,13 @@ export const setArticleAuthors = async (id: number, dto: ArticleAuthorsDto): Pro
   return response.data;
 };
 
-export const createArticle = async (dto: ArticleCreateDto): Promise<ArticleReadDto> => {
-  const response = await apiClient.post<ArticleReadDto>('/articles/', dto);
+/**
+ * Creates an article without text — a section of the tree — under the parent (none for the top
+ * level), placed last. It goes through the content save, so it starts with its first revision (#188).
+ */
+export const createSection = async (title: string, parentArticleId?: number | null): Promise<ArticleContentDto> => {
+  const dto: ArticleContentCreateDto = { title: title.trim(), parentArticleId: parentArticleId ?? null, paragraphs: [] };
+  const response = await apiClient.post<ArticleContentDto>('/articles/content', dto);
   return response.data;
 };
 
@@ -86,11 +91,14 @@ export const moveArticle = async (id: number, dto: ArticleMoveDto): Promise<Arti
 };
 
 /**
- * Renames the article (`PUT /articles/{id}`). The DTO also sets the parent, so a rename sends the
- * current one; the slug is kept and no revision is written.
+ * Renames the article through the content save (#188): the content as read, with the new title,
+ * based on the version read — so the rename is a revision, the slug is kept, and an edit saved
+ * in between answers 409 `article_version_conflict`.
  */
-export const updateArticle = async (id: number, dto: ArticleUpdateDto): Promise<void> => {
-  await apiClient.put(`/articles/${id}`, dto);
+export const renameArticle = async (id: number, title: string): Promise<void> => {
+  const { data: content } = await apiClient.get<ArticleContentDto>(`/articles/${id}/content`);
+  const dto: ArticleContentDto = { ...content, title: title.trim(), expectedVersion: content.version ?? null };
+  await apiClient.put(`/articles/${id}/content`, dto);
 };
 
 /** One page of the admin article list; only the filters that are set are sent. */
@@ -132,10 +140,6 @@ export const bulkChangeArticleStatus = async (dto: ArticleBulkStatusDto): Promis
 
 export const deleteArticle = async (id: number): Promise<void> => {
   await apiClient.delete(`/articles/${id}`);
-};
-
-export const deleteParagraph = async (id: number): Promise<void> => {
-  await apiClient.delete(`/paragraph/${id}`);
 };
 
 export const cleanupDemoData = async (): Promise<AdminCleanupResultDto> => {

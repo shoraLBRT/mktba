@@ -113,7 +113,6 @@ public static class AppErrors
     public static AppError ArticleVersionConflict =>
         new("article_version_conflict", "The article was saved by someone else after this version was loaded.");
     public static AppError ArticleContentUpdateFailed => new("article_content_update_failed", "Error occurred while updating content.");
-    public static AppError ArticleParagraphsRequired => new("article_paragraphs_required", "At least one paragraph is required.");
     public static AppError ArticleParagraphOrderInvalid => new("article_paragraph_order_invalid", "Paragraph order must be >= 1.");
     public static AppError ArticleParagraphOrderNotContiguous =>
         new("article_paragraph_order_not_contiguous", "Paragraph order values must form a contiguous sequence from 1 to N.");
@@ -230,15 +229,8 @@ public static class AppErrors
 
     // Paragraphs
     public static AppError ParagraphNotFound => new("paragraph_not_found", "Paragraph not found.");
-    public static AppError ParagraphOrderInvalid => new("paragraph_order_invalid", "Order must be greater than or equal to 1.");
-    public static AppError ParagraphOpinionsRequired => new("paragraph_opinions_required", "At least one opinion is required.");
-    public static AppError ParagraphDefaultOpinionRequired =>
-        new("paragraph_default_opinion_required", "Exactly one opinion must be marked as default.");
     public static AppError ParagraphPlainSchoolsNotAllowed =>
         new("paragraph_plain_schools_not_allowed", "A paragraph with a single opinion is common to all schools and cannot be linked to schools.");
-
-    public static AppError ParagraphOrderTooLarge(int maxOrder) =>
-        new("paragraph_order_too_large", $"Order cannot be greater than {maxOrder}.", With(("maxOrder", maxOrder)));
 
     // Schools
     public static AppError SchoolNotFound => new("school_not_found", "School not found.");

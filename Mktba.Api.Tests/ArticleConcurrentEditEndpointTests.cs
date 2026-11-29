@@ -94,7 +94,8 @@ public sealed class ArticleConcurrentEditEndpointTests : IClassFixture<MktbaApiF
         var article = await CreateArticleAsync(admin, "Статья для отката");
         (await admin.PutAsJsonAsync($"/articles/{article.Id}/content", Edited(article, "Правка"))).EnsureSuccessStatusCode();
 
-        var rename = await admin.PutAsJsonAsync($"/articles/{article.Id}", new ArticleUpdateDto { Title = "Новое имя", ExpectedVersion = 0 });
+        // #188: a rename is a content save of the new title.
+        var rename = await admin.PutAsJsonAsync($"/articles/{article.Id}/content", article with { Title = "Новое имя", ExpectedVersion = 0 });
         var restore = await admin.PostAsJsonAsync($"/articles/{article.Id}/revisions/1/restore", new ArticleRevisionRestoreDto(null, ExpectedVersion: 0));
 
         rename.StatusCode.Should().Be(HttpStatusCode.Conflict);

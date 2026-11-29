@@ -25,23 +25,8 @@ namespace Mktba.Api.Endpoints
                     : ApiProblemResults.Problem(StatusCodes.Status404NotFound, AppErrors.ParagraphNotFound);
             }).Produces<ParagraphReadDto>().ProducesApiProblem(StatusCodes.Status404NotFound).RequireAuthorization(Policies.CanEditAnyArticle);
 
-            group.MapPost("/", async (ParagraphCreateDto createDto, ParagraphService service) =>
-            {
-                var createdParagraph = await service.CreateAsync(createDto);
-                return Results.Created($"/paragraph/{createdParagraph!.Id}", createdParagraph);
-            }).Produces<ParagraphReadDto>(StatusCodes.Status201Created).ProducesApiProblem(StatusCodes.Status400BadRequest).RequireAuthorization(Policies.CanEditAnyArticle);
-
-            group.MapPut("/{id}", async (int id, ParagraphUpdateDto updateDto, ParagraphService service) =>
-            {
-                await service.UpdateAsync(id, updateDto);
-                return Results.NoContent();
-            }).Produces(StatusCodes.Status204NoContent).ProducesApiProblem(StatusCodes.Status400BadRequest, StatusCodes.Status404NotFound).RequireAuthorization(Policies.CanEditAnyArticle);
-
-            group.MapDelete("/{id}", async (int id, ParagraphService service) =>
-            {
-                await service.DeleteAsync(id);
-                return Results.NoContent();
-            }).Produces(StatusCodes.Status204NoContent).ProducesApiProblem(StatusCodes.Status404NotFound).RequireAuthorization(Policies.CanEditAnyArticle);
+            // #188: no writes here — paragraphs change only through the content save
+            // (POST /articles/content, PUT /articles/{id}/content), which writes a revision.
 
             return builder;
         }

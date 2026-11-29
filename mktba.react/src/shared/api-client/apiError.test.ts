@@ -25,8 +25,8 @@ describe('translateApiError', () => {
   });
 
   it('given a code with params, when translating, then interpolates them', () => {
-    expect(translateApiError('paragraph_order_too_large', { maxOrder: 4 })).toBe(
-      'Порядковый номер абзаца не может быть больше 4.',
+    expect(translateApiError('article_slot_default_opinion_required', { order: 4 })).toBe(
+      'У абзаца №4 должно быть ровно одно мнение по умолчанию.',
     );
   });
 
