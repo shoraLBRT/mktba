@@ -35,7 +35,7 @@ const page: FeedbackPageDto = {
 
 const message = (overrides: Partial<FeedbackDetailDto> = {}): FeedbackDetailDto => ({
   id: 12, type: 'ArticleError', text: 'Опечатка во втором абзаце', contact: 'reader@example.com', contactIsEmail: true,
-  pageUrl: '/article/omovenie', article: { id: 3, title: 'Омовение', status: 'Published' }, mazhab: 'hanafi',
+  pageUrl: '/article/omovenie', article: { id: 3, title: 'Омовение', status: 'Published' }, mazhab: 'hanafi', quote: null,
   createdAt: '2026-11-20T10:00:00Z', deliveryState: 'Delivered', attempts: 1, lastError: null, deliveredAt: '2026-11-20T10:01:00Z',
   issueNumber: 7, issueUrl: 'https://github.test/o/r/issues/7', issueState: 'Open', issueLabels: ['feedback', 'needs-triage'],
   issueCheckedAt: '2026-11-20T10:30:00Z', replies: [], ...overrides,
@@ -118,6 +118,19 @@ describe('AdminFeedbackPage', () => {
     expect(screen.getByText(/свяжитесь с посетителем сами/)).toBeTruthy();
     expect(screen.getByText(/удалённый пользователь.*не отправлено \(SMTP 550\)/)).toBeTruthy();
     expect(screen.queryByRole('button', { name: 'Отправить ответ' })).toBeNull();
+  });
+
+  it('given a message about a paragraph, when opened, then the place links to it with the opinion and the quote is shown', async () => {
+    vi.mocked(getFeedbackMessage).mockResolvedValue(message({
+      place: { paragraphId: 5, opinionId: 9, opinionSchools: 'Ханафитский мазхаб', href: '/omovenie#p-5' },
+      quote: 'выделенная опечатка',
+    }));
+    renderAt('/admin/feedback/12');
+
+    const link = await screen.findByTestId('feedback-place-link');
+    expect(link.getAttribute('href')).toBe('/omovenie#p-5');
+    expect(screen.getByText('Мнение: Ханафитский мазхаб')).toBeTruthy();
+    expect(screen.getByTestId('feedback-quote').textContent).toBe('выделенная опечатка');
   });
 
   it('given an unknown message, when opened, then the error is shown', async () => {

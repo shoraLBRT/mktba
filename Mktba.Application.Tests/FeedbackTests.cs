@@ -483,8 +483,14 @@ public class FeedbackPostgresTests : IClassFixture<PostgresDatabaseFixture>
             context.Articles.Add(article);
             await context.SaveChangesAsync();
             articleId = article.Id;
+            // F-05: the block and its opinion go with the article and leave the message too.
+            var opinion = new Opinion { Content = "Мнение" };
+            var paragraph = new Paragraph { ArticleId = articleId, Order = 1, Opinions = [opinion] };
+            context.Paragraphs.Add(paragraph);
+            await context.SaveChangesAsync();
             await Intake(context).SubmitAsync(
-                new FeedbackCreateDto(FeedbackType.ArticleError, "Ошибка \0 с эмодзи 🕌 и одиночным суррогатом \ud83d.", "\0contact", "/article/x", articleId, null));
+                new FeedbackCreateDto(FeedbackType.ArticleError, "Ошибка \0 с эмодзи 🕌 и одиночным суррогатом \ud83d.", "\0contact", "/article/x", articleId, null,
+                    ParagraphId: paragraph.Id, OpinionId: opinion.Id, Quote: "цитата"));
         }
 
         await using (var context = _database.CreateContext())
@@ -496,6 +502,9 @@ public class FeedbackPostgresTests : IClassFixture<PostgresDatabaseFixture>
         {
             var stored = await context.FeedbackMessages.SingleAsync(f => f.Contact == "contact");
             stored.ArticleId.Should().BeNull();
+            stored.ParagraphId.Should().BeNull();
+            stored.OpinionId.Should().BeNull();
+            stored.Quote.Should().Be("цитата");
             stored.Text.Should().Be("Ошибка  с эмодзи 🕌 и одиночным суррогатом .");
             stored.DeliveryState.Should().Be(FeedbackDeliveryState.Pending);
         }

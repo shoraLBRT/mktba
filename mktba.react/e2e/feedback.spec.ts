@@ -103,3 +103,70 @@ test('a reader on a narrow phone writes from the site footer, and an empty form 
   await page.getByRole('button', { name: 'Написать ещё одно' }).click();
   await expect(page.getByRole('textbox', { name: 'Сообщение', exact: true })).toHaveValue('');
 });
+
+/** Selects the first words of the article's first plain paragraph, as a reader would with the mouse; returns them. */
+const selectInFirstParagraph = (page: Page) => page.evaluate<{ paragraphId: number; quote: string }>(`(() => {
+  const paragraph = document.querySelector('section[data-paragraph]');
+  const walker = document.createTreeWalker(paragraph, NodeFilter.SHOW_TEXT, {
+    acceptNode: (node) => (node.textContent.trim().length > 20 ? NodeFilter.FILTER_ACCEPT : NodeFilter.FILTER_SKIP),
+  });
+  const text = walker.nextNode();
+  const range = document.createRange();
+  range.setStart(text, 0);
+  range.setEnd(text, 20);
+  document.getSelection().removeAllRanges();
+  document.getSelection().addRange(range);
+  return { paragraphId: Number(paragraph.getAttribute('data-paragraph')), quote: range.toString().split(/\\s+/).join(' ').trim() };
+})()`);
+
+test('a reader selects a passage and reports an error bound to its paragraph (F-05)', async ({ page }) => {
+  await page.goto('/salat');
+  await expect(page.getByRole('heading', { name: 'Салат', level: 1 })).toBeVisible();
+
+  // The margin action of a paragraph has a name of its own (keyboard and mouse).
+  const firstReport = page.getByTestId('paragraph-report').first();
+  await expect(firstReport).toHaveAccessibleName(/^Сообщить об ошибке в абзаце \d+$/);
+
+  const { paragraphId, quote } = await selectInFirstParagraph(page);
+  const bar = page.getByTestId('paragraph-feedback');
+  await expect(bar).toBeVisible();
+  expect(await seriousViolations(page)).toEqual([]);
+  await bar.getByRole('link', { name: 'Сообщить об ошибке в выделенном' }).click();
+
+  await expect(page).toHaveURL(/\/feedback\?.*paragraph=/);
+  await expect(page.getByRole('radio', { name: 'Ошибка в статье' })).toBeChecked();
+  await expect(page.getByTestId('feedback-quote')).toHaveText(quote);
+  await expect(page.getByTestId('feedback-paragraph')).toBeVisible();
+  expect(await seriousViolations(page)).toEqual([]);
+
+  await page.getByRole('textbox', { name: 'Сообщение', exact: true }).fill('Здесь опечатка.');
+  const sent = page.waitForRequest((candidate) => candidate.method() === 'POST' && candidate.url().endsWith('/feedback'));
+  await page.getByRole('button', { name: 'Отправить' }).click();
+  const body = (await sent).postDataJSON() as Record<string, unknown>;
+  expect(body).toMatchObject({ type: 'ArticleError', paragraphId, opinionId: null, quote, pageUrl: `/salat#p-${paragraphId}` });
+  expect((await (await sent).response())?.status()).toBe(202);
+
+  await page.getByRole('link', { name: 'Вернуться на страницу' }).click();
+  await expect(page).toHaveURL(new RegExp(`/salat#p-${paragraphId}$`));
+});
+
+test.describe('on a touch phone', () => {
+  test.use({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
+
+  test('a tap on a paragraph offers the report for it (F-05)', async ({ page }) => {
+    await page.goto('/salat');
+    await page.getByRole('note').getByRole('button', { name: 'Закрыть подсказку' }).click();
+    // The very start of the first line: plain text, not a link inside the paragraph.
+    await page.locator('section[data-paragraph] p').first().tap({ position: { x: 2, y: 4 } });
+
+    const bar = page.getByTestId('paragraph-feedback');
+    const report = bar.getByRole('link', { name: 'Сообщить об ошибке в этом абзаце' });
+    await expect(report).toBeVisible();
+    await expect(report).toHaveAttribute('href', /paragraph=\d+/);
+    expect(await page.evaluate<boolean>('document.documentElement.scrollWidth <= window.innerWidth')).toBe(true);
+    expect(await seriousViolations(page)).toEqual([]);
+
+    await bar.getByRole('button', { name: 'Скрыть' }).tap();
+    await expect(bar).toHaveCount(0);
+  });
+});

@@ -1,5 +1,6 @@
 import { useMemo } from 'react';
-import { MessageSquare } from 'lucide-react';
+import { Flag, MessageSquare } from 'lucide-react';
+import { Link } from 'react-router';
 import { VersionedParagraphBlock } from './VersionedParagraphBlock';
 import MarkdownContent from '../MarkdownContent';
 import { formatMessage } from '../../localization';
@@ -39,6 +40,11 @@ type ArticleParagraphListProps = {
   onSelect: (paragraphId: number, index: number, total: number) => void;
   /** Starts a comment on the paragraph (C-03, #129); without it the paragraphs have no comment button. */
   onComment?: (paragraphId: number) => void;
+  /**
+   * The feedback form for a report on the paragraph (F-05, #164; `opinionId` = the opinion shown
+   * in a block of several); without it the paragraphs have no report button.
+   */
+  reportHref?: (paragraphId: number, opinionId: number | null) => string;
   /** Published comments per paragraph id, once the comments have loaded. */
   commentCounts?: ReadonlyMap<number, number>;
   /**
@@ -52,7 +58,7 @@ type ArticleParagraphListProps = {
  * The article's text: plain paragraphs, blocks of opinions with their tabs, or the stub's notice.
  * An opinion that cites sources ends with their footnote markers (E-09, #145).
  */
-export const ArticleParagraphList = ({ paragraphs, outline, onSelect, onComment, commentCounts, citedSources }: ArticleParagraphListProps) => {
+export const ArticleParagraphList = ({ paragraphs, outline, onSelect, onComment, reportHref, commentCounts, citedSources }: ArticleParagraphListProps) => {
   const locale = useLocale();
   const t = locale.articlePage;
   const opinionSources = useMemo(() => {
@@ -124,11 +130,25 @@ export const ArticleParagraphList = ({ paragraphs, outline, onSelect, onComment,
       </button>
     ) : null;
 
+    // F-05 (#164): under the comment button, shown the same way; on a touch screen a tap opens `ParagraphFeedback`.
+    const reportLink = reportHref ? (
+      <Link
+        to={reportHref(paragraph.paragraphId, paragraph.hasAlternatives ? paragraph.activeOpinion?.id ?? null : null)}
+        data-testid="paragraph-report"
+        aria-label={formatMessage(t.paragraphReport, { number })}
+        title={formatMessage(t.paragraphReport, { number })}
+        className={`absolute -inset-e-6 ${paragraph.hasAlternatives ? 'top-11' : 'top-8'} hidden h-6 w-6 items-center justify-center rounded text-[var(--color-ink-muted)] opacity-0 transition-opacity hover:text-[var(--color-brand-forest)] focus-visible:opacity-100 group-hover/paragraph:opacity-100 sm:flex print:hidden!`}
+      >
+        <Flag aria-hidden="true" className="h-3.5 w-3.5" />
+      </Link>
+    ) : null;
+
     if (!paragraph.hasAlternatives) {
       return (
         <section key={paragraph.paragraphId} id={anchorId} data-paragraph={paragraph.paragraphId} className="group/paragraph relative scroll-mt-24 py-0.5">
           {paragraphLink}
           {commentButton}
+          {reportLink}
           <div className="article-markdown text-[14.5px] leading-8 text-[var(--color-ink-default)]">
             <MarkdownContent
               content={paragraph.activeOpinion?.content ?? ''}
@@ -144,6 +164,7 @@ export const ArticleParagraphList = ({ paragraphs, outline, onSelect, onComment,
       <div key={paragraph.paragraphId} id={anchorId} data-paragraph={paragraph.paragraphId} data-paragraph-id={paragraph.paragraphId} className="group/paragraph relative scroll-mt-24">
         {paragraphLink}
         {commentButton}
+        {reportLink}
         <VersionedParagraphBlock
           activeIndex={paragraph.activeIndex}
           tabs={paragraph.tabs}
@@ -152,7 +173,7 @@ export const ArticleParagraphList = ({ paragraphs, outline, onSelect, onComment,
           panels={paragraph.opinions.map((opinion, opinionIndex) => {
             const sources = sourcesOf(opinion.id);
             return (
-              <div key={opinion.id}>
+              <div key={opinion.id} data-opinion={opinion.id}>
                 <div className="article-markdown">
                   <MarkdownContent
                     content={opinion.content}

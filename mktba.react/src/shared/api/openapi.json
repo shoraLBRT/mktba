@@ -12258,6 +12258,20 @@
           "website": {
             "type": "string",
             "nullable": true
+          },
+          "paragraphId": {
+            "type": "integer",
+            "format": "int32",
+            "nullable": true
+          },
+          "opinionId": {
+            "type": "integer",
+            "format": "int32",
+            "nullable": true
+          },
+          "quote": {
+            "type": "string",
+            "nullable": true
           }
         },
         "additionalProperties": false
@@ -12309,6 +12323,13 @@
             "$ref": "#/components/schemas/FeedbackArticleDto"
           },
           "mazhab": {
+            "type": "string",
+            "nullable": true
+          },
+          "place": {
+            "$ref": "#/components/schemas/FeedbackPlaceDto"
+          },
+          "quote": {
             "type": "string",
             "nullable": true
           },
@@ -12449,6 +12470,32 @@
             "items": {
               "$ref": "#/components/schemas/FeedbackListItemDto"
             }
+          }
+        },
+        "additionalProperties": false
+      },
+      "FeedbackPlaceDto": {
+        "required": [
+          "paragraphId"
+        ],
+        "type": "object",
+        "properties": {
+          "paragraphId": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "opinionId": {
+            "type": "integer",
+            "format": "int32",
+            "nullable": true
+          },
+          "opinionSchools": {
+            "type": "string",
+            "nullable": true
+          },
+          "href": {
+            "type": "string",
+            "nullable": true
           }
         },
         "additionalProperties": false

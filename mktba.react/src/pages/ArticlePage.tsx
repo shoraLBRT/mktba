@@ -16,6 +16,7 @@ import { ArticleMobileOverview } from '../components/article/ArticleMobileOvervi
 import { ArticleRightSidebar } from '../components/article/ArticleRightSidebar';
 import { ArticleSkeleton } from '../components/article/ArticleSkeleton';
 import { ArticleParagraphList } from '../components/article/ArticleParagraphs';
+import { ParagraphFeedback, type ParagraphFeedbackPlace } from '../components/article/ParagraphFeedback';
 import { useArticleOutline, useRenderedParagraphs, useTocItems } from '../components/article/useArticleParagraphs';
 import { APP_CONSTANTS } from '../constants/AppConstants';
 import { useLanguage, useLocale } from '../localization/hooks';
@@ -39,7 +40,7 @@ import { findAdjacentArticles, findArticlePath, hasReaderPage, isSectionPage, se
 import type { ArticleContentDto, ArticleMetaDto } from '../shared/types/ApiTypes';
 import { ArticleSectionList } from '../components/article/ArticleSectionList';
 import { estimateReadingMinutes } from '../shared/readingTime';
-import { ARTICLE_OVERVIEW_ANCHOR } from '../shared/articleOutline';
+import { ARTICLE_OVERVIEW_ANCHOR, paragraphAnchorId } from '../shared/articleOutline';
 import { useHydrated } from '../shared/useHydrated';
 import { BackToTopButton } from '../components/article/BackToTopButton';
 import { ArticleCommentsSlot, type ParagraphCommentRequest } from '../components/comments/ArticleCommentsSlot';
@@ -332,6 +333,14 @@ const ArticlePage: React.FC = () => {
   const reportReadToEnd = useCallback(() => track(METRIKA_GOALS.articleReadEnd, { articleId }), [articleId, track]);
   useReadToEnd(textEndRef, renderedParagraphs.length > 0, reportReadToEnd);
 
+  /** F-05 (#164): the feedback form for one place of the article, back link to the paragraph included. */
+  const reportPlaceHref = (place: ParagraphFeedbackPlace) => localizedPath(language, feedbackHref({
+    type: 'ArticleError',
+    articleId: articleContent?.id ?? null,
+    from: `${canonicalPath ?? pathname}${locationSearch}#${paragraphAnchorId(place.paragraphId)}`,
+    ...place,
+  }));
+
   if (isLoading) {
     return (
       <div className="xl:flex">
@@ -426,12 +435,14 @@ const ArticlePage: React.FC = () => {
               outline={outline}
               onSelect={selectAlternative}
               onComment={commentOnParagraph}
+              reportHref={(paragraphId, opinionId) => reportPlaceHref({ paragraphId, opinionId, quote: null })}
               commentCounts={paragraphCounts?.articleId === articleId ? paragraphCounts.counts : undefined}
               citedSources={citedSources}
             />
           )}
           {renderedParagraphs.length > 0 && <div ref={textEndRef} aria-hidden="true" />}
           </div>
+          {!sectionList && renderedParagraphs.length > 0 && <ParagraphFeedback containerRef={textRef} hrefFor={reportPlaceHref} />}
 
           <ArticleFooter
             sources={citedSources}
