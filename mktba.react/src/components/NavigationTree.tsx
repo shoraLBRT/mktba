@@ -1,6 +1,7 @@
 import React, { useEffect, useMemo, useRef } from 'react';
 import { useLocation } from 'react-router';
 import { findArticlePath } from '../shared/articleTree';
+import { directionOf, logicalArrowKey } from '../shared/directionKeys';
 import { expandSections, setSectionCollapsed, useSectionCollapsed } from '../shared/navigationTreeState';
 import type { NavigationArticleDto } from '../shared/types/ApiTypes';
 import { useHydrated } from '../shared/useHydrated';
@@ -92,7 +93,8 @@ const handleTreeKeyDown = (event: React.KeyboardEvent<HTMLUListElement>, forceEx
   const firstTarget = (candidates: Element[]) => candidates.map(focusTargetOf).find((target) => target !== null) ?? null;
 
   let target: HTMLElement | null = null;
-  switch (event.key) {
+  // On a right-to-left page the left arrow opens and enters, the right one closes and climbs.
+  switch (logicalArrowKey(event.key, directionOf(event.currentTarget))) {
     case 'ArrowDown':
       target = firstTarget(items.slice(index + 1));
       break;
