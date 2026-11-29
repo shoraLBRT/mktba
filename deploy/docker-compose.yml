@@ -94,6 +94,13 @@ services:
       # IndexNow (O-12, #61): empty key = off. The site serves the key at /indexnow-key.txt.
       IndexNow__Key: ${INDEXNOW_KEY:-}
       IndexNow__SiteUrl: https://${SITE_HOST}
+      # Search visibility (N-10, #152): an engine stays "not connected" while its values are empty.
+      SearchVisibility__Yandex__OAuthToken: ${YANDEX_WEBMASTER_TOKEN:-}
+      SearchVisibility__Yandex__UserId: ${YANDEX_WEBMASTER_USER_ID:-}
+      SearchVisibility__Yandex__HostId: ${YANDEX_WEBMASTER_HOST_ID:-}
+      SearchVisibility__Google__SiteUrl: ${GOOGLE_SEARCH_CONSOLE_SITE:-}
+      SearchVisibility__Google__ClientEmail: ${GOOGLE_SEARCH_CONSOLE_CLIENT_EMAIL:-}
+      SearchVisibility__Google__PrivateKey: ${GOOGLE_SEARCH_CONSOLE_PRIVATE_KEY:-}
       # Notification emails (V-09, #125): to the log while SMTP_HOST or SMTP_FROM is empty.
       Email__SiteUrl: https://${SITE_HOST}
       Email__Smtp__Host: ${SMTP_HOST:-}

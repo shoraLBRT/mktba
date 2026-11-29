@@ -8,6 +8,7 @@ using Mktba.Application;
 using Mktba.Application.Configuration;
 using Mktba.Application.Mappings;
 using Mktba.Application.Services.IndexNow;
+using Mktba.Application.Services.SearchVisibility;
 using Mktba.Infrastructure;
 using Mktba.Infrastructure.Data;
 using Mktba.Infrastructure.Storage;
@@ -40,6 +41,7 @@ builder.Services.Configure<AuthOptions>(builder.Configuration.GetSection(AuthOpt
 builder.Services.Configure<EmailOptions>(builder.Configuration.GetSection(EmailOptions.SectionName));
 builder.Services.Configure<FeedbackOptions>(builder.Configuration.GetSection(FeedbackOptions.SectionName));
 builder.Services.Configure<IndexNowOptions>(builder.Configuration.GetSection(IndexNowOptions.SectionName));
+builder.Services.Configure<SearchVisibilityOptions>(builder.Configuration.GetSection(SearchVisibilityOptions.SectionName));
 builder.Services.Configure<UploadOptions>(builder.Configuration.GetSection(UploadOptions.SectionName));
 builder.Services.Configure<ClientErrorOptions>(builder.Configuration.GetSection(ClientErrorOptions.SectionName));
 builder.Services.Configure<CommentOptions>(builder.Configuration.GetSection(CommentOptions.SectionName));
@@ -73,6 +75,8 @@ builder.Services.AddMktbaCors(builder.Configuration);
 
 builder.Services.AddHttpClient();
 builder.Services.AddHttpClient(IndexNowClient.HttpClientName, client => client.Timeout = TimeSpan.FromSeconds(15));
+builder.Services.AddHttpClient(YandexWebmasterProvider.HttpClientName, client => client.Timeout = TimeSpan.FromSeconds(30));
+builder.Services.AddHttpClient(GoogleSearchConsoleProvider.HttpClientName, client => client.Timeout = TimeSpan.FromSeconds(30));
 builder.Services.AddSwaggerGen(options =>
 {
     // Fixed title and version: the document is committed (mktba.react/src/shared/api/openapi.json),
@@ -131,6 +135,7 @@ if (!builder.Environment.IsEnvironment(OpenApiEnvironmentName))
     builder.Services.AddHostedService<ArticleDraftCleanupWorker>();
     builder.Services.AddHostedService<UploadCleanupWorker>();
     builder.Services.AddHostedService<AnalyticsAggregationWorker>();
+    builder.Services.AddHostedService<SearchVisibilityImportWorker>();
 }
 
 var app = builder.Build();

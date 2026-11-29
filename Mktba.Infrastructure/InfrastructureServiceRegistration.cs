@@ -16,6 +16,7 @@ namespace Mktba.Infrastructure
             services.AddScoped<FeedbackRepository>();
             services.AddScoped<AnalyticsEventRepository>();
             services.AddScoped<AnalyticsSummaryRepository>();
+            services.AddScoped<SearchVisibilityRepository>();
             services.AddScoped<AiProviderSettingsRepository>();
             services.AddScoped<SiteSettingsRepository>();
             services.AddScoped<UserRepository>();

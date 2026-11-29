@@ -4,6 +4,7 @@ using Mktba.Api.Infrastructure;
 using Mktba.Application.DTOs;
 using Mktba.Application.Exceptions;
 using Mktba.Application.Services.Analytics;
+using Mktba.Application.Services.SearchVisibility;
 
 namespace Mktba.Api.Endpoints;
 
@@ -113,6 +114,34 @@ public static class AnalyticsEndpoints
                 + "100 % of the text; schools: views by the mazhab the reader had chosen, viewsWithoutSchool "
                 + "the rest; internalLinkClicks: links followed from the article to another page of the site." + PreviousDescription)
             .Produces<ArticleAnalyticsDto>()
+            .ProducesApiProblem(StatusCodes.Status400BadRequest, StatusCodes.Status404NotFound)
+            .RequireAuthorization(Policies.CanEditArticles)
+            .RequireArticleAccess(ArticleOperationRequirement.Edit);
+
+        builder.MapGet("/analytics/search-visibility", async (int? days, DateOnly? from, DateOnly? to, SearchVisibilityService service, TimeProvider clock, CancellationToken ct) =>
+                Results.Ok(await service.GetAsync(Period(days, from, to, clock, SearchVisibilityService.DefaultDays), ct)))
+            .WithTags("Analytics")
+            .WithSummary("How the site shows in Yandex and Google search over the last days: impressions, clicks, CTR, position, top queries and pages.")
+            .WithDescription(
+                "Imported once a day from Yandex Webmaster and Google Search Console, each only when its credentials are set "
+                + "(connected false otherwise; demo true when the numbers are generated test data). The engines publish a day "
+                + "or two late, so the newest days of a period may be missing (lastImportedDay). " + PeriodDescription
+                + "engines: Yandex, then Google. totals come from the engine's own totals; topQueries and topPages: the twenty "
+                + "with the most impressions, each page with the article at its path (articleId, title) when there is one. "
+                + "ctr is clicks per impression (0 to 1); position is the average position, weighted by impressions." + PreviousDescription)
+            .Produces<SearchVisibilityDto>()
+            .ProducesApiProblem(StatusCodes.Status400BadRequest)
+            .RequireAuthorization(Policies.CanViewSiteAnalytics);
+
+        builder.MapGet("/analytics/articles/{id:int}/search-visibility", async (int id, int? days, DateOnly? from, DateOnly? to, SearchVisibilityService service, TimeProvider clock, CancellationToken ct) =>
+                Results.Ok(await service.GetArticleAsync(id, Period(days, from, to, clock, SearchVisibilityService.DefaultDays), ct)))
+            .WithTags("Analytics")
+            .WithSummary("How one article's pages show in Yandex and Google search over the last days.")
+            .WithDescription(
+                "Who may read it as for /analytics/articles/{id}. Summed over every path the article had when a day was "
+                + "imported (its slug and old slugs). " + PeriodDescription + "engines: Yandex, then Google, with "
+                + "connected and demo as in /analytics/search-visibility." + PreviousDescription)
+            .Produces<ArticleSearchVisibilityDto>()
             .ProducesApiProblem(StatusCodes.Status400BadRequest, StatusCodes.Status404NotFound)
             .RequireAuthorization(Policies.CanEditArticles)
             .RequireArticleAccess(ArticleOperationRequirement.Edit);

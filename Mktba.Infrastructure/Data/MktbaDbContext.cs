@@ -70,6 +70,8 @@ namespace Mktba.Infrastructure.Data
         public DbSet<AnalyticsTagDay> AnalyticsTagDays { get; set; } = null!;
         public DbSet<AnalyticsSearchDay> AnalyticsSearchDays { get; set; } = null!;
         public DbSet<AnalyticsWebVitalDay> AnalyticsWebVitalDays { get; set; } = null!;
+        public DbSet<SearchVisibilityDay> SearchVisibilityDays { get; set; } = null!;
+        public DbSet<SearchVisibilityRow> SearchVisibilityRows { get; set; } = null!;
 
         /// <summary>Longest stored before/after value of an audit log entry (a status or a role name).</summary>
         public const int AuditValueMaxLength = 32;
@@ -741,6 +743,24 @@ namespace Mktba.Infrastructure.Data
             {
                 vitalDay.HasKey(d => new { d.Day, d.Metric });
                 vitalDay.Property(d => d.Metric).HasConversion<string>().HasMaxLength(32);
+            });
+
+            // Search visibility (N-10, #152): one row per engine and day records the import and its
+            // totals; the queries and pages of a day are replaced with it. No foreign keys.
+            modelBuilder.Entity<SearchVisibilityDay>(visibilityDay =>
+            {
+                visibilityDay.HasKey(d => new { d.Engine, d.Day });
+                visibilityDay.Property(d => d.Engine).HasConversion<string>().HasMaxLength(16);
+                visibilityDay.HasIndex(d => d.Day);
+            });
+            modelBuilder.Entity<SearchVisibilityRow>(row =>
+            {
+                row.Property(r => r.Engine).HasConversion<string>().HasMaxLength(16);
+                row.Property(r => r.Kind).HasConversion<string>().HasMaxLength(16);
+                row.Property(r => r.Text).HasMaxLength(SearchVisibilityRow.TextMaxLength).IsRequired();
+                row.HasIndex(r => new { r.Engine, r.Day, r.Kind });
+                row.HasIndex(r => new { r.ArticleId, r.Day });
+                row.HasIndex(r => r.Day);
             });
 
             // Uploaded files (U-08, #73): the record outlives the file and its uploader.

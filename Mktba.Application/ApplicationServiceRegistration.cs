@@ -10,6 +10,7 @@ using Mktba.Application.Services.Email;
 using Mktba.Application.Services.Feedback;
 using Mktba.Application.Services.IndexNow;
 using Mktba.Application.Services.Notifications;
+using Mktba.Application.Services.SearchVisibility;
 using Mktba.Application.Services.Uploads;
 
 namespace Mktba.Application
@@ -77,7 +78,19 @@ namespace Mktba.Application
             services.AddSingleton<Mktba.Application.Services.Observability.ClientErrorService>();
             services.AddSingleton<ISearchEngineNotifier>(provider => provider.GetRequiredService<IndexNowQueue>());
             services.AddSingleton<IIndexNowClient, IndexNowClient>();
+            // N-10 (#152): the two engines, or with SearchVisibility:UseFake (development, e2e) their demo fakes.
+            services.AddSingleton<ISearchVisibilityProvider>(provider => UsesFakeSearchVisibility(provider)
+                ? new FakeSearchVisibilityProvider(Domain.Entities.SearchEngine.Yandex)
+                : ActivatorUtilities.CreateInstance<YandexWebmasterProvider>(provider));
+            services.AddSingleton<ISearchVisibilityProvider>(provider => UsesFakeSearchVisibility(provider)
+                ? new FakeSearchVisibilityProvider(Domain.Entities.SearchEngine.Google)
+                : ActivatorUtilities.CreateInstance<GoogleSearchConsoleProvider>(provider));
+            services.AddScoped<SearchVisibilityImportService>();
+            services.AddScoped<SearchVisibilityService>();
             return services;
         }
+
+        private static bool UsesFakeSearchVisibility(IServiceProvider provider)
+            => provider.GetRequiredService<IOptions<SearchVisibilityOptions>>().Value.UseFake;
     }
 }
