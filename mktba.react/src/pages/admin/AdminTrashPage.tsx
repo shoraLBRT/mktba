@@ -14,7 +14,9 @@ import { Card } from '../../shared/ui/Card';
 
 /**
  * `/admin/trash` (M-11, #133): the trashed articles, each restored to its place or deleted for good.
- * Admins only, as in the API. An article whose section is in the trash too waits for the section.
+ * Admins only, as in the API. An article whose section is in the trash too waits for the section. A section
+ * trashed together with its subtree comes back with it in one click (#355); each row says when the purge
+ * deletes it for good.
  */
 const AdminTrashPage = () => {
   const locale = useLocale();
@@ -34,13 +36,20 @@ const AdminTrashPage = () => {
     onError,
     onSettled: settle,
   });
+  const restoreSubtreeMutation = useMutation({
+    mutationFn: (item: ArticleTrashItemDto) => restoreArticleFromTrash(item.id, true),
+    onSuccess: (_, item) =>
+      showNotice('success', formatMessage(t.restoredWithChildren, { title: item.title, count: item.trashedWithCount })),
+    onError,
+    onSettled: settle,
+  });
   const purgeMutation = useMutation({
     mutationFn: (item: ArticleTrashItemDto) => purgeArticle(item.id),
     onSuccess: (_, item) => showNotice('success', formatMessage(t.purged, { title: item.title })),
     onError,
     onSettled: settle,
   });
-  const busy = restoreMutation.isPending || purgeMutation.isPending;
+  const busy = restoreMutation.isPending || restoreSubtreeMutation.isPending || purgeMutation.isPending;
 
   const parentLabel = (item: ArticleTrashItemDto) => {
     if (item.parentArticleId === null || item.parentArticleId === undefined) return t.rootParent;
@@ -89,6 +98,9 @@ const AdminTrashPage = () => {
                       {item.deletedByDisplayName
                         ? formatMessage(t.deletedBy, { date: format.date(item.deletedAt, 'dateTime'), name: item.deletedByDisplayName })
                         : format.date(item.deletedAt, 'dateTime')}
+                      <div className="text-[11px] text-[var(--color-ink-subtle)]">
+                        {formatMessage(t.purgeAt, { date: format.date(item.purgeAt, 'dateTime') })}
+                      </div>
                     </td>
                     <td className="px-3 py-2">
                       <div className="flex flex-wrap justify-end gap-2">
@@ -99,6 +111,15 @@ const AdminTrashPage = () => {
                         >
                           {t.restore}
                         </Button>
+                        {item.trashedWithCount > 0 && (
+                          <Button
+                            disabled={busy || item.parentInTrash}
+                            title={item.parentInTrash ? t.restoreBlocked : undefined}
+                            onClick={() => restoreSubtreeMutation.mutate(item)}
+                          >
+                            {formatMessage(t.restoreWithChildren, { count: item.trashedWithCount })}
+                          </Button>
+                        )}
                         <Button
                           variant="danger"
                           disabled={busy}

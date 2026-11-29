@@ -241,5 +241,12 @@ namespace Mktba.Application.DTOs
         public string? ParentTitle { get; set; }
         /// <summary>True when the parent is in the trash too, so this article cannot be restored before it.</summary>
         public bool ParentInTrash { get; set; }
+        /// <summary>
+        /// How many of its descendants went to the trash in the same delete and come back with it when it is
+        /// restored with <c>withChildren=true</c> (#355).
+        /// </summary>
+        public int TrashedWithCount { get; set; }
+        /// <summary>When the purge deletes it for good (UTC): <see cref="DeletedAt"/> plus the retention, 7 days by default (#355).</summary>
+        public DateTime PurgeAt { get; set; }
     }
 }

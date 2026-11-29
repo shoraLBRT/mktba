@@ -43,6 +43,7 @@ builder.Services.Configure<FeedbackOptions>(builder.Configuration.GetSection(Fee
 builder.Services.Configure<IndexNowOptions>(builder.Configuration.GetSection(IndexNowOptions.SectionName));
 builder.Services.Configure<SearchVisibilityOptions>(builder.Configuration.GetSection(SearchVisibilityOptions.SectionName));
 builder.Services.Configure<UploadOptions>(builder.Configuration.GetSection(UploadOptions.SectionName));
+builder.Services.Configure<TrashOptions>(builder.Configuration.GetSection(TrashOptions.SectionName));
 builder.Services.Configure<ClientErrorOptions>(builder.Configuration.GetSection(ClientErrorOptions.SectionName));
 builder.Services.Configure<CommentOptions>(builder.Configuration.GetSection(CommentOptions.SectionName));
 builder.Services.AddFileStorage(
@@ -134,6 +135,7 @@ if (!builder.Environment.IsEnvironment(OpenApiEnvironmentName))
     builder.Services.AddHostedService<IndexNowWorker>();
     builder.Services.AddHostedService<ArticleDraftCleanupWorker>();
     builder.Services.AddHostedService<UploadCleanupWorker>();
+    builder.Services.AddHostedService<ArticleTrashPurgeWorker>();
     builder.Services.AddHostedService<AnalyticsAggregationWorker>();
     builder.Services.AddHostedService<SearchVisibilityImportWorker>();
 }

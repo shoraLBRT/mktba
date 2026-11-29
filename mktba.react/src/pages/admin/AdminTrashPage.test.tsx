@@ -25,6 +25,8 @@ const trashed = (id: number, title: string, patch: Partial<ArticleTrashItemDto> 
   parentArticleId: null,
   parentTitle: null,
   parentInTrash: false,
+  trashedWithCount: 0,
+  purgeAt: '2026-11-29T10:00:00Z',
   ...patch,
 });
 
@@ -80,6 +82,26 @@ describe('AdminTrashPage', () => {
 
     await waitFor(() => expect(restoreArticleFromTrash).toHaveBeenCalledWith(1));
     expect(await screen.findByText('Статья «Намаз» возвращена.')).toBeTruthy();
+  });
+
+  it('given a section trashed with its subtree, when restored with children, then restores the subtree in one call', async () => {
+    vi.mocked(getArticleTrash).mockResolvedValue([
+      trashed(1, 'Намаз', { trashedWithCount: 2 }),
+      trashed(2, 'Ракаат', { parentArticleId: 1, parentTitle: 'Намаз', parentInTrash: true, trashedWithCount: 1 }),
+      trashed(3, 'Азан'),
+    ]);
+    vi.mocked(restoreArticleFromTrash).mockResolvedValue();
+    renderPage();
+
+    const section = await screen.findByTestId('trash-row-1');
+    expect(section.textContent).toContain('Сотрётся');
+    expect(within(screen.getByTestId('trash-row-3')).queryByRole('button', { name: /с подстатьями/ })).toBeNull();
+    expect((within(screen.getByTestId('trash-row-2')).getByRole('button', { name: 'Вернуть с подстатьями (1)' }) as HTMLButtonElement).disabled)
+      .toBe(true);
+    fireEvent.click(within(section).getByRole('button', { name: 'Вернуть с подстатьями (2)' }));
+
+    await waitFor(() => expect(restoreArticleFromTrash).toHaveBeenCalledWith(1, true));
+    expect(await screen.findByText('Статья «Намаз» возвращена вместе с подстатьями (2).')).toBeTruthy();
   });
 
   it('given a purge, when not confirmed, then nothing is deleted; when confirmed, then it is', async () => {

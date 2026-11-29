@@ -4696,11 +4696,13 @@ export interface paths {
         put?: never;
         /**
          * Takes the article out of the trash.
-         * @description It comes back with the status, slug and content it had, last among its parent's children (the root's, when the parent was purged). Answers 400 article_parent_in_trash while the parent is in the trash, 404 article_not_in_trash when the article is not there.
+         * @description It comes back with the status, slug and content it had, last among its parent's children (the root's, when the parent was purged). With withChildren=true the descendants trashed in the same delete (trashedWithCount) come back with it in one transaction, keeping their places. Answers 400 article_parent_in_trash while the parent is in the trash, 404 article_not_in_trash when the article is not there.
          */
         post: {
             parameters: {
-                query?: never;
+                query?: {
+                    withChildren?: boolean;
+                };
                 header?: never;
                 path: {
                     id: number;
@@ -9486,6 +9488,10 @@ export interface components {
             parentArticleId?: number | null;
             parentTitle?: string | null;
             parentInTrash: boolean;
+            /** Format: int32 */
+            trashedWithCount: number;
+            /** Format: date-time */
+            purgeAt: string;
         };
         ArticleVerificationDto: {
             /** Format: int32 */

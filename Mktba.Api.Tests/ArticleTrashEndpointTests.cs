@@ -41,6 +41,32 @@ public abstract class ArticleTrashEndpointTests
     }
 
     [Fact]
+    public async Task GivenSubtreeTrashedInOneBulkDelete_WhenRestoredWithChildren_ThenItComesBackWhole()
+    {
+        var (admin, _) = await RoleClients.CreateAsync(_factory, UserRole.Admin);
+        var parent = await CreateArticleAsync(admin, $"Раздел {Guid.NewGuid():N}");
+        var child = await CreateArticleAsync(admin, $"Подстатья {Guid.NewGuid():N}", parent.Id);
+        var grandchild = await CreateArticleAsync(admin, $"Внучка {Guid.NewGuid():N}", child.Id);
+        (await admin.PostAsJsonAsync("/articles/bulk/trash", new ArticleBulkTrashDto { Ids = [parent.Id], WithChildren = true }))
+            .StatusCode.Should().Be(HttpStatusCode.OK);
+
+        var trash = await admin.GetFromJsonAsync<List<ArticleTrashItemDto>>("/articles/trash", ApiJson.Options);
+        var item = trash!.Single(entry => entry.Id == parent.Id);
+        item.TrashedWithCount.Should().Be(2);
+        item.PurgeAt.Should().Be(item.DeletedAt.AddDays(7));
+        var blocked = await admin.PostAsync($"/articles/trash/{child.Id}/restore?withChildren=true", null);
+        blocked.StatusCode.Should().Be(HttpStatusCode.BadRequest);
+        (await ApiJson.ReadCodeAsync(blocked)).Should().Be("article_parent_in_trash");
+
+        (await admin.PostAsync($"/articles/trash/{parent.Id}/restore?withChildren=true", null)).StatusCode.Should().Be(HttpStatusCode.NoContent);
+
+        foreach (var id in new[] { parent.Id, child.Id, grandchild.Id })
+        {
+            (await admin.GetAsync($"/articles/{id}/content")).StatusCode.Should().Be(HttpStatusCode.OK);
+        }
+    }
+
+    [Fact]
     public async Task GivenSectionWithChild_WhenTrashed_ThenReturns400ArticleHasChildren()
     {
         var (admin, _) = await RoleClients.CreateAsync(_factory, UserRole.Admin);

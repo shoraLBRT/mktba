@@ -282,16 +282,26 @@ namespace Mktba.Api.Endpoints
             .Produces<List<ArticleTrashItemDto>>()
             .RequireAuthorization(Policies.CanEditAnyArticle);
 
-            group.MapPost("/trash/{id:int}/restore", async (int id, ClaimsPrincipal user, ArticleService service) =>
+            group.MapPost("/trash/{id:int}/restore", async (int id, ClaimsPrincipal user, ArticleService service, bool withChildren = false) =>
             {
-                await service.RestoreAsync(id, user.GetUserId());
+                if (withChildren)
+                {
+                    await service.RestoreSubtreeAsync(id, user.GetUserId());
+                }
+                else
+                {
+                    await service.RestoreAsync(id, user.GetUserId());
+                }
+
                 return Results.NoContent();
             })
             .WithSummary("Takes the article out of the trash.")
             .WithDescription(
                 "It comes back with the status, slug and content it had, last among its parent's children (the "
-                + "root's, when the parent was purged). Answers 400 article_parent_in_trash while the parent is "
-                + "in the trash, 404 article_not_in_trash when the article is not there.")
+                + "root's, when the parent was purged). With withChildren=true the descendants trashed in the same "
+                + "delete (trashedWithCount) come back with it in one transaction, keeping their places. Answers 400 "
+                + "article_parent_in_trash while the parent is in the trash, 404 article_not_in_trash when the "
+                + "article is not there.")
             .Produces(StatusCodes.Status204NoContent)
             .ProducesApiProblem(StatusCodes.Status400BadRequest, StatusCodes.Status404NotFound)
             .RequireAuthorization(Policies.CanEditAnyArticle);
