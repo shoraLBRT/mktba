@@ -266,6 +266,43 @@ describe('NavigationTree keyboard navigation', () => {
     expect(document.activeElement).toBe(link('Условия'));
   });
 
+  describe('on a right-to-left page (I-09a)', () => {
+    beforeEach(() => {
+      document.documentElement.dir = 'rtl';
+      return () => document.documentElement.removeAttribute('dir');
+    });
+
+    it('given an expanded section, when pressing right then left, then it collapses and expands again', () => {
+      renderReaderTree();
+      link('Намаз').focus();
+
+      press('ArrowRight');
+      expect(screen.queryByRole('link', { name: 'Условия' })).toBeNull();
+
+      press('ArrowLeft');
+      expect(link('Условия')).toBeTruthy();
+      expect(document.activeElement).toBe(link('Намаз'));
+    });
+
+    it('given an expanded section, when pressing left, then focus moves to its first child', () => {
+      renderReaderTree();
+      link('Намаз').focus();
+
+      press('ArrowLeft');
+
+      expect(document.activeElement).toBe(link('Условия'));
+    });
+
+    it('given a leaf, when pressing right, then focus moves to its parent', () => {
+      renderReaderTree();
+      link('Омовение').focus();
+
+      press('ArrowRight');
+
+      expect(document.activeElement).toBe(link('Условия'));
+    });
+  });
+
   it('given a stub section with articles under it, when walking down, then its link to the section page takes the focus (R-12)', () => {
     renderReaderTree();
     link('Пост').focus();

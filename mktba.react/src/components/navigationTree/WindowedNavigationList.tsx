@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { directionOf, logicalArrowKey } from '../../shared/directionKeys';
 import { setSectionCollapsed, useCollapsedSections } from '../../shared/navigationTreeState';
 import type { NavigationArticleDto } from '../../shared/types/ApiTypes';
 import { NavigationRow, type NavigationRowActions } from './NavigationRow';
@@ -129,7 +130,8 @@ export const WindowedNavigationList: React.FC<WindowedNavigationListProps> = ({ 
     const hasToggle = (row.article.children?.length ?? 0) > 0 && !forceExpanded;
 
     let target = -1;
-    switch (event.key) {
+    // Mirrored on a right-to-left page, as in `NavigationTree` (I-09a).
+    switch (logicalArrowKey(event.key, directionOf(event.currentTarget))) {
       case 'ArrowDown':
         target = seek(index + 1, 1);
         break;

@@ -312,6 +312,28 @@ describe('NavigationTree keyboard navigation in windowed mode', () => {
     expect(document.activeElement).toBe(link('Статья 0-0'));
   });
 
+  it('given a right-to-left page, when pressing right then left twice, then the section collapses, expands and focus steps into it (I-09a)', () => {
+    document.documentElement.dir = 'rtl';
+    try {
+      renderTree(largeTree);
+      link('Раздел 0').focus();
+
+      press('ArrowRight');
+      expect(savedCollapsed()).toEqual([sectionId(0)]);
+      expect(document.activeElement).toBe(link('Раздел 0'));
+
+      press('ArrowLeft');
+      expect(savedCollapsed()).toEqual([]);
+      press('ArrowLeft');
+      expect(document.activeElement).toBe(link('Статья 0-0'));
+
+      press('ArrowRight');
+      expect(document.activeElement).toBe(link('Раздел 0'));
+    } finally {
+      document.documentElement.removeAttribute('dir');
+    }
+  });
+
   it('given a stub section with articles under it, when walking up, then its link to the section page takes the focus (R-12)', () => {
     const tree = [...flatTree(NAVIGATION_TREE_WINDOWING_THRESHOLD), { ...node(9001, 'Закят', [node(9002, 'Нисаб')]), hasContent: false }];
     renderTree(tree);
