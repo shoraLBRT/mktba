@@ -1,4 +1,4 @@
-import { QueryClient } from '@tanstack/react-query';
+import { dehydrate, QueryClient, type DehydratedState } from '@tanstack/react-query';
 import { APP_CONSTANTS } from '../constants/AppConstants';
 import { ApiError } from '../shared/api-client/apiError';
 
@@ -56,3 +56,20 @@ export const invalidateArticleQueries = (queryClient: QueryClient) =>
  */
 export const createServerQueryClient = () =>
   new QueryClient({ defaultOptions: { queries: { retry: false } } });
+
+/**
+ * A server loader's queries for the page, without the moments they were fetched and dehydrated (O-15, #157): the
+ * timestamps would make every render of an unchanged page differ, and its ETag (a hash of the HTML,
+ * `server/httpCache.server.ts`) would never match. `PageHydration` (`pageHydration.tsx`) stamps them again in the browser.
+ */
+export const dehydratePage = (queryClient: QueryClient): DehydratedState => {
+  const state = dehydrate(queryClient);
+  return {
+    ...state,
+    queries: state.queries.map((query) => ({
+      ...query,
+      dehydratedAt: undefined,
+      state: { ...query.state, dataUpdatedAt: 0, errorUpdatedAt: 0 },
+    })),
+  };
+};

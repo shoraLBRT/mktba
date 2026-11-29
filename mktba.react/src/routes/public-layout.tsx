@@ -1,6 +1,7 @@
-import { dehydrate, HydrationBoundary, type DehydratedState } from '@tanstack/react-query';
+import type { DehydratedState } from '@tanstack/react-query';
+import { PageHydration } from '../app/pageHydration';
 import { useLoaderData, type LoaderFunctionArgs } from 'react-router';
-import { createServerQueryClient } from '../app/queryClient';
+import { createServerQueryClient, dehydratePage } from '../app/queryClient';
 import { APP_CONSTANTS } from '../constants/AppConstants';
 import { navigationTreeQueryKey } from '../hooks/useNavigationTree';
 import MainLayout from '../layouts/MainLayout';
@@ -36,7 +37,7 @@ export async function loader({ request }: LoaderFunctionArgs): Promise<PublicLay
     }),
   ]);
 
-  return { dehydratedState: dehydrate(queryClient) };
+  return { dehydratedState: dehydratePage(queryClient) };
 }
 
 /** In the browser, after the first page: React Query fetches and caches the tree itself. */
@@ -46,8 +47,8 @@ export default function PublicLayoutRoute() {
   const { dehydratedState } = useLoaderData<typeof loader>();
 
   return (
-    <HydrationBoundary state={dehydratedState}>
+    <PageHydration state={dehydratedState}>
       <MainLayout />
-    </HydrationBoundary>
+    </PageHydration>
   );
 }

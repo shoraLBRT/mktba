@@ -1,9 +1,10 @@
 // The server entry (X-06, #160): React Router's default rendering, on web streams (no Node types in the
-// app's tsconfig), plus the site's security headers.
+// app's tsconfig), plus the site's security headers and HTTP caching (O-15, #157).
 import type { EntryContext, HandleErrorFunction } from 'react-router';
 import { ServerRouter } from 'react-router';
 import { isbot } from 'isbot';
 import { renderToReadableStream } from 'react-dom/server';
+import { applyHttpCaching, isRevalidatable } from './server/httpCache.server';
 import { applySecurityHeaders } from './server/securityHeaders.server';
 import { logServerError } from './server/serverErrors.server';
 import { loadLanguage } from './localization';
@@ -15,9 +16,9 @@ export const streamTimeout = 5_000;
 export const handleError: HandleErrorFunction = (error, { request }) => logServerError(error, request);
 
 /** `.data` requests (client-side navigations) get the same headers as pages. Resource routes do not pass here. */
-export function handleDataRequest(response: Response): Response {
+export function handleDataRequest(response: Response, { request }: { request: Request }): Promise<Response> {
   applySecurityHeaders(response.headers);
-  return response;
+  return applyHttpCaching(request, response);
 }
 
 export default async function handleRequest(
@@ -66,5 +67,11 @@ export default async function handleRequest(
   }
 
   responseHeaders.set('Content-Type', 'text/html');
-  return new Response(body, { headers: responseHeaders, status: responseStatusCode });
+  if (responseStatusCode !== 200 || !isRevalidatable(request, responseHeaders)) {
+    return applyHttpCaching(request, new Response(body, { headers: responseHeaders, status: responseStatusCode }));
+  }
+
+  // A public page is read whole for its ETag (O-15, #157); the status is final once the stream has ended.
+  const html = await new Response(body).arrayBuffer();
+  return applyHttpCaching(request, new Response(html, { headers: responseHeaders, status: responseStatusCode }));
 }

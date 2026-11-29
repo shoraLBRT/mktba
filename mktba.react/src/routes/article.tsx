@@ -1,6 +1,7 @@
-import { dehydrate, HydrationBoundary, type DehydratedState } from '@tanstack/react-query';
+import type { DehydratedState } from '@tanstack/react-query';
+import { PageHydration } from '../app/pageHydration';
 import { data, redirect, useLoaderData, type LoaderFunctionArgs } from 'react-router';
-import { createServerQueryClient } from '../app/queryClient';
+import { createServerQueryClient, dehydratePage } from '../app/queryClient';
 import type { RouteHandle } from '../app/routeHandle';
 import { NotFoundMeta } from '../components/PageMeta';
 import { APP_CONSTANTS } from '../constants/AppConstants';
@@ -79,7 +80,7 @@ export async function loader({ params, request }: LoaderFunctionArgs) {
     }),
   ]);
 
-  return data<ArticleRouteData>({ missing: null, dehydratedState: dehydrate(queryClient) });
+  return data<ArticleRouteData>({ missing: null, dehydratedState: dehydratePage(queryClient) });
 }
 
 /** In the browser, after the first page: the page fetches through React Query as before. */
@@ -102,8 +103,8 @@ export default function ArticleRoute() {
   }
 
   return (
-    <HydrationBoundary state={dehydratedState}>
+    <PageHydration state={dehydratedState}>
       <ArticlePage />
-    </HydrationBoundary>
+    </PageHydration>
   );
 }
