@@ -88,10 +88,20 @@ public sealed class ArticleOrderEndpointTests : IClassFixture<MktbaApiFactory>
         var first = await CreateAsync(admin, "Старое имя", parent.Id);
         await CreateAsync(admin, "Соседка", parent.Id);
 
-        var response = await admin.PutAsJsonAsync($"/articles/{first.Id}", new ArticleUpdateDto { Title = " Новое имя ", ParentArticleId = parent.Id });
+        var response = await RenameAsync(admin, first.Id, "Новое имя");
 
         response.StatusCode.Should().Be(HttpStatusCode.NoContent);
         (await ChildTitlesAsync(admin, parent.Id)).Should().Equal("Новое имя", "Соседка");
+        // #188: the rename is a content save, so it is a revision of its own.
+        (await admin.GetFromJsonAsync<List<ArticleRevisionSummaryDto>>($"/articles/{first.Id}/revisions", ApiJson.Options))
+            .Should().HaveCount(2);
+    }
+
+    /// <summary>The tree's rename (#188): the content as read, with the new title, saved through the content save.</summary>
+    private static async Task<HttpResponseMessage> RenameAsync(HttpClient admin, int id, string title)
+    {
+        var content = await admin.GetFromJsonAsync<ArticleContentDto>($"/articles/{id}/content", ApiJson.Options);
+        return await admin.PutAsJsonAsync($"/articles/{id}/content", content! with { Title = title, ExpectedVersion = content.Version }, ApiJson.Options);
     }
 
     [Fact]
@@ -100,7 +110,7 @@ public sealed class ArticleOrderEndpointTests : IClassFixture<MktbaApiFactory>
         var admin = await CreateAdminClientAsync();
         var article = await CreateAsync(admin, "Без имени не оставить");
 
-        var response = await admin.PutAsJsonAsync($"/articles/{article.Id}", new ArticleUpdateDto { Title = "  " });
+        var response = await RenameAsync(admin, article.Id, "  ");
 
         await AssertProblemAsync(response, HttpStatusCode.BadRequest, "article_title_required");
     }
@@ -123,9 +133,10 @@ public sealed class ArticleOrderEndpointTests : IClassFixture<MktbaApiFactory>
 
     private static async Task<ArticleReadDto> CreateAsync(HttpClient admin, string title, int? parentId = null)
     {
-        var response = await admin.PostAsJsonAsync("/articles/", new ArticleCreateDto { Title = title, ParentArticleId = parentId });
+        var response = await admin.PostAsJsonAsync("/articles/content", new ArticleContentCreateDto(title, parentId, [], null, null, null, null), ApiJson.Options);
         response.StatusCode.Should().Be(HttpStatusCode.Created);
-        return (await response.Content.ReadFromJsonAsync<ArticleReadDto>(ApiJson.Options))!;
+        var id = (await response.Content.ReadFromJsonAsync<ArticleContentDto>(ApiJson.Options))!.Id;
+        return (await admin.GetFromJsonAsync<ArticleReadDto>($"/articles/{id}", ApiJson.Options))!;
     }
 
     private async Task<HttpClient> CreateAdminClientAsync()

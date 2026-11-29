@@ -77,21 +77,18 @@ public sealed class ErrorResponseTests : IClassFixture<MktbaApiFactory>
     }
 
     [Fact]
-    public async Task GivenParagraphOrderBeyondTheEnd_WhenCreating_ThenReturnsCodeWithParams()
+    public async Task GivenSlotWithoutDefaultOpinion_WhenCreating_ThenReturnsCodeWithParams()
     {
         var client = await CreateAdminClientAsync();
-        var articleId = await SeedArticleWithOneParagraphAsync();
 
-        var response = await client.PostAsJsonAsync("/paragraph", new ParagraphCreateDto
-        {
-            ArticleId = articleId,
-            Order = 9,
-            Opinions = { new OpinionCreateDto("Opinion", true, new List<int>()) },
-        });
+        var response = await client.PostAsJsonAsync("/articles/content", new ArticleContentCreateDto(
+            "S-13 test article", null,
+            [new ParagraphCreateDto { Order = 1, Opinions = { new OpinionCreateDto("Opinion", false, new List<int>()) } }],
+            null, null, null, null), ApiJson.Options);
 
         var problem = await ReadProblemAsync(response, HttpStatusCode.BadRequest);
-        problem.GetProperty("code").GetString().Should().Be("paragraph_order_too_large");
-        problem.GetProperty("params").GetProperty("maxOrder").GetInt32().Should().Be(2);
+        problem.GetProperty("code").GetString().Should().Be("article_slot_default_opinion_required");
+        problem.GetProperty("params").GetProperty("order").GetInt32().Should().Be(1);
     }
 
     [Fact]
@@ -121,21 +118,6 @@ public sealed class ErrorResponseTests : IClassFixture<MktbaApiFactory>
         response.StatusCode.Should().Be(expectedStatus);
         response.Content.Headers.ContentType?.MediaType.Should().Be("application/problem+json");
         return await response.Content.ReadFromJsonAsync<JsonElement>();
-    }
-
-    private async Task<int> SeedArticleWithOneParagraphAsync()
-    {
-        using var scope = _factory.Services.CreateScope();
-        var dbContext = scope.ServiceProvider.GetRequiredService<MktbaDbContext>();
-        var paragraph = new Paragraph
-        {
-            Order = 1,
-            Article = new Article { Title = "S-13 test article" },
-            Opinions = { new Opinion { Content = "Test opinion", IsDefault = true } },
-        };
-        dbContext.Paragraphs.Add(paragraph);
-        await dbContext.SaveChangesAsync();
-        return paragraph.ArticleId;
     }
 
     private async Task<HttpClient> CreateAdminClientAsync()

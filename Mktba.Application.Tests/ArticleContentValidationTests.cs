@@ -68,12 +68,12 @@ public class ArticleContentValidationTests : IDisposable
     }
 
     [Fact]
-    public void ValidateOrder_EmptyList_ReturnsInvalid()
+    public void ValidateOrder_EmptyList_IsValid_ForAnArticleWithoutTextYet()
     {
         var (isValid, error) = _service.ValidateOrder(new List<ParagraphCreateDto>());
 
-        isValid.Should().BeFalse();
-        error!.Code.Should().Be("article_paragraphs_required");
+        isValid.Should().BeTrue();
+        error.Should().BeNull();
     }
 
     [Fact]

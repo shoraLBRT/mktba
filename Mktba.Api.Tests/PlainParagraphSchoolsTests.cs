@@ -28,58 +28,27 @@ public sealed class PlainParagraphSchoolsTests : IClassFixture<MktbaApiFactory>
     }
 
     [Fact]
-    public async Task GivenPlainParagraphWithSchools_WhenCreatingIt_ThenReturns400AndStoresNothing()
+    public async Task GivenVersionedParagraphWithSchools_WhenCreatingTheArticle_ThenStoresTheSchoolLinks()
     {
         var client = await CreateAdminClientAsync();
-        var (articleId, _, schoolIds) = await SeedArticleWithVersionedParagraphAsync();
+        var (_, _, schoolIds) = await SeedArticleWithVersionedParagraphAsync();
 
-        var response = await client.PostAsJsonAsync("/paragraph", new ParagraphCreateDto
-        {
-            ArticleId = articleId,
-            Order = 2,
-            Opinions = { new OpinionCreateDto("Plain text", true, new List<int> { schoolIds[0] }) },
-        });
-
-        await AssertProblemCodeAsync(response, PlainSchoolsCode);
-        (await CountParagraphsAsync(articleId)).Should().Be(1);
-    }
-
-    [Fact]
-    public async Task GivenVersionedParagraphWithSchools_WhenCreatingIt_ThenStoresTheSchoolLinks()
-    {
-        var client = await CreateAdminClientAsync();
-        var (articleId, _, schoolIds) = await SeedArticleWithVersionedParagraphAsync();
-
-        var response = await client.PostAsJsonAsync("/paragraph", new ParagraphCreateDto
-        {
-            ArticleId = articleId,
-            Order = 2,
-            Opinions =
+        var response = await client.PostAsJsonAsync("/articles/content", new ArticleContentCreateDto(
+            "S-14 versioned article", null,
+            [new ParagraphCreateDto
             {
-                new OpinionCreateDto("Default", true, new List<int>()),
-                new OpinionCreateDto("Specific", false, new List<int> { schoolIds[1] }),
-            },
-        });
+                Order = 1,
+                Opinions =
+                {
+                    new OpinionCreateDto("Default", true, new List<int>()),
+                    new OpinionCreateDto("Specific", false, new List<int> { schoolIds[1] }),
+                },
+            }],
+            null, null, null, null), ApiJson.Options);
 
         response.StatusCode.Should().Be(HttpStatusCode.Created);
-        var created = await response.Content.ReadFromJsonAsync<ParagraphReadDto>();
-        created!.Opinions.Single(o => !o.IsDefault).SchoolIds.Should().Equal(schoolIds[1]);
-    }
-
-    [Fact]
-    public async Task GivenPlainParagraphWithSchools_WhenUpdatingTheParagraph_ThenReturns400AndKeepsStoredLinks()
-    {
-        var client = await CreateAdminClientAsync();
-        var (_, paragraphId, schoolIds) = await SeedArticleWithVersionedParagraphAsync();
-
-        var response = await client.PutAsJsonAsync($"/paragraph/{paragraphId}", new ParagraphUpdateDto
-        {
-            Order = 1,
-            Opinions = { new OpinionUpdateDto(0, "Now plain", true, new List<int> { schoolIds[0] }) },
-        });
-
-        await AssertProblemCodeAsync(response, PlainSchoolsCode);
-        (await GetStoredSchoolIdsAsync(paragraphId)).Should().BeEquivalentTo(schoolIds);
+        var created = await response.Content.ReadFromJsonAsync<ArticleContentDto>(ApiJson.Options);
+        created!.Paragraphs.Single().Opinions.Single(o => !o.IsDefault).SchoolIds.Should().Equal(schoolIds[1]);
     }
 
     [Fact]
@@ -167,13 +136,6 @@ public sealed class PlainParagraphSchoolsTests : IClassFixture<MktbaApiFactory>
             .Where(os => os.Opinion.ParagraphId == paragraphId)
             .Select(os => os.SchoolId)
             .ToListAsync();
-    }
-
-    private async Task<int> CountParagraphsAsync(int articleId)
-    {
-        using var scope = _factory.Services.CreateScope();
-        var dbContext = scope.ServiceProvider.GetRequiredService<MktbaDbContext>();
-        return await dbContext.Paragraphs.CountAsync(p => p.ArticleId == articleId);
     }
 
     private async Task<HttpClient> CreateAdminClientAsync()

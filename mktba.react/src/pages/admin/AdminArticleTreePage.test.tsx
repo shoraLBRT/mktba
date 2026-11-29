@@ -3,13 +3,13 @@ import { cleanup, createEvent, fireEvent, render, screen, waitFor, within } from
 import { MemoryRouter } from 'react-router';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { LocalizationProvider } from '../../localization/provider';
-import { createArticle, moveArticle, updateArticle } from '../../services/adminService';
+import { createSection, moveArticle, renameArticle } from '../../services/adminService';
 import { ApiError, translateApiError } from '../../shared/api-client/apiError';
 import { resetNavigationTreeStateForTests } from '../../shared/navigationTreeState';
-import type { ArticleReadDto, NavigationArticleDto } from '../../shared/types/ApiTypes';
+import type { ArticleContentDto, ArticleReadDto, NavigationArticleDto } from '../../shared/types/ApiTypes';
 import AdminArticleTreePage from './AdminArticleTreePage';
 
-vi.mock('../../services/adminService', () => ({ createArticle: vi.fn(), moveArticle: vi.fn(), updateArticle: vi.fn() }));
+vi.mock('../../services/adminService', () => ({ createSection: vi.fn(), moveArticle: vi.fn(), renameArticle: vi.fn() }));
 
 const canEditAnyArticle = vi.hoisted(() => ({ value: true }));
 vi.mock('../../auth/useCurrentUser', () => ({
@@ -67,9 +67,9 @@ beforeEach(() => {
 afterEach(() => {
   cleanup();
   vi.restoreAllMocks();
-  vi.mocked(createArticle).mockReset();
+  vi.mocked(createSection).mockReset();
   vi.mocked(moveArticle).mockReset();
-  vi.mocked(updateArticle).mockReset();
+  vi.mocked(renameArticle).mockReset();
 });
 
 describe('AdminArticleTreePage drag and drop', () => {
@@ -122,8 +122,8 @@ describe('AdminArticleTreePage drag and drop', () => {
 });
 
 describe('AdminArticleTreePage rename', () => {
-  it('given a new title, when saved, then renames the article keeping its parent', async () => {
-    vi.mocked(updateArticle).mockResolvedValue();
+  it('given a new title, when saved, then renames the article through the content save', async () => {
+    vi.mocked(renameArticle).mockResolvedValue();
     renderPage();
 
     fireEvent.click(within(rowOf('Время')).getByRole('button', { name: 'Переименовать' }));
@@ -135,12 +135,12 @@ describe('AdminArticleTreePage rename', () => {
     fireEvent.change(field, { target: { value: '  Время намаза ' } });
     fireEvent.click(within(dialog).getByRole('button', { name: 'Сохранить' }));
 
-    await waitFor(() => expect(updateArticle).toHaveBeenCalledWith(3, { title: 'Время намаза', parentArticleId: 1 }));
+    await waitFor(() => expect(renameArticle).toHaveBeenCalledWith(3, 'Время намаза'));
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
   });
 
   it('given a refused rename, then keeps the dialog open with the error', async () => {
-    vi.mocked(updateArticle).mockRejectedValue(new ApiError(translateApiError('article_title_required'), 400, 'article_title_required'));
+    vi.mocked(renameArticle).mockRejectedValue(new ApiError(translateApiError('article_title_required'), 400, 'article_title_required'));
     renderPage();
 
     fireEvent.click(within(rowOf('Пост')).getByRole('button', { name: 'Переименовать' }));
@@ -154,7 +154,7 @@ describe('AdminArticleTreePage rename', () => {
 
 describe('AdminArticleTreePage new child', () => {
   it('given a collapsed section, when a child is created from its row, then creates it there and expands the section', async () => {
-    vi.mocked(createArticle).mockResolvedValue({ id: 9 } as ArticleReadDto);
+    vi.mocked(createSection).mockResolvedValue({ id: 9 } as ArticleContentDto);
     renderPage();
     fireEvent.click(within(rowOf('Намаз')).getByRole('button', { name: 'Свернуть раздел' }));
     expect(screen.queryByRole('link', { name: 'Условия' })).toBeNull();
@@ -163,7 +163,7 @@ describe('AdminArticleTreePage new child', () => {
     fireEvent.change(screen.getByLabelText('Название раздела'), { target: { value: 'Сунны' } });
     fireEvent.click(screen.getByRole('button', { name: 'Создать' }));
 
-    await waitFor(() => expect(createArticle).toHaveBeenCalledWith({ title: 'Сунны', parentArticleId: 1 }));
+    await waitFor(() => expect(createSection).toHaveBeenCalledWith('Сунны', 1));
     expect(await screen.findByRole('link', { name: 'Условия' })).toBeTruthy();
   });
 });

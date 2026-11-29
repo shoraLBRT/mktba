@@ -18,9 +18,10 @@ public sealed class ArticleListEndpointTests : IClassFixture<MktbaApiFactory>
 
     private static async Task<ArticleReadDto> CreateAsync(HttpClient client, string title)
     {
-        var response = await client.PostAsJsonAsync("/articles", new ArticleCreateDto { Title = title });
+        var response = await client.PostAsJsonAsync("/articles/content", new ArticleContentCreateDto(title, null, [], null, null, null, null), ApiJson.Options);
         response.StatusCode.Should().Be(HttpStatusCode.Created);
-        return (await response.Content.ReadFromJsonAsync<ArticleReadDto>(ApiJson.Options))!;
+        var id = (await response.Content.ReadFromJsonAsync<ArticleContentDto>(ApiJson.Options))!.Id;
+        return (await client.GetFromJsonAsync<ArticleReadDto>($"/articles/{id}", ApiJson.Options))!;
     }
 
     private static async Task<ArticleListPageDto> ListAsync(HttpClient client, string query) =>

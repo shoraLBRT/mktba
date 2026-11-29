@@ -217,9 +217,11 @@ const main = async () => {
   for (const placeholder of placeholders) {
     process.stdout.write(`${placeholder.title} (заглушка)… `);
     try {
-      const result = await call('POST', '/articles', {
+      // #188: an article without text is created through the content save too (its first revision).
+      const result = await call('POST', '/articles/content', {
         title: placeholder.title,
         parentArticleId: placeholder.parentTitle ? titleToId.get(placeholder.parentTitle) ?? null : null,
+        paragraphs: [],
       });
       console.log(c.ok(`✓ id ${result.id}`));
       created += 1;

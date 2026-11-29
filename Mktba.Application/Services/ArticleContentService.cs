@@ -371,6 +371,9 @@ namespace Mktba.Application.Services
             if (!await ValidateArticleExistsAsync(articleId, dto.Id))
                 return (false, articleId != dto.Id ? AppErrors.ArticleIdMismatch : AppErrors.ArticleNotFound, 0);
 
+            // The tree's rename is a content save too (#188), so a blank title is refused here as on create.
+            if (string.IsNullOrWhiteSpace(dto.Title)) return (false, AppErrors.ArticleTitleRequired, 0);
+
             if (CheckEditComment(dto.EditComment) is { } commentError) return (false, commentError, 0);
 
             var seo = ArticleSeo.Normalize(dto.Seo);
@@ -572,12 +575,12 @@ namespace Mktba.Application.Services
             return await _articleRepo.GetByIdAsync(articleId) is not null;
         }
 
-        /// <summary>Validates paragraphs coming in as create DTOs.</summary>
+        /// <summary>
+        /// Validates paragraphs coming in as create DTOs. No paragraphs is valid (#188): an article
+        /// without text yet, such as a section of the tree, is created and renamed through this save.
+        /// </summary>
         internal (bool IsValid, AppError? Error) ValidateOrder(List<ParagraphCreateDto> paragraphs)
         {
-            if (!paragraphs.Any())
-                return (false, AppErrors.ArticleParagraphsRequired);
-
             var orders = paragraphs.Select(p => p.Order).Distinct().OrderBy(o => o).ToList();
 
             if (orders.Any(o => o < 1))
@@ -602,12 +605,9 @@ namespace Mktba.Application.Services
             return (true, null);
         }
 
-        /// <summary>Validates paragraphs coming in as read/update DTOs.</summary>
+        /// <summary>Validates paragraphs coming in as read/update DTOs; no paragraphs is valid, as in <see cref="ValidateOrder"/>.</summary>
         internal (bool IsValid, AppError? Error) ValidateOrderDto(List<ParagraphDto> paragraphs)
         {
-            if (!paragraphs.Any())
-                return (false, AppErrors.ArticleParagraphsRequired);
-
             var orders = paragraphs.Select(p => p.Order).Distinct().OrderBy(o => o).ToList();
 
             if (orders.Any(o => o < 1))

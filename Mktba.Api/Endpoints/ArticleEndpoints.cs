@@ -137,34 +137,8 @@ namespace Mktba.Api.Endpoints
                     : ApiProblemResults.Problem(StatusCodes.Status404NotFound, AppErrors.ArticleNotFound);
             }).Produces<ArticleReadDto>().ProducesApiProblem(StatusCodes.Status404NotFound);
 
-            group.MapPost("/", async (ArticleCreateDto createDto, ClaimsPrincipal user, ArticleService service) =>
-            {
-                var createdArticle = await service.CreateAsync(createDto, user.GetUserId());
-                return Results.Created($"/articles/{createdArticle.Id}", createdArticle);
-            })
-            .WithSummary("Creates an empty article (a section of the tree) with a title and a parent.")
-            .WithDescription(
-                "The title is trimmed; an empty one answers 400 article_title_required. The article is a "
-                + "Draft, placed last under the parent, with a slug made from the title.")
-            .Produces<ArticleReadDto>(StatusCodes.Status201Created)
-            .ProducesApiProblem(StatusCodes.Status400BadRequest)
-            .RequireAuthorization(Policies.CanEditArticles);
-
-            group.MapPut("/{id:int}", async (int id, ArticleUpdateDto updateDto, ArticleService service) =>
-            {
-                await service.UpdateAsync(id, updateDto);
-                return Results.NoContent();
-            })
-            .WithSummary("Renames an article and sets its parent.")
-            .WithDescription(
-                "Sets the title (trimmed; an empty one answers 400 article_title_required) and the parent: "
-                + "send the current parent to only rename. A changed parent is checked like "
-                + "POST /articles/{id}/move (article_parent_not_found, article_move_cycle) and places the "
-                + "article last under it. The slug is kept; no revision is written, UpdatedAt is set. "
-                + "expectedVersion (E-16, #146), when set, must be the article's version, or 409 article_version_conflict.")
-            .Produces(StatusCodes.Status204NoContent)
-            .ProducesApiProblem(StatusCodes.Status400BadRequest, StatusCodes.Status404NotFound, StatusCodes.Status409Conflict)
-            .RequireAuthorization(Policies.CanEditAnyArticle);
+            // #188: an article is created and renamed only through the content save
+            // (POST /articles/content, PUT /articles/{id}/content), which writes a revision.
 
             group.MapPost("/{id:int}/status", async (int id, ArticleStatusChangeDto dto, ClaimsPrincipal user, ArticleService service, ArticleAccessGuard guard) =>
                 await guard.CheckAsync(user, id, ArticleOperationRequirement.ChangeStatus(dto.Status))

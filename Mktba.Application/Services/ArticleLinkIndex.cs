@@ -9,7 +9,7 @@ namespace Mktba.Application.Services;
 /// Keeps <see cref="Article.OutgoingLinks"/> — the internal links of an article's text (O-11, #155) —
 /// in step with the text. Every write of the text calls it before its own save, so the links are
 /// written in the same transaction: a content save and a creation (<see cref="ArticleContentService"/>,
-/// so also a rollback and an import) and a write through <c>/paragraphs</c>.
+/// so also a rollback and an import) — the only paths that write the text (#188).
 /// </summary>
 public static class ArticleLinkIndex
 {

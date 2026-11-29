@@ -180,7 +180,7 @@ public class ArticleTrashTests : IDisposable
         var parent = await AddAsync("razdel", ArticleStatus.Published, everPublished: true);
         await _articles.MoveToTrashAsync(parent.Id, deletedById: null);
 
-        var create = () => _articles.CreateAsync(new ArticleCreateDto { Title = "Дочерняя", ParentArticleId = parent.Id }, null);
+        var create = () => _content.CreateArticleWithContentAsync(new ArticleContentCreateDto("Дочерняя", parent.Id, [], null, null, null, null), null);
 
         (await create.Should().ThrowAsync<ValidationException>()).Which.Error.Code.Should().Be("article_parent_not_found");
     }

@@ -3697,43 +3697,7 @@ export interface paths {
             };
         };
         put?: never;
-        /**
-         * Creates an empty article (a section of the tree) with a title and a parent.
-         * @description The title is trimmed; an empty one answers 400 article_title_required. The article is a Draft, placed last under the parent, with a slug made from the title.
-         */
-        post: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path?: never;
-                cookie?: never;
-            };
-            requestBody: {
-                content: {
-                    "application/json": components["schemas"]["ArticleCreateDto"];
-                };
-            };
-            responses: {
-                /** @description Created */
-                201: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": components["schemas"]["ArticleReadDto"];
-                    };
-                };
-                /** @description Bad Request */
-                400: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/problem+json": components["schemas"]["ApiProblemDetails"];
-                    };
-                };
-            };
-        };
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -4107,61 +4071,7 @@ export interface paths {
                 };
             };
         };
-        /**
-         * Renames an article and sets its parent.
-         * @description Sets the title (trimmed; an empty one answers 400 article_title_required) and the parent: send the current parent to only rename. A changed parent is checked like POST /articles/{id}/move (article_parent_not_found, article_move_cycle) and places the article last under it. The slug is kept; no revision is written, UpdatedAt is set. expectedVersion (E-16, #146), when set, must be the article's version, or 409 article_version_conflict.
-         */
-        put: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path: {
-                    id: number;
-                };
-                cookie?: never;
-            };
-            requestBody: {
-                content: {
-                    "application/json": components["schemas"]["ArticleUpdateDto"];
-                };
-            };
-            responses: {
-                /** @description No Content */
-                204: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content?: never;
-                };
-                /** @description Bad Request */
-                400: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/problem+json": components["schemas"]["ApiProblemDetails"];
-                    };
-                };
-                /** @description Not Found */
-                404: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/problem+json": components["schemas"]["ApiProblemDetails"];
-                    };
-                };
-                /** @description Conflict */
-                409: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/problem+json": components["schemas"]["ApiProblemDetails"];
-                    };
-                };
-            };
-        };
+        put?: never;
         post?: never;
         /**
          * Moves the article to the trash.
@@ -6121,39 +6031,7 @@ export interface paths {
             };
         };
         put?: never;
-        post: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path?: never;
-                cookie?: never;
-            };
-            requestBody: {
-                content: {
-                    "application/json": components["schemas"]["ParagraphCreateDto"];
-                };
-            };
-            responses: {
-                /** @description Created */
-                201: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": components["schemas"]["ParagraphReadDto"];
-                    };
-                };
-                /** @description Bad Request */
-                400: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/problem+json": components["schemas"]["ApiProblemDetails"];
-                    };
-                };
-            };
-        };
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -6198,78 +6076,9 @@ export interface paths {
                 };
             };
         };
-        put: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path: {
-                    id: number;
-                };
-                cookie?: never;
-            };
-            requestBody: {
-                content: {
-                    "application/json": components["schemas"]["ParagraphUpdateDto"];
-                };
-            };
-            responses: {
-                /** @description No Content */
-                204: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content?: never;
-                };
-                /** @description Bad Request */
-                400: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/problem+json": components["schemas"]["ApiProblemDetails"];
-                    };
-                };
-                /** @description Not Found */
-                404: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/problem+json": components["schemas"]["ApiProblemDetails"];
-                    };
-                };
-            };
-        };
+        put?: never;
         post?: never;
-        delete: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path: {
-                    id: number;
-                };
-                cookie?: never;
-            };
-            requestBody?: never;
-            responses: {
-                /** @description No Content */
-                204: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content?: never;
-                };
-                /** @description Not Found */
-                404: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/problem+json": components["schemas"]["ApiProblemDetails"];
-                    };
-                };
-            };
-        };
+        delete?: never;
         options?: never;
         head?: never;
         patch?: never;
@@ -8910,11 +8719,6 @@ export interface components {
             mentionedIn?: components["schemas"]["ArticleLinkCardDto"][] | null;
             suggestedLinks?: components["schemas"]["ArticleLinkCardDto"][] | null;
         };
-        ArticleCreateDto: {
-            title: string;
-            /** Format: int32 */
-            parentArticleId?: number | null;
-        };
         ArticleDraftDto: {
             snapshot: unknown;
             /** Format: date-time */
@@ -9398,13 +9202,6 @@ export interface components {
             parentArticleId?: number | null;
             parentTitle?: string | null;
             parentInTrash: boolean;
-        };
-        ArticleUpdateDto: {
-            title: string;
-            /** Format: int32 */
-            parentArticleId?: number | null;
-            /** Format: int32 */
-            expectedVersion?: number | null;
         };
         ArticleVerificationDto: {
             /** Format: int32 */
@@ -10003,14 +9800,6 @@ export interface components {
             sourceId: number;
             locator?: string | null;
         };
-        OpinionUpdateDto: {
-            /** Format: int32 */
-            id: number;
-            content: string;
-            isDefault: boolean;
-            schoolIds: number[];
-            sources?: components["schemas"]["OpinionSourceDto"][] | null;
-        };
         ParagraphCreateDto: {
             /** Format: int32 */
             articleId: number;
@@ -10033,11 +9822,6 @@ export interface components {
             /** Format: int32 */
             order: number;
             opinions: components["schemas"]["OpinionDto"][];
-        };
-        ParagraphUpdateDto: {
-            /** Format: int32 */
-            order: number;
-            opinions: components["schemas"]["OpinionUpdateDto"][];
         };
         PasswordResetConfirmDto: {
             token: string;

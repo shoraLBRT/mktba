@@ -82,26 +82,6 @@ public sealed class SourceEndpointTests : IClassFixture<MktbaApiFactory>
         (await ApiJson.ReadCodeAsync(deleteAgain)).Should().Be("source_not_found");
     }
 
-    [Fact]
-    public async Task GivenParagraphEndpoint_WhenAdminSendsCitations_ThenTheyAreStoredAndReturned()
-    {
-        var (admin, _) = await RoleClients.CreateAsync(_factory, UserRole.Admin);
-        var source = await CreateSourceAsync(admin, new SourceWriteDto(SourceKind.Quran, "Коран (параграф)", null, null, null));
-        var article = await CreateArticleAsync(admin, "Статья для параграфа");
-
-        var response = await admin.PostAsJsonAsync("/paragraph", new ParagraphCreateDto
-        {
-            ArticleId = article.Id,
-            Order = 2,
-            Opinions = { new OpinionCreateDto("Аят", true, [], [new OpinionSourceDto(source.Id, "2:255")]) },
-        }, ApiJson.Options);
-
-        response.StatusCode.Should().Be(HttpStatusCode.Created);
-        var content = await admin.GetFromJsonAsync<ArticleContentDto>($"/articles/{article.Id}/content", ApiJson.Options);
-        content!.Paragraphs[1].Opinions[0].Sources.Should().Equal(new OpinionSourceDto(source.Id, "2:255"));
-        content.Sources.Should().Equal(source);
-    }
-
     private static ArticleContentCreateDto NewArticle(string title, params OpinionSourceDto[] sources) =>
         new(title, null, [new ParagraphCreateDto { Order = 1, Opinions = [new OpinionCreateDto("Текст", true, [], sources.ToList())] }], null, null, null, null);
 

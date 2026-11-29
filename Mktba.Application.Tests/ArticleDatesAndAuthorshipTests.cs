@@ -62,19 +62,6 @@ public class ArticleDatesAndAuthorshipTests : IDisposable
     }
 
     [Fact]
-    public async Task CreateAsync_GivenCreatingUser_StampsDatesAndAuthor()
-    {
-        var authorId = await AddUserAsync("author@mktba.ru");
-
-        var created = await _articles.CreateAsync(new ArticleCreateDto { Title = "Намаз" }, authorId);
-
-        created.CreatedAt.Should().Be(Start);
-        created.UpdatedAt.Should().Be(Start);
-        created.PublishedAt.Should().BeNull();
-        created.AuthorId.Should().Be(authorId);
-    }
-
-    [Fact]
     public async Task CreateArticleWithContentAsync_GivenCreatingUser_StampsDatesAndAuthor()
     {
         var authorId = await AddUserAsync("author@mktba.ru");
@@ -87,19 +74,6 @@ public class ArticleDatesAndAuthorshipTests : IDisposable
         stored.AuthorId.Should().Be(authorId);
         created.UpdatedAt.Should().Be(Start);
         created.PublishedAt.Should().BeNull();
-    }
-
-    [Fact]
-    public async Task UpdateAsync_WhenTimePasses_MovesUpdatedAtAndKeepsCreatedAt()
-    {
-        var created = await _articles.CreateAsync(new ArticleCreateDto { Title = "Намаз" }, authorId: null);
-        _clock.Advance(TimeSpan.FromHours(2));
-
-        await _articles.UpdateAsync(created.Id, new ArticleUpdateDto { Title = "Намаз (молитва)" });
-
-        var stored = await StoredAsync(created.Id);
-        stored.CreatedAt.Should().Be(Start);
-        stored.UpdatedAt.Should().Be(Start.AddHours(2));
     }
 
     [Fact]
@@ -118,7 +92,7 @@ public class ArticleDatesAndAuthorshipTests : IDisposable
     [Fact]
     public async Task ChangeStatusAsync_OnFirstPublish_SetsPublishedAtWithoutTouchingUpdatedAt()
     {
-        var created = await _articles.CreateAsync(new ArticleCreateDto { Title = "Намаз" }, authorId: null);
+        var created = await CreateWithContentAsync(authorId: null);
         await _articles.ChangeStatusAsync(created.Id, ArticleStatus.InReview, TestViewers.Admin);
         _clock.Advance(TimeSpan.FromHours(3));
 
@@ -131,7 +105,7 @@ public class ArticleDatesAndAuthorshipTests : IDisposable
     [Fact]
     public async Task ChangeStatusAsync_WhenArchivedAndPublishedAgain_KeepsTheFirstPublicationDate()
     {
-        var created = await _articles.CreateAsync(new ArticleCreateDto { Title = "Намаз" }, authorId: null);
+        var created = await CreateWithContentAsync(authorId: null);
         await _articles.ChangeStatusAsync(created.Id, ArticleStatus.InReview, TestViewers.Admin);
         await _articles.ChangeStatusAsync(created.Id, ArticleStatus.Published, TestViewers.Admin);
 
@@ -152,7 +126,7 @@ public class ArticleDatesAndAuthorshipTests : IDisposable
         var author = await AddUserAsync("author@mktba.ru");
         var first = await AddUserAsync("first@mktba.ru");
         var second = await AddUserAsync("second@mktba.ru");
-        var created = await _articles.CreateAsync(new ArticleCreateDto { Title = "Намаз" }, author);
+        var created = await CreateWithContentAsync(author);
         _clock.Advance(TimeSpan.FromMinutes(5));
 
         var result = await _authorship.SetAsync(created.Id, new ArticleAuthorsDto { AuthorId = author, CoAuthorIds = [second, first, second] });
@@ -168,7 +142,7 @@ public class ArticleDatesAndAuthorshipTests : IDisposable
     {
         var first = await AddUserAsync("first@mktba.ru");
         var second = await AddUserAsync("second@mktba.ru");
-        var created = await _articles.CreateAsync(new ArticleCreateDto { Title = "Намаз" }, authorId: null);
+        var created = await CreateWithContentAsync(authorId: null);
         await _authorship.SetAsync(created.Id, new ArticleAuthorsDto { CoAuthorIds = [first, second] });
         _context.ChangeTracker.Clear();
 
@@ -182,7 +156,7 @@ public class ArticleDatesAndAuthorshipTests : IDisposable
     public async Task SetAsync_GivenAuthorAmongCoAuthors_RejectsTheChange()
     {
         var author = await AddUserAsync("author@mktba.ru");
-        var created = await _articles.CreateAsync(new ArticleCreateDto { Title = "Намаз" }, author);
+        var created = await CreateWithContentAsync(author);
 
         var act = () => _authorship.SetAsync(created.Id, new ArticleAuthorsDto { AuthorId = author, CoAuthorIds = [author] });
 
@@ -193,7 +167,7 @@ public class ArticleDatesAndAuthorshipTests : IDisposable
     [Fact]
     public async Task SetAsync_GivenUnknownUser_RejectsTheChange()
     {
-        var created = await _articles.CreateAsync(new ArticleCreateDto { Title = "Намаз" }, authorId: null);
+        var created = await CreateWithContentAsync(authorId: null);
 
         var act = () => _authorship.SetAsync(created.Id, new ArticleAuthorsDto { CoAuthorIds = [999] });
 

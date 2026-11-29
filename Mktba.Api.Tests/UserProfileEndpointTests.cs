@@ -238,8 +238,8 @@ public sealed class UserProfileEndpointTests : IClassFixture<MktbaApiFactory>
 
     private static async Task<int> CreateArticleAsync(HttpClient author, string title)
     {
-        var response = await author.PostAsJsonAsync("/articles", new ArticleCreateDto { Title = title }, ApiJson.Options);
+        var response = await author.PostAsJsonAsync("/articles/content", new ArticleContentCreateDto(title, null, [], null, null, null, null), ApiJson.Options);
         response.StatusCode.Should().Be(HttpStatusCode.Created);
-        return (await response.Content.ReadFromJsonAsync<ArticleReadDto>(ApiJson.Options))!.Id;
+        return (await response.Content.ReadFromJsonAsync<ArticleContentDto>(ApiJson.Options))!.Id;
     }
 }

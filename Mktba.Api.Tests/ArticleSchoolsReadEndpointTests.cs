@@ -23,9 +23,9 @@ public sealed class ArticleSchoolsReadEndpointTests : IClassFixture<MktbaApiFact
 
     private static async Task<int> CreateArticleWithSchoolAsync(HttpClient client, string title, string schoolName)
     {
-        var created = await client.PostAsJsonAsync("/articles", new ArticleCreateDto { Title = title });
+        var created = await client.PostAsJsonAsync("/articles/content", new ArticleContentCreateDto(title, null, [], null, null, null, null), ApiJson.Options);
         created.StatusCode.Should().Be(HttpStatusCode.Created);
-        var article = (await created.Content.ReadFromJsonAsync<ArticleReadDto>(ApiJson.Options))!;
+        var article = (await created.Content.ReadFromJsonAsync<ArticleContentDto>(ApiJson.Options))!;
 
         var school = await client.PostAsJsonAsync(
             "/schools",
