@@ -36,8 +36,12 @@ public class PrivacySlugMigrationTests : IClassFixture<PostgresDatabaseFixture>
             taken = Article("Другая", "privacy-2");
             english = Article("Privacy", "privacy", "en");
             ordinary = Article("Намаз", "namaz");
-            context.AddRange(russian, taken, english, ordinary);
-            await context.SaveChangesAsync();
+            // Written through a model without the columns later migrations add (the link index, O-11).
+            await using (var writing = _database.CreatePreTrashContext())
+            {
+                writing.AddRange(russian, taken, english, ordinary);
+                await writing.SaveChangesAsync();
+            }
 
             await migrator.MigrateAsync();
         }
