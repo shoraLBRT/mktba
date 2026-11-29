@@ -334,6 +334,40 @@ IndexNow: когда статья публикуется или снимаетс
 выкладки проверить, что `https://mktba.ru/indexnow-key.txt` отдаёт ключ, и добавить
 `https://mktba.ru/sitemap.xml` в обоих сервисах.
 
+#### Поисковая видимость (N-10, #152)
+
+API раз в сутки загружает из Яндекс Вебмастера и Google Search Console показы, клики, CTR, среднюю позицию,
+популярные запросы и страницы сайта; админка показывает их на `/admin` («Поисковые системы») и на странице
+статистики статьи. Сервис без ключей показан как «не подключено», ничего не загружается. Секреты — только в
+переменных окружения или `appsettings.local.json`, не в репозитории.
+
+| Ключ | Что это |
+| --- | --- |
+| `SearchVisibility:Yandex:OAuthToken` | OAuth-токен аккаунта, в котором подтверждён сайт; доступ `webmaster:hostinfo` (секрет) |
+| `SearchVisibility:Yandex:UserId` | id пользователя Вебмастера: `GET https://api.webmaster.yandex.net/v4/user` → `user_id` |
+| `SearchVisibility:Yandex:HostId` | id сайта, например `https:mktba.ru:443`: `GET /v4/user/{user_id}/hosts` → `host_id` |
+| `SearchVisibility:Google:SiteUrl` | ресурс Search Console: `sc-domain:mktba.ru` (доменный) или `https://mktba.ru/` |
+| `SearchVisibility:Google:ClientEmail` | `client_email` из JSON-ключа сервисного аккаунта |
+| `SearchVisibility:Google:PrivateKey` | `private_key` из того же ключа (PEM; переводы строк можно писать как `\n`; секрет) |
+| `SearchVisibility:Enabled` | `false` выключает загрузку |
+| `SearchVisibility:UseFake` | демо-данные вместо обоих сервисов (включено в `appsettings.Development.json`: разработка и e2e) |
+| `SearchVisibility:ImportIntervalHours`, `LagDays`, `RefreshDays`, `BackfillDays`, `MaxRowsPerDay`, `RetentionDays` | раз в 24 ч; последний день — сегодня минус 2; последние 5 дней перезагружаются; при первом запуске — 90 дней; до 500 запросов и страниц в день; хранить 480 дней |
+
+Как получить ключи:
+
+- **Яндекс.** На https://oauth.yandex.ru создать приложение с доступом «Яндекс.Вебмастер: получение информации
+  о сайтах» (`webmaster:hostinfo`), получить токен под аккаунтом, где подтверждён сайт (O-12), и узнать
+  `user_id` и `host_id` запросами из таблицы (заголовок `Authorization: OAuth <токен>`). Токен живёт около года —
+  потом его нужно обновить.
+- **Google.** В Google Cloud включить Google Search Console API, создать сервисный аккаунт и JSON-ключ к нему;
+  в Search Console → «Настройки» → «Пользователи и разрешения» добавить `client_email` аккаунта с правом
+  «Ограниченный» (достаточно чтения).
+
+На сервере это переменные `deploy/.env`: `YANDEX_WEBMASTER_TOKEN`, `YANDEX_WEBMASTER_USER_ID`,
+`YANDEX_WEBMASTER_HOST_ID`, `GOOGLE_SEARCH_CONSOLE_SITE`, `GOOGLE_SEARCH_CONSOLE_CLIENT_EMAIL`,
+`GOOGLE_SEARCH_CONSOLE_PRIVATE_KEY`. В тестах наружу ничего не уходит: `MktbaApiFactory` подменяет оба сервиса,
+клиенты проверяются на подставном HTTP-обработчике, e2e работает на демо-данных.
+
 #### Регистрация читателя (U-05, #126)
 
 Читатель регистрируется сам: `/register` (email, пароль по правилам U-06, имя — по желанию), входит на

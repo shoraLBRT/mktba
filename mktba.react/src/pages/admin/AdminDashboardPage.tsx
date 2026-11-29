@@ -10,6 +10,7 @@ import { Card } from '../../shared/ui/Card';
 import { useCurrentUser } from '../../auth/useCurrentUser';
 import { AuthorAnalyticsSection } from './AuthorAnalyticsSection';
 import { SearchAnalyticsSection } from './SearchAnalyticsSection';
+import { SearchVisibilitySection } from './SearchVisibilitySection';
 import { ContentAnalyticsSection } from './ContentAnalyticsSection';
 import { SiteAnalyticsSection } from './SiteAnalyticsSection';
 
@@ -102,6 +103,7 @@ const AdminDashboardPage: React.FC = () => {
 
       {can('canViewSiteAnalytics') ? <SiteAnalyticsSection /> : null}
       {can('canViewSiteAnalytics') ? <SearchAnalyticsSection /> : null}
+      {can('canViewSiteAnalytics') ? <SearchVisibilitySection /> : null}
       {can('canViewSiteAnalytics') ? <ContentAnalyticsSection /> : null}
       {can('canEditArticles') ? <AuthorAnalyticsSection /> : null}
     </div>

@@ -804,6 +804,130 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/analytics/search-visibility": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * How the site shows in Yandex and Google search over the last days: impressions, clicks, CTR, position, top queries and pages.
+         * @description Imported once a day from Yandex Webmaster and Google Search Console, each only when its credentials are set (connected false otherwise; demo true when the numbers are generated test data). The engines publish a day or two late, so the newest days of a period may be missing (lastImportedDay). The period: days (30 by default, kept within 1 to 365) ending today (UTC), or from and to (yyyy-MM-dd, both included; to missing or later than today is today, from missing is days before to; 400 analytics_period_invalid when from is after to, analytics_period_too_long beyond 365 days). engines: Yandex, then Google. totals come from the engine's own totals; topQueries and topPages: the twenty with the most impressions, each page with the article at its path (articleId, title) when there is one. ctr is clicks per impression (0 to 1); position is the average position, weighted by impressions. previous: the totals of as many days just before the period, to compare with.
+         */
+        get: {
+            parameters: {
+                query?: {
+                    days?: number;
+                    from?: string;
+                    to?: string;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["SearchVisibilityDto"];
+                    };
+                };
+                /** @description Bad Request */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ApiProblemDetails"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/analytics/articles/{id}/search-visibility": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * How one article's pages show in Yandex and Google search over the last days.
+         * @description Who may read it as for /analytics/articles/{id}. Summed over every path the article had when a day was imported (its slug and old slugs). The period: days (30 by default, kept within 1 to 365) ending today (UTC), or from and to (yyyy-MM-dd, both included; to missing or later than today is today, from missing is days before to; 400 analytics_period_invalid when from is after to, analytics_period_too_long beyond 365 days). engines: Yandex, then Google, with connected and demo as in /analytics/search-visibility. previous: the totals of as many days just before the period, to compare with.
+         */
+        get: {
+            parameters: {
+                query?: {
+                    days?: number;
+                    from?: string;
+                    to?: string;
+                };
+                header?: never;
+                path: {
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ArticleSearchVisibilityDto"];
+                    };
+                };
+                /** @description Bad Request */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ApiProblemDetails"];
+                    };
+                };
+                /** @description Forbidden */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ApiProblemDetails"];
+                    };
+                };
+                /** @description Not Found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ApiProblemDetails"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/articles/{articleId}/comments": {
         parameters: {
             query?: never;
@@ -8882,6 +9006,24 @@ export interface components {
             comment?: string | null;
             isPublished: boolean;
         };
+        ArticleSearchEngineVisibilityDto: {
+            engine: components["schemas"]["SearchEngine"];
+            connected: boolean;
+            demo: boolean;
+            totals: components["schemas"]["SearchVisibilityTotalsDto"];
+            previous: components["schemas"]["SearchVisibilityTotalsDtoAnalyticsPreviousPeriodDto"];
+        };
+        ArticleSearchVisibilityDto: {
+            /** Format: int32 */
+            articleId: number;
+            /** Format: int32 */
+            days: number;
+            /** Format: date */
+            from: string;
+            /** Format: date */
+            to: string;
+            engines: components["schemas"]["ArticleSearchEngineVisibilityDto"][];
+        };
         ArticleSeoDto: {
             title?: string | null;
             description?: string | null;
@@ -9857,6 +9999,21 @@ export interface components {
             to: string;
             totals: components["schemas"]["SearchAnalyticsTotalsDto"];
         };
+        /** @enum {string} */
+        SearchEngine: "Yandex" | "Google";
+        SearchEngineVisibilityDto: {
+            engine: components["schemas"]["SearchEngine"];
+            connected: boolean;
+            demo: boolean;
+            /** Format: date */
+            lastImportedDay?: string | null;
+            /** Format: date-time */
+            importedAtUtc?: string | null;
+            totals: components["schemas"]["SearchVisibilityTotalsDto"];
+            previous: components["schemas"]["SearchVisibilityTotalsDtoAnalyticsPreviousPeriodDto"];
+            topQueries: components["schemas"]["SearchVisibilityQueryDto"][];
+            topPages: components["schemas"]["SearchVisibilityPageDto"][];
+        };
         SearchQueryTotalDto: {
             query: string;
             /** Format: int32 */
@@ -9890,6 +10047,57 @@ export interface components {
         SearchTextSegmentDto: {
             text: string;
             match: boolean;
+        };
+        SearchVisibilityDto: {
+            /** Format: int32 */
+            days: number;
+            /** Format: date */
+            from: string;
+            /** Format: date */
+            to: string;
+            engines: components["schemas"]["SearchEngineVisibilityDto"][];
+        };
+        SearchVisibilityPageDto: {
+            path: string;
+            /** Format: int32 */
+            articleId?: number | null;
+            title?: string | null;
+            /** Format: int64 */
+            impressions: number;
+            /** Format: int64 */
+            clicks: number;
+            /** Format: double */
+            ctr?: number | null;
+            /** Format: double */
+            position?: number | null;
+        };
+        SearchVisibilityQueryDto: {
+            query: string;
+            /** Format: int64 */
+            impressions: number;
+            /** Format: int64 */
+            clicks: number;
+            /** Format: double */
+            ctr?: number | null;
+            /** Format: double */
+            position?: number | null;
+        };
+        SearchVisibilityTotalsDto: {
+            /** Format: int64 */
+            impressions: number;
+            /** Format: int64 */
+            clicks: number;
+            /** Format: double */
+            ctr?: number | null;
+            /** Format: double */
+            position?: number | null;
+        };
+        SearchVisibilityTotalsDtoAnalyticsPreviousPeriodDto: {
+            /** Format: date */
+            from: string;
+            /** Format: date */
+            to: string;
+            totals: components["schemas"]["SearchVisibilityTotalsDto"];
         };
         SessionDto: {
             /** Format: uuid */
