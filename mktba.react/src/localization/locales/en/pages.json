@@ -329,5 +329,58 @@
     "loadError": "Could not load the author page.",
     "articlesLoadError": "Could not load the articles.",
     "metaDescription": "{name}: the author's articles on mktba."
+  },
+  "privacyPage": {
+    "title": "Privacy policy",
+    "description": "What data the site collects, where it is kept and how to decline statistics.",
+    "intro": "This page lists what data about visitors the site collects and keeps, and why. You can read articles without an account and without agreeing to statistics.",
+    "sections": [
+      {
+        "heading": "What the site keeps in your browser",
+        "paragraphs": ["These entries make the site work and are not passed to third parties:"],
+        "items": [
+          "the mktba.theme cookie: the colour theme you chose (light or dark), for up to a year; absent until you choose one;",
+          "the mktba_refresh cookie: only after you sign in; keeps you signed in for up to 30 days and is out of reach of the page's scripts;",
+          "mktba.consent: your answer to the statistics question;",
+          "mktba.mazhab and mktba.mazhabHintSeen: the madhab you chose and that the hint about choosing one was shown;",
+          "mktba.navTree.collapsed and sidebarCollapsed: the collapsed sections of the article tree and the sidebar;",
+          "mktba.signedIn: a sign that someone signed in on this device;",
+          "mktba.editorDraft.…: authors only, a copy of an unsaved article draft."
+        ]
+      },
+      {
+        "heading": "Statistics: only with your consent",
+        "paragraphs": [
+          "If you allow statistics, Yandex Metrica runs on the site: it receives the addresses of the pages you open, link clicks, clicks, time on a page and the site's goals (an article opened, read to the end, a madhab chosen, a search made, a table of contents entry opened). Metrica keeps its own cookies (_ym_…) in the browser. Webvisor, the recording of what you do on a page, is off.",
+          "With the same consent the site keeps its own reading statistics: which articles were opened and how they were read, and how fast pages load. The events carry no name, email, IP address or account; the visitor number (mktba.visitor) is random and changes every day.",
+          "Without consent neither Metrica nor the site's own statistics start."
+        ],
+        "items": []
+      },
+      {
+        "heading": "Feedback",
+        "paragraphs": [
+          "The feedback form sends the message type, its text, the page you came from, the article and the madhab you chose. All of it except the contact is published as an issue in the project's public GitHub repository. A contact for a reply is optional; it is kept only in the site's database and never published."
+        ],
+        "items": []
+      },
+      {
+        "heading": "Account",
+        "paragraphs": [
+          "For an account the site keeps the email address, the password as a hash, the role and what you filled in yourself in the profile: name, photo, bio, academic degree, institution and links. The email is never shown in the profile. Each sign-in keeps the browser (User-Agent) and the IP address. Comments are visible to every reader of the article."
+        ],
+        "items": []
+      },
+      {
+        "heading": "Error reports",
+        "paragraphs": [
+          "When a page breaks, the browser sends a description of the error. It is written to the server log without the IP address, the browser or the account."
+        ],
+        "items": []
+      }
+    ],
+    "settingsTitle": "How to change your choice",
+    "settingsText": "You can change your statistics choice at any time: with the button below or the «Cookie settings» link at the bottom of every page.",
+    "settingsButton": "Cookie settings"
   }
 }

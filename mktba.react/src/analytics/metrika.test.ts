@@ -77,3 +77,53 @@ describe('Metrika calls', () => {
     }
   });
 });
+
+describe('Metrika init (N-12, #154)', () => {
+  afterEach(() => {
+    document.querySelectorAll('script[src*="mc.yandex.ru"]').forEach((script) => script.remove());
+  });
+
+  const initOptions = () => (window.ym as unknown as { a: unknown[][] }).a[0][2];
+
+  it('given a counter and consent, when started, then Webvisor is off', async () => {
+    const metrika = await loadMetrika('123');
+    metrika.setConsent(true);
+
+    metrika.initMetrika();
+
+    expect(initOptions()).toMatchObject({ webvisor: false, clickmap: true });
+  });
+
+  it('given a build with VITE_METRIKA_WEBVISOR=true, when started, then Webvisor is on', async () => {
+    vi.stubEnv('VITE_METRIKA_WEBVISOR', 'true');
+    const metrika = await loadMetrika('123');
+    metrika.setConsent(true);
+
+    metrika.initMetrika();
+
+    expect(initOptions()).toMatchObject({ webvisor: true });
+  });
+
+  it('given a withdrawn consent, when the next page starts, then no counter is loaded', async () => {
+    const metrika = await loadMetrika('123');
+    metrika.setConsent(true);
+    metrika.setConsent(false);
+
+    metrika.initMetrika();
+
+    expect(window.ym).toBeUndefined();
+    expect(document.querySelector('script[src*="mc.yandex.ru"]')).toBeNull();
+  });
+
+  it('given Metrika cookies, when they are forgotten, then only the _ym ones are gone', async () => {
+    const metrika = await loadMetrika('123');
+    document.cookie = '_ym_uid=1; path=/';
+    document.cookie = '_ym_d=2; path=/';
+    document.cookie = 'mktba.theme=dark; path=/';
+
+    metrika.forgetMetrikaCookies();
+
+    expect(document.cookie).toBe('mktba.theme=dark');
+    document.cookie = 'mktba.theme=; expires=Thu, 01 Jan 1970 00:00:00 GMT; path=/';
+  });
+});

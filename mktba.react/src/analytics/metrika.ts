@@ -37,6 +37,41 @@ export const setConsent = (value: boolean): void => {
   localStorage.setItem(CONSENT_KEY, String(value));
 };
 
+/**
+ * The event the «Настройки cookie» buttons send (N-12, #154): `CookieConsent` shows itself again,
+ * even with an answer stored, so the visitor can change it.
+ */
+export const CONSENT_SETTINGS_EVENT = 'mktba:consent-settings';
+
+export const openConsentSettings = (): void => {
+  window.dispatchEvent(new Event(CONSENT_SETTINGS_EVENT));
+};
+
+/**
+ * Removes Metrika's own cookies (`_ym_*`) once the consent is withdrawn (N-12, #154). A counter
+ * already loaded keeps running until the page is left; the next page load starts none. Metrika
+ * sets them for the host or a parent domain, so each is expired for every one of those.
+ */
+export const forgetMetrikaCookies = (): void => {
+  const names = document.cookie
+    .split(';')
+    .map((part) => part.split('=')[0].trim())
+    .filter((name) => name.startsWith('_ym'));
+  const labels = window.location.hostname.split('.');
+  const domains = ['', ...labels.slice(0, -1).map((_, index) => `; domain=.${labels.slice(index).join('.')}`)];
+  for (const name of names) {
+    for (const domain of domains) {
+      document.cookie = `${name}=; expires=Thu, 01 Jan 1970 00:00:00 GMT; path=/${domain}`;
+    }
+  }
+};
+
+/**
+ * Webvisor (session recording) is off (N-12, #154): it records every move of the visitor, which the
+ * site's goals do not need. A build with `VITE_METRIKA_WEBVISOR=true` turns it on.
+ */
+export const metrikaWebvisor = (): boolean => import.meta.env.VITE_METRIKA_WEBVISOR === 'true';
+
 type YmFn = (counterId: number, action: string, ...args: unknown[]) => void;
 
 export const initMetrika = (): void => {
@@ -58,7 +93,7 @@ export const initMetrika = (): void => {
     clickmap: true,
     trackLinks: true,
     accurateTrackBounce: true,
-    webvisor: true,
+    webvisor: metrikaWebvisor(),
   });
 };
 

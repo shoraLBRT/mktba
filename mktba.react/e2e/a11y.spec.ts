@@ -110,6 +110,30 @@ test('a section page meets WCAG 2.1 AA in both themes and widths', async ({ page
   }
 });
 
+test('the privacy policy with the consent settings open meets WCAG 2.1 AA in both themes and widths (N-12)', async ({ page }) => {
+  expect(await scanEverywhere(page, '/privacy', async (p) => {
+    await expect(p.getByRole('heading', { level: 1, name: 'Политика конфиденциальности' })).toBeVisible();
+    // The button answers once the page is hydrated.
+    await expect(async () => {
+      await p.getByTestId('site-footer').getByRole('button', { name: 'Настройки cookie' }).click({ timeout: 1000 });
+      await expect(p.getByTestId('cookie-consent')).toBeVisible({ timeout: 1000 });
+    }).toPass();
+  })).toEqual([]);
+});
+
+test('the privacy policy is in the server HTML, indexable, and linked from the footer (N-12)', async ({ page, request }) => {
+  const response = await request.get('/privacy');
+  expect(response.status()).toBe(200);
+  const html = await response.text();
+  expect(html).toContain('Политика конфиденциальности');
+  expect(html).not.toMatch(/<meta name="robots" content="noindex/);
+
+  await page.goto('/');
+  await page.getByTestId('site-footer').getByRole('link', { name: 'Конфиденциальность' }).click();
+  await expect(page).toHaveURL(/\/privacy$/);
+  await expect(page.getByRole('heading', { level: 1, name: 'Политика конфиденциальности' })).toBeVisible();
+});
+
 test('the keyboard focus is visible on a link', async ({ page }) => {
   await page.emulateMedia({ colorScheme: 'light' });
   await page.goto('/salat');
