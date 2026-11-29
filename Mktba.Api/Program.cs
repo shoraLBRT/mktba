@@ -162,6 +162,7 @@ if (app.Environment.IsDevelopment())
 // First: everything after it, the rate limiter included, sees the visitor's address.
 app.UseMktbaForwardedHeaders(app.Configuration);
 app.UseMktbaSecurityHeaders();
+app.UseMktbaHttpCaching();
 // Outside the exception handler: it logs the status the handler wrote.
 app.UseMiddleware<RequestLoggingMiddleware>();
 app.UseMiddleware<ExceptionHandlingMiddleware>();

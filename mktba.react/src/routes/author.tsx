@@ -1,6 +1,7 @@
-import { dehydrate, HydrationBoundary, type DehydratedState } from '@tanstack/react-query';
+import type { DehydratedState } from '@tanstack/react-query';
+import { PageHydration } from '../app/pageHydration';
 import { data, useLoaderData, type LoaderFunctionArgs } from 'react-router';
-import { createServerQueryClient } from '../app/queryClient';
+import { createServerQueryClient, dehydratePage } from '../app/queryClient';
 import type { RouteHandle } from '../app/routeHandle';
 import { NotFoundMeta } from '../components/PageMeta';
 import { languageFromRequest } from '../localization/language';
@@ -47,7 +48,7 @@ export async function loader({ params, request }: LoaderFunctionArgs) {
     queryFn: () => serverApi.getAuthorArticles(slug, page, language),
   });
 
-  return data<AuthorRouteData>({ missing: false, dehydratedState: dehydrate(queryClient) });
+  return data<AuthorRouteData>({ missing: false, dehydratedState: dehydratePage(queryClient) });
 }
 
 /** In the browser, after the first page: the page fetches through React Query and shows its own 404. */
@@ -66,8 +67,8 @@ export default function AuthorRoute() {
   }
 
   return (
-    <HydrationBoundary state={dehydratedState}>
+    <PageHydration state={dehydratedState}>
       <AuthorPage />
-    </HydrationBoundary>
+    </PageHydration>
   );
 }

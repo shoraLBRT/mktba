@@ -34,8 +34,10 @@ describe('applySecurityHeaders (X-06)', () => {
     expect(headers.get('Referrer-Policy')).toBe('no-referrer');
   });
 
-  it('is applied to data requests', () => {
-    const response = handleDataRequest(new Response('[]', { headers: { 'Content-Type': 'text/x-script' } }));
+  it('is applied to data requests', async () => {
+    const response = await handleDataRequest(new Response('[]', { headers: { 'Content-Type': 'text/x-script' } }), {
+      request: new Request('https://mktba.test/salat.data'),
+    });
 
     expect(response.headers.get('X-Content-Type-Options')).toBe('nosniff');
     expect(response.headers.get('Content-Security-Policy')).toBe(SITE_CONTENT_SECURITY_POLICY);

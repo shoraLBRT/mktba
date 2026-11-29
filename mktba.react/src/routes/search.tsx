@@ -1,6 +1,7 @@
-import { dehydrate, HydrationBoundary, type DehydratedState } from '@tanstack/react-query';
+import type { DehydratedState } from '@tanstack/react-query';
+import { PageHydration } from '../app/pageHydration';
 import { useLoaderData, useSearchParams, type LoaderFunctionArgs } from 'react-router';
-import { createServerQueryClient } from '../app/queryClient';
+import { createServerQueryClient, dehydratePage } from '../app/queryClient';
 import type { RouteHandle } from '../app/routeHandle';
 import { PageMeta } from '../components/PageMeta';
 import { useLocale } from '../localization/hooks';
@@ -33,7 +34,7 @@ export async function loader({ request }: LoaderFunctionArgs): Promise<SearchRou
     queryFn: () => serverApi.searchArticles(searchRequest, language),
   });
 
-  return { dehydratedState: dehydrate(queryClient) };
+  return { dehydratedState: dehydratePage(queryClient) };
 }
 
 /** In the browser, after the first page: React Query fetches and caches the results itself. */
@@ -54,9 +55,9 @@ export default function SearchRoute() {
         image={null}
         noIndex
       />
-      <HydrationBoundary state={dehydratedState}>
+      <PageHydration state={dehydratedState}>
         <SearchPage />
-      </HydrationBoundary>
+      </PageHydration>
     </>
   );
 }
