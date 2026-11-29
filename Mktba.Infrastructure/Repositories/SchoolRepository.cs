@@ -56,6 +56,40 @@ public class SchoolRepository : GenericRepository<School>
         => _context.Set<OpinionSchool>()
             .AnyAsync(os => os.SchoolId == schoolId && os.Opinion.Paragraph.ArticleId != articleId, cancellationToken);
 
+    /// <summary>
+    /// How many articles other than <paramref name="articleId"/> have an opinion linked to the school;
+    /// with <paramref name="articleId"/> null, how many articles do.
+    /// </summary>
+    public Task<int> CountArticlesUsingAsync(int schoolId, int? articleId, CancellationToken cancellationToken = default)
+        => _context.Set<OpinionSchool>()
+            .Where(os => os.SchoolId == schoolId && os.Opinion.Paragraph.ArticleId != articleId)
+            .Select(os => os.Opinion.Paragraph.ArticleId)
+            .Distinct()
+            .CountAsync(cancellationToken);
+
+    /// <summary>
+    /// The admin's directory (A-05, #148): the system schools first (by id, Russian names), then the
+    /// scholar opinions by name, each with the article about its scholar.
+    /// </summary>
+    public Task<List<School>> GetDirectoryAsync(CancellationToken cancellationToken = default)
+        => _dbSet
+            .AsNoTracking()
+            .Include(s => s.ScholarArticle)
+            .OrderByDescending(s => s.IsSystem)
+            .ThenBy(s => s.IsSystem ? "" : s.Name)
+            .ThenBy(s => s.Id)
+            .ToListAsync(cancellationToken);
+
+    /// <summary>For each school some opinion uses, the number of distinct articles using it.</summary>
+    public async Task<Dictionary<int, int>> CountArticlesBySchoolAsync(CancellationToken cancellationToken = default)
+        => (await _context.Set<OpinionSchool>()
+                .Select(os => new { os.SchoolId, os.Opinion.Paragraph.ArticleId })
+                .Distinct()
+                .GroupBy(row => row.SchoolId)
+                .Select(group => new { SchoolId = group.Key, Count = group.Count() })
+                .ToListAsync(cancellationToken))
+            .ToDictionary(row => row.SchoolId, row => row.Count);
+
     public Task<bool> SlugExistsAsync(string slug, CancellationToken cancellationToken = default)
         => _dbSet.AnyAsync(s => s.Slug == slug, cancellationToken);
 }

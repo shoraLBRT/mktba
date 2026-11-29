@@ -230,7 +230,7 @@ public class ArticleSourcesTests : IClassFixture<PostgresDatabaseFixture>
     private async Task DeleteSourceAsync(int id)
     {
         await using var context = _database.CreateContext();
-        await new SourceService(new SourceRepository(context)).DeleteAsync(id);
+        await new SourceService(new SourceRepository(context), new AuditLogRepository(context), TimeProvider.System).DeleteAsync(id);
     }
 
     private Task<SourceDto> AddSourceAsync(SourceKind kind, string title, string? author = null)
@@ -239,7 +239,7 @@ public class ArticleSourcesTests : IClassFixture<PostgresDatabaseFixture>
     private async Task<T> WithSourcesAsync<T>(Func<SourceService, Task<T>> action)
     {
         await using var context = _database.CreateContext();
-        return await action(new SourceService(new SourceRepository(context)));
+        return await action(new SourceService(new SourceRepository(context), new AuditLogRepository(context), TimeProvider.System));
     }
 
     private async Task<T> WithRevisionsAsync<T>(Func<ArticleRevisionService, Task<T>> action)

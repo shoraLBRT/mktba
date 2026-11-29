@@ -40,6 +40,10 @@ public class TagRepository : GenericRepository<Tag>
             .ToListAsync(cancellationToken);
     }
 
+    /// <summary>How many articles (of any status) carry the tag.</summary>
+    public Task<int> CountArticlesAsync(int tagId, CancellationToken cancellationToken = default)
+        => _context.ArticleTags.CountAsync(link => link.TagId == tagId, cancellationToken);
+
     /// <summary>Ids of the Published articles carrying the tag.</summary>
     public async Task<HashSet<int>> GetPublishedArticleIdsAsync(int tagId, CancellationToken cancellationToken = default)
         => (await _context.ArticleTags

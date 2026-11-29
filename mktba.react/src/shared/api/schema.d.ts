@@ -6622,6 +6622,45 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/schools/directory": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The admin's directory of schools (A-05, #148): the system schools, then every scholar opinion by name.
+         * @description articleCount is the number of articles (any status) whose opinions are linked to the school. System schools are listed with their Russian names and cannot be changed or deleted.
+         */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["SchoolDirectoryEntryDto"][];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/schools/article/{articleId}": {
         parameters: {
             query?: never;
@@ -6817,7 +6856,10 @@ export interface paths {
             };
         };
         post?: never;
-        /** Deletes a scholar opinion and its links: admins any, others one created for their article that no other article uses. */
+        /**
+         * Deletes a scholar opinion and its links: admins any, others one created for their article that no other article uses.
+         * @description Whoever asks, an entry that articles other than the one it was created for use answers 409 school_used_by_articles (params.count) (A-05, #148); an author is told school_in_use first. System schools answer 400 system_school_delete_forbidden. The deletion is an entry of the audit log (SchoolDeleted).
+         */
         delete: {
             parameters: {
                 query?: never;
@@ -7119,7 +7161,7 @@ export interface paths {
         post?: never;
         /**
          * Deletes a directory entry that no opinion cites (admins only).
-         * @description A cited entry fails with source_in_use (params.count citations): remove the citations first.
+         * @description A cited entry fails with source_in_use (params.count citations): remove the citations first. The deletion is an entry of the audit log (SourceDeleted, A-05 #148).
          */
         delete: {
             parameters: {
@@ -7334,7 +7376,48 @@ export interface paths {
             };
         };
         post?: never;
-        delete?: never;
+        /**
+         * Deletes a tag no article carries (admins only, A-05 #148).
+         * @description A tag still carried answers 409 tag_in_use with params.count (the articles): rename it or merge it instead. 404 tag_not_found. Renames, merges and deletions are entries of the audit log.
+         */
+        delete: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description No Content */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Not Found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ApiProblemDetails"];
+                    };
+                };
+                /** @description Conflict */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ApiProblemDetails"];
+                    };
+                };
+            };
+        };
         options?: never;
         head?: never;
         patch?: never;
@@ -8702,7 +8785,7 @@ export interface components {
             isCurrent: boolean;
         };
         /** @enum {string} */
-        AuditAction: "ArticleStatusChanged" | "ArticleTrashed" | "ArticleRestored" | "ArticlePurged" | "UserRoleChanged" | "ScholarApplicationApproved" | "ScholarApplicationRejected" | "ScholarStatusRevoked" | "ArticleReviewed" | "ArticleRemarkCreated" | "ArticleRemarkClosed" | "ArticleRemarkReopened" | "UserBlocked" | "UserUnblocked";
+        AuditAction: "ArticleStatusChanged" | "ArticleTrashed" | "ArticleRestored" | "ArticlePurged" | "UserRoleChanged" | "ScholarApplicationApproved" | "ScholarApplicationRejected" | "ScholarStatusRevoked" | "ArticleReviewed" | "ArticleRemarkCreated" | "ArticleRemarkClosed" | "ArticleRemarkReopened" | "UserBlocked" | "UserUnblocked" | "TagRenamed" | "TagMerged" | "TagDeleted" | "SchoolDeleted" | "SourceDeleted";
         AuditLogEntryDto: {
             /** Format: int64 */
             id: number;
@@ -9338,6 +9421,11 @@ export interface components {
             description?: string | null;
             /** Format: int32 */
             scholarArticleId?: number | null;
+        };
+        SchoolDirectoryEntryDto: {
+            school: components["schemas"]["SchoolDto"];
+            /** Format: int32 */
+            articleCount: number;
         };
         SchoolDto: {
             /** Format: int32 */

@@ -19,12 +19,16 @@ public class TagService
     private readonly TagRepository _tags;
     private readonly ArticleRepository _articles;
     private readonly IUnitOfWork _uow;
+    private readonly AuditLogRepository _auditLog;
+    private readonly TimeProvider _clock;
 
-    public TagService(TagRepository tags, ArticleRepository articles, IUnitOfWork uow)
+    public TagService(TagRepository tags, ArticleRepository articles, IUnitOfWork uow, AuditLogRepository auditLog, TimeProvider clock)
     {
         _tags = tags;
         _articles = articles;
         _uow = uow;
+        _auditLog = auditLog;
+        _clock = clock;
     }
 
     /// <summary>
@@ -96,7 +100,8 @@ public class TagService
     /// </summary>
     /// <exception cref="NotFoundException">tag_not_found.</exception>
     /// <exception cref="ValidationException">tag_name_*, tag_slug_invalid, tag_slug_taken.</exception>
-    public async Task<TagDto> RenameAsync(int id, TagRenameDto dto, CancellationToken cancellationToken = default)
+    /// <param name="actorId">The admin renaming, recorded in the audit log (A-05, #148).</param>
+    public async Task<TagDto> RenameAsync(int id, TagRenameDto dto, int? actorId = null, CancellationToken cancellationToken = default)
     {
         var tag = await _tags.GetByIdAsync(id) ?? throw new NotFoundException(AppErrors.TagNotFound);
         var name = TagRules.Normalize(dto.Name);
@@ -127,6 +132,11 @@ public class TagService
         }
 
         var articles = await _tags.GetArticlesCarryingAsync([tag.Id], cancellationToken);
+        if (name != tag.Name)
+        {
+            _auditLog.Add(DirectoryAudit.Entry(AuditAction.TagRenamed, actorId, _clock.GetUtcNow().UtcDateTime, tag.Name, name));
+        }
+
         tag.Name = name;
         tag.NormalizedName = key;
         tag.Slug = slug;
@@ -147,7 +157,8 @@ public class TagService
     /// </summary>
     /// <exception cref="NotFoundException">tag_not_found: either tag is missing.</exception>
     /// <exception cref="ValidationException">tag_merge_into_itself, tag_merge_locale_mismatch.</exception>
-    public async Task<TagDto> MergeAsync(int id, TagMergeDto dto, CancellationToken cancellationToken = default)
+    /// <param name="actorId">The admin merging, recorded in the audit log (A-05, #148).</param>
+    public async Task<TagDto> MergeAsync(int id, TagMergeDto dto, int? actorId = null, CancellationToken cancellationToken = default)
     {
         if (dto.IntoTagId == id)
         {
@@ -186,7 +197,29 @@ public class TagService
         }
 
         await _tags.DeleteAsync(merged);
+        _auditLog.Add(DirectoryAudit.Entry(AuditAction.TagMerged, actorId, _clock.GetUtcNow().UtcDateTime, merged.Name, into.Name));
         await _uow.SaveChangesAsync();
         return new TagDto(into.Id, into.Locale, into.Name, into.Slug, articles.Count);
+    }
+
+    /// <summary>
+    /// Deletes a tag no article carries (A-05, #148) — one left over after its articles dropped it.
+    /// A tag still carried is refused: rename it or merge it into another instead.
+    /// </summary>
+    /// <param name="actorId">The admin deleting, recorded in the audit log.</param>
+    /// <exception cref="NotFoundException">tag_not_found.</exception>
+    /// <exception cref="ConflictException">tag_in_use (params.count articles).</exception>
+    public async Task DeleteAsync(int id, int? actorId = null, CancellationToken cancellationToken = default)
+    {
+        var tag = await _tags.GetByIdAsync(id) ?? throw new NotFoundException(AppErrors.TagNotFound);
+        var carrying = await _tags.CountArticlesAsync(id, cancellationToken);
+        if (carrying > 0)
+        {
+            throw new ConflictException(AppErrors.TagInUse(carrying));
+        }
+
+        await _tags.DeleteAsync(tag);
+        _auditLog.Add(DirectoryAudit.Entry(AuditAction.TagDeleted, actorId, _clock.GetUtcNow().UtcDateTime, tag.Name));
+        await _uow.SaveChangesAsync();
     }
 }

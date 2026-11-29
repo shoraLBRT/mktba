@@ -9,11 +9,28 @@ public class SchoolService
 {
     private readonly SchoolRepository _schoolRepo;
     private readonly ArticleRepository _articleRepo;
+    private readonly AuditLogRepository _auditLog;
+    private readonly TimeProvider _clock;
 
-    public SchoolService(SchoolRepository schoolRepo, ArticleRepository articleRepo)
+    public SchoolService(SchoolRepository schoolRepo, ArticleRepository articleRepo, AuditLogRepository auditLog, TimeProvider clock)
     {
         _schoolRepo = schoolRepo;
         _articleRepo = articleRepo;
+        _auditLog = auditLog;
+        _clock = clock;
+    }
+
+    /// <summary>
+    /// The admin's directory of schools (A-05, #148): the four system schools, then every scholar
+    /// opinion by name, each with the number of articles whose opinions use it.
+    /// </summary>
+    public async Task<List<SchoolDirectoryEntryDto>> GetDirectoryAsync(CancellationToken cancellationToken = default)
+    {
+        var schools = await _schoolRepo.GetDirectoryAsync(cancellationToken);
+        var counts = await _schoolRepo.CountArticlesBySchoolAsync(cancellationToken);
+        return schools
+            .Select(s => new SchoolDirectoryEntryDto(ToDto(s), counts.GetValueOrDefault(s.Id)))
+            .ToList();
     }
 
     /// <summary>
@@ -106,7 +123,17 @@ public class SchoolService
         return ToDto(school);
     }
 
-    public async Task DeleteCustomSchoolAsync(int id, CancellationToken cancellationToken = default)
+    /// <summary>
+    /// Deletes a scholar opinion with its links; who may do it is checked by the endpoint. An entry
+    /// that articles other than the one it was created for use is refused for everyone, admins
+    /// included (A-05, #148): the opinions of those articles would lose their school. An entry used
+    /// only by its own article goes, and that article's opinions lose the link.
+    /// </summary>
+    /// <param name="actorId">Who deletes, recorded in the audit log.</param>
+    /// <exception cref="NotFoundException"><c>school_not_found</c>.</exception>
+    /// <exception cref="ValidationException"><c>system_school_delete_forbidden</c>.</exception>
+    /// <exception cref="ConflictException"><c>school_used_by_articles</c> (params.count).</exception>
+    public async Task DeleteCustomSchoolAsync(int id, int? actorId = null, CancellationToken cancellationToken = default)
     {
         var school = await _schoolRepo.GetByIdAsync(id);
         if (school is null)
@@ -115,7 +142,12 @@ public class SchoolService
         if (school.IsSystem)
             throw new ValidationException(AppErrors.SystemSchoolDeleteForbidden);
 
+        var others = await _schoolRepo.CountArticlesUsingAsync(id, school.ArticleScopeId, cancellationToken);
+        if (others > 0)
+            throw new ConflictException(AppErrors.SchoolUsedByArticles(others));
+
         await _schoolRepo.DeleteAsync(school);
+        _auditLog.Add(DirectoryAudit.Entry(AuditAction.SchoolDeleted, actorId, _clock.GetUtcNow().UtcDateTime, school.Name));
         await _schoolRepo.SaveChangesAsync();
     }
 

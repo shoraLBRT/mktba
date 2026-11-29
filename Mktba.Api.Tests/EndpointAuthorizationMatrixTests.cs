@@ -163,6 +163,9 @@ public abstract class EndpointAuthorizationMatrixTests
         ["GET /tags/{slug}"] = Public,
         ["PUT /tags/{id:int}"] = Policies.CanEditAnyArticle,
         ["POST /tags/{id:int}/merge"] = Policies.CanEditAnyArticle,
+        // A-05 (#148): the admin directories — a tag no article carries is deleted; the schools with their use.
+        ["DELETE /tags/{id:int}"] = Policies.CanEditAnyArticle,
+        ["GET /schools/directory"] = Policies.CanEditAnyArticle,
         ["DELETE /schools/{id:int}"] = Policies.CanEditArticles,
 
         ["POST /articles/{id:int}/status"] = Policies.CanEditArticles,
