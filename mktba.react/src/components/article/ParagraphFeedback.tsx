@@ -106,6 +106,8 @@ export const ParagraphFeedback = ({ containerRef, hrefFor }: ParagraphFeedbackPr
       }
     };
     document.addEventListener('selectionchange', onSelectionChange);
+    // A selection made before the page was hydrated counts too.
+    onSelectionChange();
     document.addEventListener('click', onClick);
     document.addEventListener('keydown', onKeyDown);
     return () => {

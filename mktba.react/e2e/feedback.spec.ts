@@ -127,9 +127,14 @@ test('a reader selects a passage and reports an error bound to its paragraph (F-
   const firstReport = page.getByTestId('paragraph-report').first();
   await expect(firstReport).toHaveAccessibleName(/^Сообщить об ошибке в абзаце \d+$/);
 
-  const { paragraphId, quote } = await selectInFirstParagraph(page);
+  // The bar listens once the page is hydrated: select again until it answers.
   const bar = page.getByTestId('paragraph-feedback');
-  await expect(bar).toBeVisible();
+  let selected = { paragraphId: 0, quote: '' };
+  await expect(async () => {
+    selected = await selectInFirstParagraph(page);
+    await expect(bar).toBeVisible({ timeout: 1000 });
+  }).toPass();
+  const { paragraphId, quote } = selected;
   expect(await seriousViolations(page)).toEqual([]);
   await bar.getByRole('link', { name: 'Сообщить об ошибке в выделенном' }).click();
 
