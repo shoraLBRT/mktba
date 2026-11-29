@@ -328,6 +328,15 @@ public static class AppErrors
     public static AppError FeedbackPageUrlInvalid(int maxLength) =>
         new("feedback_page_url_invalid", $"Page URL must be an absolute http(s) URL or a site-relative path of at most {maxLength} characters.", With(("maxLength", maxLength)));
 
+    public static AppError FeedbackNotFound => new("feedback_not_found", "Feedback message not found.");
+    public static AppError FeedbackReplyTextRequired => new("feedback_reply_text_required", "The reply text is required.");
+
+    public static AppError FeedbackReplyTextTooLong(int maxLength) =>
+        new("feedback_reply_text_too_long", $"The reply cannot be longer than {maxLength} characters.", With(("maxLength", maxLength)));
+
+    public static AppError FeedbackContactNotEmail =>
+        new("feedback_contact_not_email", "The visitor left no email address: contact them by hand.");
+
     public static AppError FeedbackLimitReached =>
         new("feedback_limit_reached", "Too many feedback messages were received lately. Try again later.");
 

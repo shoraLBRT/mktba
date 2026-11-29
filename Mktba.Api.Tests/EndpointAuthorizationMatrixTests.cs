@@ -188,6 +188,9 @@ public abstract class EndpointAuthorizationMatrixTests
         ["GET /admin/content/export"] = Policies.CanConfigure,
         ["GET /admin/content/articles/{id:int}/markdown"] = Policies.CanConfigure,
         ["POST /admin/content/import"] = Policies.CanConfigure,
+        ["GET /admin/feedback/"] = Policies.CanConfigure,
+        ["GET /admin/feedback/{id:int}"] = Policies.CanConfigure,
+        ["POST /admin/feedback/{id:int}/replies"] = Policies.CanConfigure,
         ["POST /admin/ai-style"] = Policies.CanConfigure,
         ["POST /admin/ai-check"] = Policies.CanConfigure,
 

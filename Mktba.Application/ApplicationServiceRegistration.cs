@@ -74,6 +74,8 @@ namespace Mktba.Application
                 ? new SmtpEmailSender(provider.GetRequiredService<IOptions<EmailOptions>>())
                 : new LogEmailSender(provider.GetRequiredService<ILogger<LogEmailSender>>()));
             services.AddScoped<FeedbackDeliveryService>();
+            services.AddScoped<FeedbackAdminService>();
+            services.AddScoped<FeedbackReplyEmailService>();
             services.AddSingleton<IFeedbackIssueTracker, GitHubIssueClient>();
             services.AddSingleton<IndexNowQueue>();
             services.AddSingleton<Mktba.Application.Services.Observability.ClientErrorService>();

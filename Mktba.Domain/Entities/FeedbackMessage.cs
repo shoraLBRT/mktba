@@ -15,6 +15,7 @@ public class FeedbackMessage
     public const int MazhabMaxLength = 64;
     public const int LastErrorMaxLength = 1000;
     public const int IssueUrlMaxLength = 512;
+    public const int IssueLabelsMaxLength = 1000;
 
     public int Id { get; set; }
 
@@ -66,6 +67,31 @@ public class FeedbackMessage
     public int? GitHubIssueNumber { get; set; }
 
     public string? GitHubIssueUrl { get; set; }
+
+    /// <summary>
+    /// The issue's state as GitHub last reported it (F-04, #163); null until the first check after
+    /// delivery. Refreshed by the delivery worker, never on a page view.
+    /// </summary>
+    public FeedbackIssueState? IssueState { get; set; }
+
+    /// <summary>The issue's labels at the last check, one per line; null when it had none or was not checked yet.</summary>
+    public string? IssueLabels { get; set; }
+
+    /// <summary>When <see cref="IssueState"/> was last asked for.</summary>
+    public DateTime? IssueCheckedAtUtc { get; set; }
+
+    /// <summary>The admins' answers to the contact the visitor left (F-04, #163).</summary>
+    public List<FeedbackReply> Replies { get; set; } = [];
+}
+
+/// <summary>The state of a message's issue in GitHub (F-04, #163). Stored by name.</summary>
+public enum FeedbackIssueState
+{
+    Open = 1,
+    Closed = 2,
+
+    /// <summary>GitHub no longer has the issue (deleted, or the app lost access to it).</summary>
+    Missing = 3,
 }
 
 /// <summary>What the message is about. Values start at 1, so a request without a type is not read as one.</summary>

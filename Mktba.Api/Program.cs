@@ -193,6 +193,7 @@ app.MapProfileEndpoints();
 app.MapInviteEndpoints();
 app.MapSearchEndpoints();
 app.MapFeedbackEndpoints();
+app.MapFeedbackAdminEndpoints();
 app.MapAnalyticsEndpoints();
 app.MapSeoEndpoints();
 app.MapUploadEndpoints();

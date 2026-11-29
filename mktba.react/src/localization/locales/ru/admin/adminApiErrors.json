@@ -150,5 +150,9 @@
   "content_import_format_invalid": "Это не файл экспорта mktba или его версия не поддерживается.",
   "content_import_too_large": "В одном импорте — не больше {max} записей одного вида.",
   "content_import_reference_invalid": "Файл ссылается на запись, которой в нём нет или которая повторяется: {reference}.",
-  "content_import_parent_missing": "Родительская статья или оригинал перевода не импортированы."
+  "content_import_parent_missing": "Родительская статья или оригинал перевода не импортированы.",
+  "feedback_not_found": "Обращение не найдено.",
+  "feedback_reply_text_required": "Напишите текст ответа.",
+  "feedback_reply_text_too_long": "Ответ — не длиннее {maxLength} символов.",
+  "feedback_contact_not_email": "Посетитель не оставил адрес почты: свяжитесь с ним сами."
 }

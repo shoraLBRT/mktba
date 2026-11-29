@@ -367,6 +367,9 @@ public class FeedbackTests
             var number = 100 + Created.Count;
             return Task.FromResult(new FeedbackIssueRef(number, $"https://github.test/issues/{number}"));
         }
+
+        public Task<FeedbackIssueStatus?> GetStatusAsync(int number, CancellationToken cancellationToken)
+            => throw new InvalidOperationException("Delivery does not ask for states (F-04 is covered by FeedbackAdminTests).");
     }
 }
 

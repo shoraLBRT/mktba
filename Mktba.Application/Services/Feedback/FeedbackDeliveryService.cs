@@ -81,6 +81,59 @@ public class FeedbackDeliveryService
         return new FeedbackDeliveryRun(delivered, false);
     }
 
+    /// <summary>
+    /// Reads the state and labels of the issues whose last check is old enough (F-04, #163), up to
+    /// <see cref="FeedbackDeliveryOptions.StatusBatchSize"/>; the admin's list shows what was read last.
+    /// An unavailable tracker ends the run; the rows keep their old state and are asked again next time.
+    /// </summary>
+    public async Task<FeedbackDeliveryRun> RefreshIssueStatusesAsync(CancellationToken cancellationToken = default)
+    {
+        if (!_tracker.IsConfigured)
+        {
+            return new FeedbackDeliveryRun(0, false);
+        }
+
+        var now = _timeProvider.GetUtcNow().UtcDateTime;
+        var dueIds = await _feedback.GetStatusDueIdsAsync(
+            now - TimeSpan.FromMinutes(Math.Max(1, _options.StatusRefreshMinutes)),
+            now - TimeSpan.FromHours(Math.Max(1, _options.ClosedStatusRefreshHours)),
+            Math.Max(1, _options.StatusBatchSize),
+            cancellationToken);
+        var refreshed = 0;
+        foreach (var id in dueIds)
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            var message = await _feedback.GetTrackedAsync(id, cancellationToken);
+            if (message?.GitHubIssueNumber is not { } number)
+            {
+                continue;
+            }
+
+            FeedbackIssueStatus? status;
+            try
+            {
+                status = await _tracker.GetStatusAsync(number, cancellationToken);
+            }
+            catch (FeedbackTrackerException exception)
+            {
+                _logger.LogWarning("The state of the issue of feedback {FeedbackId} was not read: {Error}", message.Id, exception.Message);
+                _feedback.ClearTracking();
+                return new FeedbackDeliveryRun(refreshed, true);
+            }
+
+            message.IssueState = status is null ? FeedbackIssueState.Missing : status.IsOpen ? FeedbackIssueState.Open : FeedbackIssueState.Closed;
+            message.IssueLabels = status is null || status.Labels.Count == 0
+                ? null
+                : Truncate(string.Join('\n', status.Labels), FeedbackMessage.IssueLabelsMaxLength);
+            message.IssueCheckedAtUtc = _timeProvider.GetUtcNow().UtcDateTime;
+            await _feedback.SaveChangesAsync(CancellationToken.None);
+            _feedback.ClearTracking();
+            refreshed++;
+        }
+
+        return new FeedbackDeliveryRun(refreshed, false);
+    }
+
     private async Task<Outcome> DeliverAsync(int id, CancellationToken cancellationToken)
     {
         var message = await _feedback.GetForDeliveryAsync(id, cancellationToken);
@@ -166,6 +219,6 @@ public class FeedbackDeliveryService
     }
 }
 
-/// <param name="Delivered">Messages that got their issue in this run.</param>
+/// <param name="Delivered">Messages that got their issue in this run (or, for a status run, whose issue state was read).</param>
 /// <param name="TrackerUnavailable">The run stopped early because the tracker could not be used.</param>
 public sealed record FeedbackDeliveryRun(int Delivered, bool TrackerUnavailable);

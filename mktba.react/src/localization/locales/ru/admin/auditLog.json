@@ -35,7 +35,8 @@
     "SourceDeleted": "Источник удалён",
     "SiteSettingChanged": "Настройка сайта",
     "ContentExported": "Выгрузка контента",
-    "ContentImported": "Импорт контента"
+    "ContentImported": "Импорт контента",
+    "FeedbackReplied": "Ответ на обращение"
   },
   "siteSettings": {
     "siteName": "Название сайта",
@@ -55,6 +56,7 @@
     "skip": "занятые адреса пропущены",
     "copy": "занятые адреса — копии"
   },
+  "feedbackMessage": "Обращение № {id}",
   "noActor": "Система",
   "deletedUser": "Пользователь #{id} (удалён)",
   "articleFallback": "Статья #{id}",

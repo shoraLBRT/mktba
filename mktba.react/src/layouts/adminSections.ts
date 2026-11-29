@@ -1,7 +1,7 @@
-import { ArchiveRestore, ArrowDownUp, BadgeCheck, Bell, Bot, ClipboardCheck, ClipboardList, FolderTree, GraduationCap, KeyRound, LayoutDashboard, Library, MessageSquareWarning, MonitorSmartphone, NotebookPen, ScrollText, Settings, Trash2, UserRound, type LucideIcon } from 'lucide-react';
+import { ArchiveRestore, ArrowDownUp, BadgeCheck, Bell, Bot, ClipboardCheck, ClipboardList, FolderTree, Inbox, GraduationCap, KeyRound, LayoutDashboard, Library, MessageSquareWarning, MonitorSmartphone, NotebookPen, ScrollText, Settings, Trash2, UserRound, type LucideIcon } from 'lucide-react';
 import type { RolePolicy } from '../auth/roleAccess';
 
-export type AdminSectionId = 'dashboard' | 'articles' | 'mine' | 'directories' | 'review' | 'comments' | 'users' | 'scholarReview' | 'articleReviews' | 'sessions' | 'notifications' | 'profile' | 'scholar' | 'siteSettings' | 'contentTransfer' | 'ai' | 'trash' | 'audit' | 'maintenance';
+export type AdminSectionId = 'dashboard' | 'articles' | 'mine' | 'directories' | 'review' | 'comments' | 'users' | 'scholarReview' | 'articleReviews' | 'sessions' | 'notifications' | 'profile' | 'scholar' | 'feedback' | 'siteSettings' | 'contentTransfer' | 'ai' | 'trash' | 'audit' | 'maintenance';
 
 export type AdminSection = {
   id: AdminSectionId;
@@ -34,6 +34,8 @@ export const ADMIN_SECTIONS: readonly AdminSection[] = [
   { id: 'profile', path: '/admin/profile', policy: 'authenticated', icon: UserRound },
   // V-01 (#117): any signed-in role sees its application; only readers and authors may apply (the page says so).
   { id: 'scholar', path: '/admin/scholar-application', policy: 'authenticated', icon: GraduationCap },
+  // F-04 (#163): visitors' feedback with the GitHub issue's state and answers by email; the contact is personal data (admins only).
+  { id: 'feedback', path: '/admin/feedback', policy: 'canConfigure', icon: Inbox },
   // A-08 (#149): name, description, Metrika counter, webmaster verification codes, robots.txt.
   { id: 'siteSettings', path: '/admin/site-settings', policy: 'canConfigure', icon: Settings },
   // A-09 (#150): the content exported as JSON or Markdown and imported from JSON with a check first.

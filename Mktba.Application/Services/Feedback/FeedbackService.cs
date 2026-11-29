@@ -146,7 +146,7 @@ public class FeedbackService
     /// The value as it can be stored: trimmed, without control characters (PostgreSQL refuses U+0000)
     /// and unpaired surrogates, line breaks kept as "\n" or turned into spaces; null when nothing is left.
     /// </summary>
-    private static string? Clean(string? value, bool keepLineBreaks)
+    internal static string? Clean(string? value, bool keepLineBreaks)
     {
         if (string.IsNullOrWhiteSpace(value))
         {

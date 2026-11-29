@@ -96,6 +96,12 @@ public enum AuditAction
 
     /// <summary>An admin imported a content file (A-09, #150): <see cref="AuditLogEntry.FromValue"/> is the conflict mode, <see cref="AuditLogEntry.ToValue"/> the counts as <c>{created}/{failed}</c>.</summary>
     ContentImported = 22,
+
+    /// <summary>
+    /// An admin answered a feedback message by email (F-04, #163): <see cref="AuditLogEntry.FromValue"/> is the
+    /// message's number. Neither the address nor the text is logged.
+    /// </summary>
+    FeedbackReplied = 23,
 }
 
 /// <summary>

@@ -174,6 +174,14 @@ export type NavigationTreeDto = NavigationArticleDto[];
 export type FeedbackType = Schemas['FeedbackType'];
 export type FeedbackCreateDto = Schemas['FeedbackCreateDto'];
 export type FeedbackAcceptedDto = Schemas['FeedbackAcceptedDto'];
+// F-04 (#163): the admin's feedback inbox.
+/** The `status` filter of `GET /admin/feedback` (a query parameter only, so not among the schemas). */
+export type FeedbackStatusFilter = 'Pending' | 'Failed' | 'Open' | 'Closed' | 'Missing';
+export type FeedbackIssueState = Schemas['FeedbackIssueState'];
+export type FeedbackListItemDto = Schemas['FeedbackListItemDto'];
+export type FeedbackPageDto = Schemas['FeedbackPageDto'];
+export type FeedbackDetailDto = Schemas['FeedbackDetailDto'];
+export type FeedbackReplyDto = Schemas['FeedbackReplyDto'];
 export type AnalyticsEventType = Schemas['AnalyticsEventType'];
 export type AnalyticsEventDto = Schemas['AnalyticsEventDto'];
 export type AnalyticsEventBatchDto = Schemas['AnalyticsEventBatchDto'];

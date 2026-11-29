@@ -357,6 +357,196 @@
         }
       }
     },
+    "/admin/feedback": {
+      "get": {
+        "tags": [
+          "Admin"
+        ],
+        "summary": "Visitors' feedback, newest first (F-04, #163).",
+        "description": "Filters: type (ArticleError, SiteProblem, Idea); status (Pending and Failed: no issue yet; Open, Closed, Missing: the GitHub issue's state as the worker last read it, a delivered message not read yet counts as Open); from and to (days, UTC, both included); q (in the text and the contact; a number also finds that message). Page size 50 by default, at most 100. The list says whether a contact was left, not what it is.",
+        "parameters": [
+          {
+            "name": "type",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "status",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "from",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          },
+          {
+            "name": "to",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          },
+          {
+            "name": "q",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          },
+          {
+            "name": "pageSize",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FeedbackPageDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/admin/feedback/{id}": {
+      "get": {
+        "tags": [
+          "Admin"
+        ],
+        "summary": "One feedback message with its contact, its GitHub issue and the answers sent (F-04, #163).",
+        "description": "The contact is personal data: it is shown only here and never sent to GitHub. 404 feedback_not_found.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FeedbackDetailDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/admin/feedback/{id}/replies": {
+      "post": {
+        "tags": [
+          "Admin"
+        ],
+        "summary": "Answers the visitor by email at the contact they left (F-04, #163).",
+        "description": "The answer is queued and sent in the background with retries; its state is in the message's replies. Audit-logged (FeedbackReplied, the message's number only). 400 feedback_reply_text_required, feedback_reply_text_too_long; 404 feedback_not_found; 409 feedback_contact_not_email when the contact is missing or is not one email address (contact the visitor by hand).",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/FeedbackReplyCreateDto"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "202": {
+            "description": "Accepted",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FeedbackReplyDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/analytics/events": {
       "post": {
         "tags": [
@@ -10817,7 +11007,8 @@
           "SourceDeleted",
           "SiteSettingChanged",
           "ContentExported",
-          "ContentImported"
+          "ContentImported",
+          "FeedbackReplied"
         ],
         "type": "string"
       },
@@ -11780,6 +11971,14 @@
         },
         "additionalProperties": false
       },
+      "EmailDeliveryState": {
+        "enum": [
+          "Pending",
+          "Sent",
+          "Failed"
+        ],
+        "type": "string"
+      },
       "ExportArticleDto": {
         "required": [
           "key",
@@ -12005,6 +12204,27 @@
         },
         "additionalProperties": false
       },
+      "FeedbackArticleDto": {
+        "required": [
+          "id",
+          "status",
+          "title"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "title": {
+            "type": "string"
+          },
+          "status": {
+            "$ref": "#/components/schemas/ArticleStatus"
+          }
+        },
+        "additionalProperties": false
+      },
       "FeedbackCreateDto": {
         "required": [
           "text",
@@ -12036,6 +12256,248 @@
             "nullable": true
           },
           "website": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "additionalProperties": false
+      },
+      "FeedbackDeliveryState": {
+        "enum": [
+          "Pending",
+          "Delivered",
+          "Failed"
+        ],
+        "type": "string"
+      },
+      "FeedbackDetailDto": {
+        "required": [
+          "attempts",
+          "contactIsEmail",
+          "createdAt",
+          "deliveryState",
+          "id",
+          "issueLabels",
+          "replies",
+          "text",
+          "type"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "type": {
+            "$ref": "#/components/schemas/FeedbackType"
+          },
+          "text": {
+            "type": "string"
+          },
+          "contact": {
+            "type": "string",
+            "nullable": true
+          },
+          "contactIsEmail": {
+            "type": "boolean"
+          },
+          "pageUrl": {
+            "type": "string",
+            "nullable": true
+          },
+          "article": {
+            "$ref": "#/components/schemas/FeedbackArticleDto"
+          },
+          "mazhab": {
+            "type": "string",
+            "nullable": true
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "deliveryState": {
+            "$ref": "#/components/schemas/FeedbackDeliveryState"
+          },
+          "attempts": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "lastError": {
+            "type": "string",
+            "nullable": true
+          },
+          "deliveredAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "issueNumber": {
+            "type": "integer",
+            "format": "int32",
+            "nullable": true
+          },
+          "issueUrl": {
+            "type": "string",
+            "nullable": true
+          },
+          "issueState": {
+            "$ref": "#/components/schemas/FeedbackIssueState"
+          },
+          "issueLabels": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "issueCheckedAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "replies": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/FeedbackReplyDto"
+            }
+          }
+        },
+        "additionalProperties": false
+      },
+      "FeedbackIssueState": {
+        "enum": [
+          "Open",
+          "Closed",
+          "Missing"
+        ],
+        "type": "string"
+      },
+      "FeedbackListItemDto": {
+        "required": [
+          "createdAt",
+          "deliveryState",
+          "excerpt",
+          "hasContact",
+          "id",
+          "replyCount",
+          "type"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "type": {
+            "$ref": "#/components/schemas/FeedbackType"
+          },
+          "excerpt": {
+            "type": "string"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "deliveryState": {
+            "$ref": "#/components/schemas/FeedbackDeliveryState"
+          },
+          "issueNumber": {
+            "type": "integer",
+            "format": "int32",
+            "nullable": true
+          },
+          "issueUrl": {
+            "type": "string",
+            "nullable": true
+          },
+          "issueState": {
+            "$ref": "#/components/schemas/FeedbackIssueState"
+          },
+          "hasContact": {
+            "type": "boolean"
+          },
+          "replyCount": {
+            "type": "integer",
+            "format": "int32"
+          }
+        },
+        "additionalProperties": false
+      },
+      "FeedbackPageDto": {
+        "required": [
+          "items",
+          "page",
+          "pageSize",
+          "total"
+        ],
+        "type": "object",
+        "properties": {
+          "total": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "page": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "pageSize": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/FeedbackListItemDto"
+            }
+          }
+        },
+        "additionalProperties": false
+      },
+      "FeedbackReplyCreateDto": {
+        "required": [
+          "text"
+        ],
+        "type": "object",
+        "properties": {
+          "text": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false
+      },
+      "FeedbackReplyDto": {
+        "required": [
+          "createdAt",
+          "id",
+          "state",
+          "text"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "text": {
+            "type": "string"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "authorName": {
+            "type": "string",
+            "nullable": true
+          },
+          "state": {
+            "$ref": "#/components/schemas/EmailDeliveryState"
+          },
+          "sentAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "lastError": {
             "type": "string",
             "nullable": true
           }

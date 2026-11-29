@@ -6,6 +6,8 @@ import NotFoundPage from '../pages/NotFoundPage';
 import AdminAiSettingsPage from '../pages/admin/AdminAiSettingsPage';
 import AdminSiteSettingsPage from '../pages/admin/AdminSiteSettingsPage';
 import AdminContentTransferPage from '../pages/admin/AdminContentTransferPage';
+import AdminFeedbackPage from '../pages/admin/AdminFeedbackPage';
+import AdminFeedbackMessagePage from '../pages/admin/AdminFeedbackMessagePage';
 import AdminArticleAnalyticsPage from '../pages/admin/AdminArticleAnalyticsPage';
 import AdminArticleReviewPage from '../pages/admin/AdminArticleReviewPage';
 import AdminArticleReviewsPage from '../pages/admin/AdminArticleReviewsPage';
@@ -49,6 +51,7 @@ const SECTION_PAGES: Record<AdminSectionId, ReactElement> = {
   notifications: <AdminNotificationsPage />,
   profile: <AdminProfilePage />,
   scholar: <AdminScholarApplicationPage />,
+  feedback: <AdminFeedbackPage />,
   siteSettings: <AdminSiteSettingsPage />,
   contentTransfer: <AdminContentTransferPage />,
   ai: <AdminAiSettingsPage />,
@@ -99,6 +102,10 @@ export const AdminRoutes = () => (
       {Object.entries(LEGACY_DIRECTORY_PATHS).map(([path, target]) => (
         <Route key={path} path={path} element={<Navigate to={target} replace />} />
       ))}
+      <Route
+        path="feedback/:feedbackId"
+        element={<AdminSectionRoute policy="canConfigure"><AdminFeedbackMessagePage /></AdminSectionRoute>}
+      />
       <Route
         path="articles/tree"
         element={<AdminSectionRoute policy="canEditArticles"><AdminArticleTreePage /></AdminSectionRoute>}

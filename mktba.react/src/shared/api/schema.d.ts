@@ -454,6 +454,175 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/admin/feedback": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Visitors' feedback, newest first (F-04, #163).
+         * @description Filters: type (ArticleError, SiteProblem, Idea); status (Pending and Failed: no issue yet; Open, Closed, Missing: the GitHub issue's state as the worker last read it, a delivered message not read yet counts as Open); from and to (days, UTC, both included); q (in the text and the contact; a number also finds that message). Page size 50 by default, at most 100. The list says whether a contact was left, not what it is.
+         */
+        get: {
+            parameters: {
+                query?: {
+                    type?: string;
+                    status?: string;
+                    from?: string;
+                    to?: string;
+                    q?: string;
+                    page?: number;
+                    pageSize?: number;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["FeedbackPageDto"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/feedback/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * One feedback message with its contact, its GitHub issue and the answers sent (F-04, #163).
+         * @description The contact is personal data: it is shown only here and never sent to GitHub. 404 feedback_not_found.
+         */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["FeedbackDetailDto"];
+                    };
+                };
+                /** @description Not Found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ApiProblemDetails"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/feedback/{id}/replies": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Answers the visitor by email at the contact they left (F-04, #163).
+         * @description The answer is queued and sent in the background with retries; its state is in the message's replies. Audit-logged (FeedbackReplied, the message's number only). 400 feedback_reply_text_required, feedback_reply_text_too_long; 404 feedback_not_found; 409 feedback_contact_not_email when the contact is missing or is not one email address (contact the visitor by hand).
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["FeedbackReplyCreateDto"];
+                };
+            };
+            responses: {
+                /** @description Accepted */
+                202: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["FeedbackReplyDto"];
+                    };
+                };
+                /** @description Bad Request */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ApiProblemDetails"];
+                    };
+                };
+                /** @description Not Found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ApiProblemDetails"];
+                    };
+                };
+                /** @description Conflict */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ApiProblemDetails"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/analytics/events": {
         parameters: {
             query?: never;
@@ -9255,7 +9424,7 @@ export interface components {
             isCurrent: boolean;
         };
         /** @enum {string} */
-        AuditAction: "ArticleStatusChanged" | "ArticleTrashed" | "ArticleRestored" | "ArticlePurged" | "UserRoleChanged" | "ScholarApplicationApproved" | "ScholarApplicationRejected" | "ScholarStatusRevoked" | "ArticleReviewed" | "ArticleRemarkCreated" | "ArticleRemarkClosed" | "ArticleRemarkReopened" | "UserBlocked" | "UserUnblocked" | "TagRenamed" | "TagMerged" | "TagDeleted" | "SchoolDeleted" | "SourceDeleted" | "SiteSettingChanged" | "ContentExported" | "ContentImported";
+        AuditAction: "ArticleStatusChanged" | "ArticleTrashed" | "ArticleRestored" | "ArticlePurged" | "UserRoleChanged" | "ScholarApplicationApproved" | "ScholarApplicationRejected" | "ScholarStatusRevoked" | "ArticleReviewed" | "ArticleRemarkCreated" | "ArticleRemarkClosed" | "ArticleRemarkReopened" | "UserBlocked" | "UserUnblocked" | "TagRenamed" | "TagMerged" | "TagDeleted" | "SchoolDeleted" | "SourceDeleted" | "SiteSettingChanged" | "ContentExported" | "ContentImported" | "FeedbackReplied";
         AuditLogEntryDto: {
             /** Format: int64 */
             id: number;
@@ -9546,6 +9715,8 @@ export interface components {
             role: components["schemas"]["UserRole"];
             emailConfirmed: boolean;
         };
+        /** @enum {string} */
+        EmailDeliveryState: "Pending" | "Sent" | "Failed";
         ExportArticleDto: {
             /** Format: int32 */
             key: number;
@@ -9604,6 +9775,12 @@ export interface components {
             /** Format: int32 */
             id: number;
         };
+        FeedbackArticleDto: {
+            /** Format: int32 */
+            id: number;
+            title: string;
+            status: components["schemas"]["ArticleStatus"];
+        };
         FeedbackCreateDto: {
             type: components["schemas"]["FeedbackType"];
             text: string;
@@ -9613,6 +9790,77 @@ export interface components {
             articleId?: number | null;
             mazhab?: string | null;
             website?: string | null;
+        };
+        /** @enum {string} */
+        FeedbackDeliveryState: "Pending" | "Delivered" | "Failed";
+        FeedbackDetailDto: {
+            /** Format: int32 */
+            id: number;
+            type: components["schemas"]["FeedbackType"];
+            text: string;
+            contact?: string | null;
+            contactIsEmail: boolean;
+            pageUrl?: string | null;
+            article?: components["schemas"]["FeedbackArticleDto"];
+            mazhab?: string | null;
+            /** Format: date-time */
+            createdAt: string;
+            deliveryState: components["schemas"]["FeedbackDeliveryState"];
+            /** Format: int32 */
+            attempts: number;
+            lastError?: string | null;
+            /** Format: date-time */
+            deliveredAt?: string | null;
+            /** Format: int32 */
+            issueNumber?: number | null;
+            issueUrl?: string | null;
+            issueState?: components["schemas"]["FeedbackIssueState"];
+            issueLabels: string[];
+            /** Format: date-time */
+            issueCheckedAt?: string | null;
+            replies: components["schemas"]["FeedbackReplyDto"][];
+        };
+        /** @enum {string} */
+        FeedbackIssueState: "Open" | "Closed" | "Missing";
+        FeedbackListItemDto: {
+            /** Format: int32 */
+            id: number;
+            type: components["schemas"]["FeedbackType"];
+            excerpt: string;
+            /** Format: date-time */
+            createdAt: string;
+            deliveryState: components["schemas"]["FeedbackDeliveryState"];
+            /** Format: int32 */
+            issueNumber?: number | null;
+            issueUrl?: string | null;
+            issueState?: components["schemas"]["FeedbackIssueState"];
+            hasContact: boolean;
+            /** Format: int32 */
+            replyCount: number;
+        };
+        FeedbackPageDto: {
+            /** Format: int32 */
+            total: number;
+            /** Format: int32 */
+            page: number;
+            /** Format: int32 */
+            pageSize: number;
+            items: components["schemas"]["FeedbackListItemDto"][];
+        };
+        FeedbackReplyCreateDto: {
+            text: string;
+        };
+        FeedbackReplyDto: {
+            /** Format: int32 */
+            id: number;
+            text: string;
+            /** Format: date-time */
+            createdAt: string;
+            authorName?: string | null;
+            state: components["schemas"]["EmailDeliveryState"];
+            /** Format: date-time */
+            sentAt?: string | null;
+            lastError?: string | null;
         };
         /** @enum {string} */
         FeedbackType: "ArticleError" | "SiteProblem" | "Idea";

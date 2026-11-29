@@ -45,6 +45,7 @@ namespace Mktba.Infrastructure.Data
         public DbSet<Invite> Invites { get; set; } = null!;
         public DbSet<RefreshSession> RefreshSessions { get; set; } = null!;
         public DbSet<FeedbackMessage> FeedbackMessages { get; set; } = null!;
+        public DbSet<FeedbackReply> FeedbackReplies { get; set; } = null!;
         public DbSet<StoredFile> StoredFiles { get; set; } = null!;
         public DbSet<ScholarApplication> ScholarApplications { get; set; } = null!;
         public DbSet<ScholarApplicationDocument> ScholarApplicationDocuments { get; set; } = null!;
@@ -709,9 +710,32 @@ namespace Mktba.Infrastructure.Data
                 feedback.Property(f => f.Attempts).IsConcurrencyToken();
                 feedback.Property(f => f.LastError).HasMaxLength(FeedbackMessage.LastErrorMaxLength);
                 feedback.Property(f => f.GitHubIssueUrl).HasMaxLength(FeedbackMessage.IssueUrlMaxLength);
+                // F-04 (#163): the issue's state as last read from GitHub, refreshed oldest check first.
+                feedback.Property(f => f.IssueState).HasConversion<string>().HasMaxLength(16);
+                feedback.Property(f => f.IssueLabels).HasMaxLength(FeedbackMessage.IssueLabelsMaxLength);
+                feedback.HasIndex(f => new { f.DeliveryState, f.IssueCheckedAtUtc });
+                feedback.HasIndex(f => f.CreatedAtUtc);
                 feedback.HasOne(f => f.Article)
                     .WithMany()
                     .HasForeignKey(f => f.ArticleId)
+                    .OnDelete(DeleteBehavior.SetNull);
+            });
+
+            // FeedbackReply (F-04): an admin's answer by email, and its outbox row.
+            modelBuilder.Entity<FeedbackReply>(reply =>
+            {
+                reply.HasIndex(r => new { r.State, r.NextAttemptAt });
+                reply.Property(r => r.Text).HasMaxLength(FeedbackReply.TextMaxLength).IsRequired();
+                reply.Property(r => r.State).HasConversion<string>().HasMaxLength(16).IsRequired();
+                reply.Property(r => r.Attempts).IsConcurrencyToken();
+                reply.Property(r => r.LastError).HasMaxLength(FeedbackReply.LastErrorMaxLength);
+                reply.HasOne(r => r.FeedbackMessage)
+                    .WithMany(f => f.Replies)
+                    .HasForeignKey(r => r.FeedbackMessageId)
+                    .OnDelete(DeleteBehavior.Cascade);
+                reply.HasOne(r => r.Author)
+                    .WithMany()
+                    .HasForeignKey(r => r.AuthorId)
                     .OnDelete(DeleteBehavior.SetNull);
             });
 
