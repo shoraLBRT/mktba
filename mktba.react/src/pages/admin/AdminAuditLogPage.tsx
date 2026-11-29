@@ -40,6 +40,7 @@ const AUDIT_ACTIONS: readonly AuditAction[] = [
   'SiteSettingChanged',
   'ContentExported',
   'ContentImported',
+  'FeedbackReplied',
 ];
 
 const PAGE_SIZE = 50;
@@ -112,6 +113,14 @@ const AdminAuditLogPage = () => {
   const target = (entry: AuditLogEntryDto) => {
     // A-08 (#149): the setting's key is FromValue.
     if (entry.action === 'SiteSettingChanged') return siteSettingLabel(t.siteSettings, entry.fromValue);
+    // F-04 (#163): the message's number is FromValue.
+    if (entry.action === 'FeedbackReplied') {
+      return (
+        <Link to={`/admin/feedback/${entry.fromValue ?? ''}`} className="text-[var(--color-brand-forest)] hover:underline">
+          {formatMessage(t.feedbackMessage, { id: entry.fromValue ?? '' })}
+        </Link>
+      );
+    }
     if (entry.targetUserId !== null && entry.targetUserId !== undefined) return userLabel(entry.targetUserId, entry.targetUser);
     if (entry.articleId === null || entry.articleId === undefined) return '';
     const title = entry.articleTitle ?? formatMessage(t.articleFallback, { id: entry.articleId });
@@ -178,6 +187,8 @@ const AdminAuditLogPage = () => {
                         ? entry.toValue ?? t.siteSettingDefault
                         : entry.action === 'ContentExported' || entry.action === 'ContentImported'
                         ? contentTransferValue(t, entry)
+                        : entry.action === 'FeedbackReplied'
+                        ? ''
                         : entry.fromValue && entry.toValue
                         ? formatMessage(t.change, { from: valueLabel(entry, entry.fromValue), to: valueLabel(entry, entry.toValue) })
                         : valueLabel(entry, DIRECTORY_ACTIONS.has(entry.action) ? entry.toValue ?? entry.fromValue : entry.toValue)}
