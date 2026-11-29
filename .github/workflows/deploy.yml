@@ -178,6 +178,7 @@ jobs:
           build-args: |
             VITE_API_BASE_URL=https://${{ vars.API_HOST }}
             VITE_METRIKA_ID=${{ vars.METRIKA_ID }}
+            VITE_METRIKA_WEBVISOR=${{ vars.METRIKA_WEBVISOR }}
           tags: ${{ needs.plan.outputs.prefix }}-web:${{ needs.plan.outputs.tag }}-${{ needs.plan.outputs.stand }}
           labels: |
             org.opencontainers.image.source=${{ github.server_url }}/${{ github.repository }}

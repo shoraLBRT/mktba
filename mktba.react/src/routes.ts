@@ -12,6 +12,7 @@ const readerRoutes = (idPrefix = '', russianOnly: RouteConfigEntry[] = []): Rout
     index('routes/home.tsx', id('routes/home')),
     route('search', 'routes/search.tsx', id('routes/search')),
     route('feedback', 'routes/feedback.tsx', id('routes/feedback')),
+    route('privacy', 'routes/privacy.tsx', id('routes/privacy')),
     ...russianOnly,
     route(':slug', 'routes/article.tsx', id('routes/article')),
     route('authors/:slug', 'routes/author.tsx', id('routes/author')),

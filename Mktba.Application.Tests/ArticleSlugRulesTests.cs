@@ -101,6 +101,7 @@ public class ArticleSlugRulesTests
     [InlineData("register", true)]
     [InlineData("confirm-email", true)]
     [InlineData("reset-password", true)]
+    [InlineData("privacy", true)]
     [InlineData("register-2", false)]
     [InlineData("ru", true)]
     [InlineData("en", true)]

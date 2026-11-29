@@ -17,6 +17,8 @@ import { useLocale, useLocalizedPath } from '../localization/hooks';
 import { useCurrentUser } from '../auth/useCurrentUser';
 import { logOut, useSession } from '../services/session';
 import { FEEDBACK_PATH, feedbackHref } from '../shared/feedback';
+import { PRIVACY_PATH } from '../shared/privacy';
+import { openConsentSettings } from '../analytics/metrika';
 import { Button } from '../shared/ui/Button';
 import { MazhabSelector } from '../components/mazhab/MazhabSelector';
 import { LanguageSwitcher } from '../components/LanguageSwitcher';
@@ -214,6 +216,17 @@ const MainLayout: React.FC = () => {
               <Link to={feedbackLink} className="text-[var(--color-brand-forest)] hover:underline">
                 {locale.layout.footer.feedback}
               </Link>
+              {/* The privacy policy and the consent choice (N-12, #154). */}
+              <Link to={localize(PRIVACY_PATH)} className="text-[var(--color-brand-forest)] hover:underline">
+                {locale.layout.footer.privacy}
+              </Link>
+              <button
+                type="button"
+                onClick={openConsentSettings}
+                className="text-[var(--color-brand-forest)] hover:underline"
+              >
+                {locale.layout.footer.cookieSettings}
+              </button>
             </span>
           </footer>
         </div>

@@ -30,6 +30,8 @@
     "footer": {
       "label": "Site footer",
       "feedback": "Feedback",
+      "privacy": "Privacy",
+      "cookieSettings": "Cookie settings",
       "signIn": "Sign in"
     }
   },
@@ -53,7 +55,12 @@
   "cookieConsent": {
     "message": "We use Yandex Metrica and our own reading statistics to understand how people read the site. Our own statistics store no personal data.",
     "accept": "Accept",
-    "decline": "Decline"
+    "decline": "Decline",
+    "label": "Statistics consent",
+    "policyLink": "Privacy policy",
+    "currentAccepted": "Statistics are allowed now. If you decline, Metrica stops from the next page load and our own statistics at once.",
+    "currentDeclined": "Statistics are declined now.",
+    "currentNone": "You have not answered yet."
   },
   "mazhabSelector": {
     "title": "Choose your default madhab:",
