@@ -30,6 +30,8 @@ type ArticleFooterProps = {
   childArticles: FooterChildArticle[];
   /** The articles the editor linked as related, in the editor's order. */
   relatedArticles: FooterArticle[];
+  /** «Упоминается в» (O-11, #155): the Published articles whose text links to this one. */
+  mentionedIn?: FooterArticle[];
   /** The nearest article with content before the open one in the tree, if any. */
   previous: FooterArticle | null;
   /** The nearest article with content after the open one in the tree, if any. */
@@ -47,7 +49,8 @@ const adjacentCaptionClass = 'flex items-center gap-1 text-[12px] text-[var(--co
 const adjacentTitleClass = 'text-[14px] font-medium text-[var(--color-brand-forest)] [overflow-wrap:anywhere]';
 
 /**
- * The bottom of the article: the sources it cites, its child articles, the related articles and the
+ * The bottom of the article: the sources it cites, its child articles, the related articles, the
+ * articles that mention this one (O-11) and the
  * previous / next article by the tree, then the link to report an error in the article. A block
  * with nothing to show is left out; the error report is always there. Each source lists the places
  * it is cited from as links back to those paragraphs. Beside the error report, a button opens the
@@ -56,12 +59,11 @@ const adjacentTitleClass = 'text-[14px] font-medium text-[var(--color-brand-fore
  * The related block repeats the right sidebar's one, which only wide screens have, so it is
  * hidden from `xl` up.
  */
-export const ArticleFooter = ({ sources, childArticles, relatedArticles, previous, next, errorReportHref }: ArticleFooterProps) => {
+export const ArticleFooter = ({ sources, childArticles, relatedArticles, mentionedIn = [], previous, next, errorReportHref }: ArticleFooterProps) => {
   const t = useLocale().articlePage;
   const localize = useLocalizedPath();
   const hasSources = sources.length > 0;
   const hasChildren = childArticles.length > 0;
-  const hasRelated = relatedArticles.length > 0;
   const hasAdjacent = previous !== null || next !== null;
 
   return (
@@ -115,18 +117,21 @@ export const ArticleFooter = ({ sources, childArticles, relatedArticles, previou
         </nav>
       )}
 
-      {hasRelated && (
-        <nav aria-labelledby="article-related-title" className="xl:hidden print:hidden" data-testid="article-related">
-          <h2 id="article-related-title" className={headingClass}>{t.relatedArticles}</h2>
+      {[
+        { id: 'related', title: t.relatedArticles, articles: relatedArticles, className: 'xl:hidden print:hidden' },
+        { id: 'mentioned-in', title: t.mentionedIn, articles: mentionedIn, className: 'print:hidden' },
+      ].map((block) => block.articles.length > 0 && (
+        <nav key={block.id} aria-labelledby={`article-${block.id}-title`} className={block.className} data-testid={`article-${block.id}`}>
+          <h2 id={`article-${block.id}-title`} className={headingClass}>{block.title}</h2>
           <ul className={listClass}>
-            {relatedArticles.map((related) => (
-              <li key={related.id}>
-                <Link to={localize(articleHref(related.slug))} className={linkClass}>{related.title}</Link>
+            {block.articles.map((article) => (
+              <li key={article.id}>
+                <Link to={localize(articleHref(article.slug))} className={linkClass}>{article.title}</Link>
               </li>
             ))}
           </ul>
         </nav>
-      )}
+      ))}
 
       {hasAdjacent && (
         <nav aria-label={t.adjacentArticles} className="grid gap-3 sm:grid-cols-2 print:hidden" data-testid="article-adjacent">

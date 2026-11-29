@@ -3,7 +3,8 @@ import { Link } from 'react-router';
 import { METRIKA_GOALS, trackGoal } from '../../analytics/metrika';
 import { useLocale, useLocalizedPath } from '../../localization/hooks';
 import { articleHref } from '../../shared/slug';
-import type { ArticleRelatedLinkDto, ArticleTagDto } from '../../shared/types/ApiTypes';
+import type { ArticleTagDto } from '../../shared/types/ApiTypes';
+import type { FooterArticle } from './ArticleFooter';
 import { ArticleTagList } from './ArticleTagList';
 import { useActiveSection } from './useActiveSection';
 
@@ -22,7 +23,8 @@ type ArticleRightSidebarProps = {
   tocItems: TocItem[];
   summary?: string;
   tags?: ArticleTagDto[];
-  relatedLinks?: ArticleRelatedLinkDto[];
+  /** The related articles: the editor's, else the suggested ones (O-11, #155). */
+  relatedLinks?: FooterArticle[];
 };
 
 export const ArticleRightSidebar = ({ tocItems, summary, tags, relatedLinks }: ArticleRightSidebarProps) => {
@@ -116,10 +118,10 @@ export const ArticleRightSidebar = ({ tocItems, summary, tags, relatedLinks }: A
               {relatedLinks!.map((link) => (
                 <Link
                   key={link.id}
-                  to={localize(articleHref(link.relatedArticleSlug))}
+                  to={localize(articleHref(link.slug))}
                   className="block rounded px-2 py-1 text-[12.5px] text-[var(--color-brand-forest)] transition-colors hover:bg-[var(--color-brand-forest-soft)]"
                 >
-                  {link.relatedArticleTitle}
+                  {link.title}
                 </Link>
               ))}
             </nav>

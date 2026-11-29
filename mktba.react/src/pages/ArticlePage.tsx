@@ -177,13 +177,16 @@ const ArticlePage: React.FC = () => {
     [navigationTree, articleId],
   );
 
+  // The editor's related articles, else those the server suggests (O-11, #155).
   const relatedArticles = useMemo(
     () =>
-      (articleContent?.relatedLinks ?? []).map((link) => ({
-        id: link.id,
-        slug: link.relatedArticleSlug,
-        title: link.relatedArticleTitle,
-      })),
+      articleContent?.relatedLinks?.length
+        ? articleContent.relatedLinks.map((link) => ({
+          id: link.relatedArticleId,
+          slug: link.relatedArticleSlug,
+          title: link.relatedArticleTitle,
+        }))
+        : articleContent?.suggestedLinks ?? [],
     [articleContent],
   );
 
@@ -434,6 +437,7 @@ const ArticlePage: React.FC = () => {
             sources={citedSources}
             childArticles={childArticles}
             relatedArticles={relatedArticles}
+            mentionedIn={articleContent.mentionedIn ?? []}
             previous={adjacentArticles.previous}
             next={adjacentArticles.next}
             errorReportHref={localizedPath(language, feedbackHref({
@@ -457,7 +461,7 @@ const ArticlePage: React.FC = () => {
         tocItems={tocItems}
         summary={articleContent.summary ?? undefined}
         tags={articleContent.tagLinks ?? []}
-        relatedLinks={articleContent.relatedLinks ?? undefined}
+        relatedLinks={relatedArticles}
       />
       <BackToTopButton />
     </div>

@@ -8688,6 +8688,8 @@ export interface components {
             version?: number | null;
             /** Format: int32 */
             expectedVersion?: number | null;
+            mentionedIn?: components["schemas"]["ArticleLinkCardDto"][] | null;
+            suggestedLinks?: components["schemas"]["ArticleLinkCardDto"][] | null;
         };
         ArticleCreateDto: {
             title: string;
@@ -8743,6 +8745,12 @@ export interface components {
             key: string;
             label: string;
             value: string;
+        };
+        ArticleLinkCardDto: {
+            /** Format: int32 */
+            id: number;
+            title: string;
+            slug: string;
         };
         ArticleListItemDto: {
             /** Format: int32 */

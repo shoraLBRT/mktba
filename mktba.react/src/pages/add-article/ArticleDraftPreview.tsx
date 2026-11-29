@@ -177,13 +177,7 @@ export const ArticleDraftPreview = ({ draft, article, schools, navigationTree, o
               tocItems={tocItems}
               summary={content.summary}
               tags={tags}
-              relatedLinks={relatedArticles.map((link, index) => ({
-                id: index + 1,
-                relatedArticleId: link.id,
-                relatedArticleTitle: link.title,
-                relatedArticleSlug: link.slug,
-                order: index + 1,
-              }))}
+              relatedLinks={relatedArticles}
             />
           </div>
         </div>
