@@ -2092,7 +2092,7 @@
         "tags": [
           "ArticleContent"
         ],
-        "description": "An article the caller may not read answers 404 article_not_found, or 410 article_gone when it was published and is now Archived.",
+        "description": "An article the caller may not read answers 404 article_not_found, or 410 article_gone when it was published and is now Archived. Readers get what is published; with edit=true someone who may edit a Published article with an edit waiting for review (A-04b, #253) gets that newest revision instead, with pendingEdit set.",
         "parameters": [
           {
             "name": "id",
@@ -2101,6 +2101,13 @@
             "schema": {
               "type": "integer",
               "format": "int32"
+            }
+          },
+          {
+            "name": "edit",
+            "in": "query",
+            "schema": {
+              "type": "boolean"
             }
           }
         ],
@@ -2142,7 +2149,7 @@
           "ArticleContent"
         ],
         "summary": "Saves the article's content as a new revision.",
-        "description": "Admins may save any article, authors only those they wrote or co-author (403 forbidden for a Published article of someone else, 404 article_not_found for their other drafts). A save of a Published article is live at once; review of such edits is D4 (#20). E-16 (#146): expectedVersion is the version the edits are based on; when the article was saved since, the answer is 409 article_version_conflict and nothing changes. The 204 carries the new version as its ETag header (\"7\"), the base of the next save.",
+        "description": "Admins may save any article, authors only those they wrote or co-author (403 forbidden for a Published article of someone else, 404 article_not_found for their other drafts). A save of a Published article by an admin is live at once; by an author it is a revision waiting for review (A-04b, #253): readers keep the published content until a reviewer approves it (POST /articles/{id}/pending-edit/approve). E-16 (#146): expectedVersion is the version the edits are based on; when the article was saved since, the answer is 409 article_version_conflict and nothing changes. The 204 carries the new version as its ETag header (\"7\"), the base of the next save.",
         "parameters": [
           {
             "name": "id",
@@ -2510,7 +2517,7 @@
           "ArticleContent"
         ],
         "summary": "Rolls the article back to a revision by saving it as a new revision.",
-        "description": "The working copy is replaced with the revision's snapshot and a new revision is written; no revision is changed or deleted. Answers 400 when the snapshot no longer fits, e.g. its slug now belongs to another article or a related article was deleted, and 409 article_version_conflict when expectedVersion is set and the article was saved since.",
+        "description": "The working copy is replaced with the revision's snapshot and a new revision is written (by an author on a Published article, a revision waiting for review, A-04b #253); no revision is changed or deleted. Answers 400 when the snapshot no longer fits, e.g. its slug now belongs to another article or a related article was deleted, and 409 article_version_conflict when expectedVersion is set and the article was saved since.",
         "parameters": [
           {
             "name": "id",
@@ -4246,7 +4253,7 @@
           "Articles"
         ],
         "summary": "The moderation queue: every article waiting for review.",
-        "description": "Lists the InReview articles, submitted longest ago first, without content. Each gives the newest revision (what approval publishes) and the revision last published, if any, so the two can be compared through GET /articles/{id}/revisions/compare. locale filters to one language (an unsupported one answers 400 locale_unsupported); without it every language is listed. Approve or return through POST /articles/{id}/status.",
+        "description": "Lists the InReview articles, submitted longest ago first, without content. Each gives the newest revision (what approval publishes) and the revision last published, if any, so the two can be compared through GET /articles/{id}/revisions/compare. locale filters to one language (an unsupported one answers 400 locale_unsupported); without it every language is listed. Approve or return through POST /articles/{id}/status. An item with isEditOfPublished is an edit of a Published article (A-04b, #253): readers keep the published revision meanwhile; approve or return it through POST /articles/{id}/pending-edit/approve or /return.",
         "parameters": [
           {
             "name": "locale",
@@ -4272,6 +4279,150 @@
           },
           "400": {
             "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/articles/{id}/pending-edit/approve": {
+      "post": {
+        "tags": [
+          "Articles"
+        ],
+        "summary": "Publishes the edit of a Published article waiting for review.",
+        "description": "A-04b (#253): readers are served revisionNumber from now on — it must be the newest revision, else 409 article_pending_edit_changed. 404 article_pending_edit_not_found when the article has no edit waiting for review; 400 when the revision no longer fits (e.g. its slug was taken since). The optional comment (at most 2000 characters) is kept in the status log.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ArticlePendingEditDecisionDto"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ArticleReadDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/articles/{id}/pending-edit/return": {
+      "post": {
+        "tags": [
+          "Articles"
+        ],
+        "summary": "Returns the edit of a Published article to its author.",
+        "description": "A-04b (#253): readers stay on the published revision; the edit leaves the queue until its author saves again, and the editor shows the comment. revisionNumber must be the newest revision (409 article_pending_edit_changed); 404 article_pending_edit_not_found when there is no edit waiting for review or it was already returned.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ArticlePendingEditDecisionDto"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ArticleReadDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -9139,6 +9290,9 @@
               "$ref": "#/components/schemas/ArticleLinkCardDto"
             },
             "nullable": true
+          },
+          "pendingEdit": {
+            "$ref": "#/components/schemas/ArticlePendingEditDto"
           }
         },
         "additionalProperties": false
@@ -9529,6 +9683,54 @@
           "index": {
             "type": "integer",
             "format": "int32",
+            "nullable": true
+          }
+        },
+        "additionalProperties": false
+      },
+      "ArticlePendingEditDecisionDto": {
+        "required": [
+          "revisionNumber"
+        ],
+        "type": "object",
+        "properties": {
+          "revisionNumber": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "comment": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "additionalProperties": false
+      },
+      "ArticlePendingEditDto": {
+        "required": [
+          "publishedRevisionNumber",
+          "revisionNumber"
+        ],
+        "type": "object",
+        "properties": {
+          "revisionNumber": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "publishedRevisionNumber": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "returnedAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "returnedByDisplayName": {
+            "type": "string",
+            "nullable": true
+          },
+          "returnComment": {
+            "type": "string",
             "nullable": true
           }
         },
@@ -10903,7 +11105,9 @@
           "SiteSettingChanged",
           "ContentExported",
           "ContentImported",
-          "FeedbackReplied"
+          "FeedbackReplied",
+          "ArticleEditApproved",
+          "ArticleEditReturned"
         ],
         "type": "string"
       },
@@ -13249,6 +13453,7 @@
       "ReviewQueueItemDto": {
         "required": [
           "id",
+          "isEditOfPublished",
           "latestRevisionNumber",
           "locale",
           "slug",
@@ -13301,6 +13506,9 @@
             "type": "integer",
             "format": "int32",
             "nullable": true
+          },
+          "isEditOfPublished": {
+            "type": "boolean"
           }
         },
         "additionalProperties": false

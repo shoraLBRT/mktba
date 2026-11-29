@@ -90,6 +90,10 @@ public abstract class NotificationEndpointTests
         (await author.PutAsJsonAsync($"/articles/{article.Id}/content", edit)).StatusCode.Should().Be(HttpStatusCode.NoContent);
         (await author.PutAsJsonAsync($"/articles/{article.Id}/content", edit with { Title = edit.Title + " 2" }))
             .StatusCode.Should().Be(HttpStatusCode.NoContent);
+        // A-04b (#253): the author's edits wait for review; the scholar is asked once they are published.
+        (await scholar.GetFromJsonAsync<NotificationPageDto>("/notifications", ApiJson.Options))!.Items.Should().BeEmpty();
+        (await admin.PostAsJsonAsync($"/articles/{article.Id}/pending-edit/approve", new { revisionNumber = 3 }))
+            .StatusCode.Should().Be(HttpStatusCode.OK);
 
         var requests = (await scholar.GetFromJsonAsync<NotificationPageDto>("/notifications", ApiJson.Options))!.Items;
         requests.Should().ContainSingle().Which.Should().Match<NotificationDto>(item =>

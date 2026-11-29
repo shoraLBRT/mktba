@@ -2112,10 +2112,12 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** @description An article the caller may not read answers 404 article_not_found, or 410 article_gone when it was published and is now Archived. */
+        /** @description An article the caller may not read answers 404 article_not_found, or 410 article_gone when it was published and is now Archived. Readers get what is published; with edit=true someone who may edit a Published article with an edit waiting for review (A-04b, #253) gets that newest revision instead, with pendingEdit set. */
         get: {
             parameters: {
-                query?: never;
+                query?: {
+                    edit?: boolean;
+                };
                 header?: never;
                 path: {
                     id: number;
@@ -2155,7 +2157,7 @@ export interface paths {
         };
         /**
          * Saves the article's content as a new revision.
-         * @description Admins may save any article, authors only those they wrote or co-author (403 forbidden for a Published article of someone else, 404 article_not_found for their other drafts). A save of a Published article is live at once; review of such edits is D4 (#20). E-16 (#146): expectedVersion is the version the edits are based on; when the article was saved since, the answer is 409 article_version_conflict and nothing changes. The 204 carries the new version as its ETag header ("7"), the base of the next save.
+         * @description Admins may save any article, authors only those they wrote or co-author (403 forbidden for a Published article of someone else, 404 article_not_found for their other drafts). A save of a Published article by an admin is live at once; by an author it is a revision waiting for review (A-04b, #253): readers keep the published content until a reviewer approves it (POST /articles/{id}/pending-edit/approve). E-16 (#146): expectedVersion is the version the edits are based on; when the article was saved since, the answer is 409 article_version_conflict and nothing changes. The 204 carries the new version as its ETag header ("7"), the base of the next save.
          */
         put: {
             parameters: {
@@ -2532,7 +2534,7 @@ export interface paths {
         put?: never;
         /**
          * Rolls the article back to a revision by saving it as a new revision.
-         * @description The working copy is replaced with the revision's snapshot and a new revision is written; no revision is changed or deleted. Answers 400 when the snapshot no longer fits, e.g. its slug now belongs to another article or a related article was deleted, and 409 article_version_conflict when expectedVersion is set and the article was saved since.
+         * @description The working copy is replaced with the revision's snapshot and a new revision is written (by an author on a Published article, a revision waiting for review, A-04b #253); no revision is changed or deleted. Answers 400 when the snapshot no longer fits, e.g. its slug now belongs to another article or a related article was deleted, and 409 article_version_conflict when expectedVersion is set and the article was saved since.
          */
         post: {
             parameters: {
@@ -4305,7 +4307,7 @@ export interface paths {
         };
         /**
          * The moderation queue: every article waiting for review.
-         * @description Lists the InReview articles, submitted longest ago first, without content. Each gives the newest revision (what approval publishes) and the revision last published, if any, so the two can be compared through GET /articles/{id}/revisions/compare. locale filters to one language (an unsupported one answers 400 locale_unsupported); without it every language is listed. Approve or return through POST /articles/{id}/status.
+         * @description Lists the InReview articles, submitted longest ago first, without content. Each gives the newest revision (what approval publishes) and the revision last published, if any, so the two can be compared through GET /articles/{id}/revisions/compare. locale filters to one language (an unsupported one answers 400 locale_unsupported); without it every language is listed. Approve or return through POST /articles/{id}/status. An item with isEditOfPublished is an edit of a Published article (A-04b, #253): readers keep the published revision meanwhile; approve or return it through POST /articles/{id}/pending-edit/approve or /return.
          */
         get: {
             parameters: {
@@ -4340,6 +4342,150 @@ export interface paths {
         };
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/articles/{id}/pending-edit/approve": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Publishes the edit of a Published article waiting for review.
+         * @description A-04b (#253): readers are served revisionNumber from now on — it must be the newest revision, else 409 article_pending_edit_changed. 404 article_pending_edit_not_found when the article has no edit waiting for review; 400 when the revision no longer fits (e.g. its slug was taken since). The optional comment (at most 2000 characters) is kept in the status log.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["ArticlePendingEditDecisionDto"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ArticleReadDto"];
+                    };
+                };
+                /** @description Bad Request */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ApiProblemDetails"];
+                    };
+                };
+                /** @description Not Found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ApiProblemDetails"];
+                    };
+                };
+                /** @description Conflict */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ApiProblemDetails"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/articles/{id}/pending-edit/return": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Returns the edit of a Published article to its author.
+         * @description A-04b (#253): readers stay on the published revision; the edit leaves the queue until its author saves again, and the editor shows the comment. revisionNumber must be the newest revision (409 article_pending_edit_changed); 404 article_pending_edit_not_found when there is no edit waiting for review or it was already returned.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["ArticlePendingEditDecisionDto"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ArticleReadDto"];
+                    };
+                };
+                /** @description Bad Request */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ApiProblemDetails"];
+                    };
+                };
+                /** @description Not Found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ApiProblemDetails"];
+                    };
+                };
+                /** @description Conflict */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ApiProblemDetails"];
+                    };
+                };
+            };
+        };
         delete?: never;
         options?: never;
         head?: never;
@@ -8840,6 +8986,7 @@ export interface components {
             expectedVersion?: number | null;
             mentionedIn?: components["schemas"]["ArticleLinkCardDto"][] | null;
             suggestedLinks?: components["schemas"]["ArticleLinkCardDto"][] | null;
+            pendingEdit?: components["schemas"]["ArticlePendingEditDto"];
         };
         ArticleDraftDto: {
             snapshot: unknown;
@@ -8953,6 +9100,21 @@ export interface components {
             parentArticleId?: number | null;
             /** Format: int32 */
             index?: number | null;
+        };
+        ArticlePendingEditDecisionDto: {
+            /** Format: int32 */
+            revisionNumber: number;
+            comment?: string | null;
+        };
+        ArticlePendingEditDto: {
+            /** Format: int32 */
+            revisionNumber: number;
+            /** Format: int32 */
+            publishedRevisionNumber: number;
+            /** Format: date-time */
+            returnedAt?: string | null;
+            returnedByDisplayName?: string | null;
+            returnComment?: string | null;
         };
         ArticleReadDto: {
             /** Format: int32 */
@@ -9343,7 +9505,7 @@ export interface components {
             isCurrent: boolean;
         };
         /** @enum {string} */
-        AuditAction: "ArticleStatusChanged" | "ArticleTrashed" | "ArticleRestored" | "ArticlePurged" | "UserRoleChanged" | "ScholarApplicationApproved" | "ScholarApplicationRejected" | "ScholarStatusRevoked" | "ArticleReviewed" | "ArticleRemarkCreated" | "ArticleRemarkClosed" | "ArticleRemarkReopened" | "UserBlocked" | "UserUnblocked" | "TagRenamed" | "TagMerged" | "TagDeleted" | "SchoolDeleted" | "SourceDeleted" | "SiteSettingChanged" | "ContentExported" | "ContentImported" | "FeedbackReplied";
+        AuditAction: "ArticleStatusChanged" | "ArticleTrashed" | "ArticleRestored" | "ArticlePurged" | "UserRoleChanged" | "ScholarApplicationApproved" | "ScholarApplicationRejected" | "ScholarStatusRevoked" | "ArticleReviewed" | "ArticleRemarkCreated" | "ArticleRemarkClosed" | "ArticleRemarkReopened" | "UserBlocked" | "UserUnblocked" | "TagRenamed" | "TagMerged" | "TagDeleted" | "SchoolDeleted" | "SourceDeleted" | "SiteSettingChanged" | "ContentExported" | "ContentImported" | "FeedbackReplied" | "ArticleEditApproved" | "ArticleEditReturned";
         AuditLogEntryDto: {
             /** Format: int64 */
             id: number;
@@ -10033,6 +10195,7 @@ export interface components {
             latestRevisionNumber: number;
             /** Format: int32 */
             publishedRevisionNumber?: number | null;
+            isEditOfPublished: boolean;
         };
         ScholarApplicantDto: {
             /** Format: int32 */

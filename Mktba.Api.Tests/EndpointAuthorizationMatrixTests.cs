@@ -176,6 +176,8 @@ public abstract class EndpointAuthorizationMatrixTests
         ["GET /articles/summary"] = Policies.CanEditArticles,
         // A-04 (#87): the moderation queue is for reviewers only.
         ["GET /articles/review-queue"] = Policies.CanReviewArticles,
+        ["POST /articles/{id:int}/pending-edit/approve"] = Policies.CanReviewArticles,
+        ["POST /articles/{id:int}/pending-edit/return"] = Policies.CanReviewArticles,
 
         ["POST /admin/cleanup"] = Policies.CanConfigure,
         ["GET /admin/ai-settings"] = Policies.CanConfigure,

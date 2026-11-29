@@ -10,8 +10,13 @@ import type {
   SearchResultsDto,
 } from '../../shared/types/ApiTypes';
 
-export const getArticleContentById = async (id: number): Promise<ArticleContentDto> => {
-  const response = await apiClient.get<ArticleContentDto>(`/articles/${id}/content`);
+/**
+ * The article by id. `edit` is the editor's read (A-04b, #253): for someone who may edit a Published
+ * article with an edit waiting for review, that newest revision with `pendingEdit`; readers always get
+ * what is published.
+ */
+export const getArticleContentById = async (id: number, options?: { edit?: boolean }): Promise<ArticleContentDto> => {
+  const response = await apiClient.get<ArticleContentDto>(`/articles/${id}/content`, options?.edit ? { params: { edit: true } } : undefined);
   return response.data;
 };
 

@@ -93,7 +93,10 @@ public sealed class ArticleReviewService
                 article.Locale,
                 article.ParentArticleId,
                 article.UpdatedAt,
-                LatestRevisionNumber = article.Revisions.Max(revision => revision.Number),
+                // The revision readers are served (A-04b, #253), not an edit waiting for review.
+                LatestRevisionNumber = article.PublishedRevision != null
+                    ? article.PublishedRevision.Number
+                    : article.Revisions.Max(revision => revision.Number),
                 Tags = article.TagLinks.Select(link => link.Tag.Name).ToList(),
                 MatchesMazhab = mazhab != null && article.Paragraphs.Any(paragraph => paragraph.Opinions.Any(opinion =>
                     opinion.OpinionSchools.Any(link => link.School.IsSystem && link.School.Slug == mazhab))),
@@ -179,13 +182,7 @@ public sealed class ArticleReviewService
             })
             .ToListAsync(cancellationToken);
         var articleIds = rows.Select(row => row.ArticleId).Distinct().ToList();
-        var revisions = await _db.ArticleRevisions.AsNoTracking()
-            .Where(revision => articleIds.Contains(revision.ArticleId))
-            .Select(revision => new { revision.ArticleId, revision.Id, revision.Number })
-            .ToListAsync(cancellationToken);
-        var latest = revisions
-            .GroupBy(revision => revision.ArticleId)
-            .ToDictionary(group => group.Key, group => group.MaxBy(revision => revision.Number)!);
+        var latest = await CurrentRevisionsAsync(articleIds, cancellationToken);
         var hashes = await HashesAsync(
             rows.Select(row => row.RevisionId).Concat(latest.Values.Select(revision => revision.Id)), cancellationToken);
         var items = rows
@@ -232,13 +229,7 @@ public sealed class ArticleReviewService
         }
 
         var articleIds = latestReviews.Select(review => review.ArticleId).ToList();
-        var revisions = await _db.ArticleRevisions.AsNoTracking()
-            .Where(revision => articleIds.Contains(revision.ArticleId))
-            .Select(revision => new { revision.ArticleId, revision.Id, revision.Number })
-            .ToListAsync(cancellationToken);
-        var latestRevisions = revisions
-            .GroupBy(revision => revision.ArticleId)
-            .ToDictionary(group => group.Key, group => group.MaxBy(revision => revision.Number)!);
+        var latestRevisions = await CurrentRevisionsAsync(articleIds, cancellationToken);
         var candidates = latestReviews.Where(review => latestRevisions[review.ArticleId].Number != review.Number).ToList();
         if (candidates.Count == 0)
         {
@@ -382,12 +373,7 @@ public sealed class ArticleReviewService
             return empty;
         }
 
-        var latest = await _db.ArticleRevisions.AsNoTracking()
-            .Where(revision => revision.ArticleId == articleId)
-            .OrderByDescending(revision => revision.Number)
-            .Select(revision => new { revision.Id, revision.Number })
-            .FirstOrDefaultAsync(cancellationToken);
-        if (latest is null)
+        if (!(await CurrentRevisionsAsync([articleId], cancellationToken)).TryGetValue(articleId, out var latest))
         {
             return empty;
         }
@@ -443,12 +429,48 @@ public sealed class ArticleReviewService
         await Reviewable().FirstOrDefaultAsync(article => article.Id == articleId, cancellationToken)
         ?? throw new NotFoundException(AppErrors.ArticleNotFound);
 
-    private async Task<ArticleRevision> LatestRevisionAsync(int articleId, CancellationToken cancellationToken) =>
-        await _db.ArticleRevisions.AsNoTracking()
-            .Where(revision => revision.ArticleId == articleId)
-            .OrderByDescending(revision => revision.Number)
-            .FirstOrDefaultAsync(cancellationToken)
-        ?? throw new NotFoundException(AppErrors.ArticleNotFound);
+    /// <summary>
+    /// The revision readers are served (A-04b, #253): a Published article's published revision — an
+    /// edit waiting for review is not reviewed until it is published —, else (and for an article
+    /// published before that was recorded) the latest.
+    /// </summary>
+    private async Task<ArticleRevision> LatestRevisionAsync(int articleId, CancellationToken cancellationToken)
+    {
+        var current = await CurrentRevisionsAsync([articleId], cancellationToken);
+        return current.TryGetValue(articleId, out var revision)
+            ? await _db.ArticleRevisions.AsNoTracking().FirstAsync(r => r.Id == revision.Id, cancellationToken)
+            : throw new NotFoundException(AppErrors.ArticleNotFound);
+    }
+
+    /// <summary>The revision readers are served of each of these articles that has one (see <see cref="LatestRevisionAsync"/>).</summary>
+    private async Task<Dictionary<int, RevisionRef>> CurrentRevisionsAsync(
+        IReadOnlyCollection<int> articleIds, CancellationToken cancellationToken)
+    {
+        var latest = (await _db.ArticleRevisions.AsNoTracking()
+                .Where(revision => articleIds.Contains(revision.ArticleId))
+                .Select(revision => new { revision.ArticleId, revision.Id, revision.Number })
+                .ToListAsync(cancellationToken))
+            .GroupBy(revision => revision.ArticleId)
+            .ToDictionary(group => group.Key, group =>
+            {
+                var newest = group.MaxBy(revision => revision.Number)!;
+                return new RevisionRef(newest.Id, newest.Number);
+            });
+        var published = await _db.Articles.AsNoTracking()
+            .Where(article => articleIds.Contains(article.Id)
+                && article.Status == ArticleStatus.Published
+                && article.PublishedRevision != null)
+            .Select(article => new { article.Id, RevisionId = article.PublishedRevision!.Id, article.PublishedRevision.Number })
+            .ToListAsync(cancellationToken);
+        foreach (var row in published)
+        {
+            latest[row.Id] = new RevisionRef(row.RevisionId, row.Number);
+        }
+
+        return latest;
+    }
+
+    private sealed record RevisionRef(int Id, int Number);
 
     /// <summary>The fingerprints of these revisions, by revision and scope.</summary>
     private async Task<Dictionary<(int RevisionId, string Scope), string>> HashesAsync(

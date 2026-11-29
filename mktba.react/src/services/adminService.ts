@@ -48,6 +48,24 @@ export const changeArticleStatus = async (id: number, status: ArticleStatus, com
   return response.data;
 };
 
+/**
+ * A reviewer's decision on an edit of a Published article (A-04b, #253): approval gives readers
+ * `revisionNumber` — the newest revision the reviewer compared, else 409 `article_pending_edit_changed` —,
+ * a return keeps them on the published one.
+ */
+export const decidePendingEdit = async (
+  id: number,
+  decision: 'approve' | 'return',
+  revisionNumber: number,
+  comment?: string,
+): Promise<ArticleReadDto> => {
+  const response = await apiClient.post<ArticleReadDto>(`/articles/${id}/pending-edit/${decision}`, {
+    revisionNumber,
+    comment: comment?.trim() || null,
+  });
+  return response.data;
+};
+
 /** The moderation queue (A-04): every article waiting for review, submitted longest ago first (reviewers only). */
 export const getReviewQueue = async (): Promise<ReviewQueueItemDto[]> => {
   const response = await apiClient.get<ReviewQueueItemDto[]>('/articles/review-queue');
@@ -96,7 +114,8 @@ export const moveArticle = async (id: number, dto: ArticleMoveDto): Promise<Arti
  * in between answers 409 `article_version_conflict`.
  */
 export const renameArticle = async (id: number, title: string): Promise<void> => {
-  const { data: content } = await apiClient.get<ArticleContentDto>(`/articles/${id}/content`);
+  // The editor's read (A-04b, #253): based on the newest revision, so an edit waiting for review is kept.
+  const { data: content } = await apiClient.get<ArticleContentDto>(`/articles/${id}/content`, { params: { edit: true } });
   const dto: ArticleContentDto = { ...content, title: title.trim(), expectedVersion: content.version ?? null };
   await apiClient.put(`/articles/${id}/content`, dto);
 };

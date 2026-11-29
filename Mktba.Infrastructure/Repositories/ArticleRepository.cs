@@ -694,6 +694,61 @@ namespace Mktba.Infrastructure.Repositories
                 .Select(r => (int?)r.Id)
                 .FirstOrDefaultAsync(cancellationToken);
 
+        /// <summary>
+        /// The edit of a Published article waiting for review (A-04b, #253), or null when there is none:
+        /// the article is Published, has a published revision, and a newer revision was saved since.
+        /// <see cref="ArticlePendingEditRow.ReturnedAt"/> is set when a reviewer returned the newest revision.
+        /// </summary>
+        public async Task<ArticlePendingEditRow?> GetPendingEditAsync(int articleId, CancellationToken cancellationToken = default)
+        {
+            var row = await _dbSet
+                .AsNoTracking()
+                .Where(article => article.Id == articleId
+                    && article.Status == ArticleStatus.Published
+                    && article.PublishedRevision != null)
+                .Select(article => new
+                {
+                    PublishedId = article.PublishedRevision!.Id,
+                    PublishedNumber = article.PublishedRevision.Number,
+                })
+                .FirstOrDefaultAsync(cancellationToken);
+            if (row is null)
+            {
+                return null;
+            }
+
+            var latest = await _context.ArticleRevisions
+                .AsNoTracking()
+                .Where(revision => revision.ArticleId == articleId)
+                .OrderByDescending(revision => revision.Number)
+                .Select(revision => new { revision.Id, revision.Number, revision.AuthorId })
+                .FirstOrDefaultAsync(cancellationToken);
+            if (latest is null || latest.Number <= row.PublishedNumber)
+            {
+                return null;
+            }
+
+            var returned = await _context.ArticleStatusChanges
+                .AsNoTracking()
+                .Include(change => change.ChangedBy)
+                .Where(change => change.ArticleId == articleId
+                    && change.FromStatus == ArticleStatus.Published
+                    && change.ToStatus == ArticleStatus.Published
+                    && change.RevisionNumber == latest.Number)
+                .OrderByDescending(change => change.ChangedAt)
+                .ThenByDescending(change => change.Id)
+                .FirstOrDefaultAsync(cancellationToken);
+            return new ArticlePendingEditRow(
+                latest.Id,
+                latest.Number,
+                latest.AuthorId,
+                row.PublishedId,
+                row.PublishedNumber,
+                returned?.ChangedAt,
+                returned?.ChangedBy?.DisplayName,
+                returned?.Comment);
+        }
+
         /// <summary>Stages a logged status move (A-04, #87); the log is never updated or pruned.</summary>
         public Task AddStatusChangeAsync(ArticleStatusChange change, CancellationToken cancellationToken = default)
             => _context.ArticleStatusChanges.AddAsync(change, cancellationToken).AsTask();
@@ -733,30 +788,53 @@ namespace Mktba.Infrastructure.Repositories
         }
 
         /// <summary>
-        /// Every article waiting for review (InReview), whatever its parent's status: the ones submitted
-        /// longest ago first, those without a logged submission by their last save.
+        /// Every article waiting for review, whatever its parent's status: the InReview ones and the edits
+        /// of Published ones not yet decided (A-04b, #253) — submitted longest ago first (an edit by its
+        /// first revision after the published one), those without a logged submission by their last save.
+        /// A returned edit is logged as Published → Published with the newest revision's number, which
+        /// takes it out of the queue until the next save.
         /// </summary>
         public async Task<List<ArticleReviewQueueRow>> GetReviewQueueAsync(string? locale, CancellationToken cancellationToken = default)
         {
             var rows = await _dbSet
                 .AsNoTracking()
-                .Where(article => article.Status == ArticleStatus.InReview && (locale == null || article.Locale == locale))
-                .Select(article => new ArticleReviewQueueRow(
-                    article.Id,
-                    article.Title,
-                    article.Slug,
-                    article.Locale,
-                    article.AuthorId,
-                    article.Author == null ? null : article.Author.DisplayName,
-                    article.UpdatedAt,
-                    article.PublishedAt,
-                    _context.ArticleStatusChanges
-                        .Where(c => c.ArticleId == article.Id && c.ToStatus == ArticleStatus.InReview)
-                        .Max(c => (DateTime?)c.ChangedAt),
-                    _context.ArticleRevisions
+                .Where(article => locale == null || article.Locale == locale)
+                .Select(article => new
+                {
+                    Article = article,
+                    PublishedNumber = article.PublishedRevision == null ? null : (int?)article.PublishedRevision.Number,
+                    LatestNumber = _context.ArticleRevisions
                         .Where(r => r.ArticleId == article.Id)
                         .Max(r => (int?)r.Number) ?? 0,
-                    article.PublishedRevision == null ? null : (int?)article.PublishedRevision.Number))
+                })
+                .Where(row => row.Article.Status == ArticleStatus.InReview
+                    || (row.Article.Status == ArticleStatus.Published
+                        && row.PublishedNumber != null
+                        && row.LatestNumber > row.PublishedNumber
+                        && !_context.ArticleStatusChanges.Any(change =>
+                            change.ArticleId == row.Article.Id
+                            && change.FromStatus == ArticleStatus.Published
+                            && change.ToStatus == ArticleStatus.Published
+                            && change.RevisionNumber == row.LatestNumber)))
+                .Select(row => new ArticleReviewQueueRow(
+                    row.Article.Id,
+                    row.Article.Title,
+                    row.Article.Slug,
+                    row.Article.Locale,
+                    row.Article.AuthorId,
+                    row.Article.Author == null ? null : row.Article.Author.DisplayName,
+                    row.Article.UpdatedAt,
+                    row.Article.PublishedAt,
+                    row.Article.Status == ArticleStatus.Published
+                        ? _context.ArticleRevisions
+                            .Where(r => r.ArticleId == row.Article.Id && r.Number > row.PublishedNumber)
+                            .Min(r => (DateTime?)r.CreatedAt)
+                        : _context.ArticleStatusChanges
+                            .Where(c => c.ArticleId == row.Article.Id && c.ToStatus == ArticleStatus.InReview)
+                            .Max(c => (DateTime?)c.ChangedAt),
+                    row.LatestNumber,
+                    row.PublishedNumber,
+                    row.Article.Status == ArticleStatus.Published))
                 .ToListAsync(cancellationToken);
 
             return rows

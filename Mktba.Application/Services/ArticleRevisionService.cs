@@ -74,7 +74,8 @@ namespace Mktba.Application.Services
                 ArticleSnapshots.ToUpdate(articleId, snapshot, editComment, await _articleRepo.GetParagraphIdsAsync(articleId))
                     with { ExpectedVersion = expectedVersion },
                 authorId,
-                dropMissingSources: true);
+                dropMissingSources: true,
+                canPublish: viewer.ReviewsArticles);
             if (!success)
             {
                 throw new ValidationException(error!);

@@ -130,4 +130,43 @@ describe('ArticleStatusPanel', () => {
     expect(await screen.findByText('На проверке')).toBeTruthy();
     expect(screen.queryByTestId('returned-for-revision')).toBeNull();
   });
+
+  it('given an author on a Published article with an edit waiting for review, when rendered, then says readers see the published revision', async () => {
+    fetchArticle.mockResolvedValue(article({ status: 'Published', allowedTransitions: [] }));
+
+    renderPanel(vi.fn(), vi.fn(), { editsNeedReview: true, pendingEdit: { revisionNumber: 5, publishedRevisionNumber: 3 } });
+
+    const note = await screen.findByTestId('published-edit-note');
+    expect(note.textContent).toContain('Правка (ревизия 5) ждёт проверки. Читатели видят опубликованную версию — ревизию 3.');
+    expect(note.textContent).toContain('ваши правки увидят читатели после проверки модератором');
+  });
+
+  it('given a returned edit, when rendered, then shows the reviewer and the comment', async () => {
+    fetchArticle.mockResolvedValue(article({ status: 'Published', allowedTransitions: [] }));
+
+    renderPanel(vi.fn(), vi.fn(), {
+      editsNeedReview: true,
+      pendingEdit: {
+        revisionNumber: 5,
+        publishedRevisionNumber: 3,
+        returnedAt: '2026-11-21T10:00:00Z',
+        returnedByDisplayName: 'Модератор',
+        returnComment: 'Нужен источник',
+      },
+    });
+
+    const note = await screen.findByTestId('published-edit-note');
+    expect(note.textContent).toContain('Правку вернули на доработку');
+    expect(note.textContent).toContain('Модератор');
+    expect(note.textContent).toContain('Нужен источник');
+  });
+
+  it('given a reviewer on a Published article without an edit waiting, when rendered, then shows no note', async () => {
+    fetchArticle.mockResolvedValue(article({ status: 'Published', allowedTransitions: ['Archived'] }));
+
+    renderPanel(vi.fn(), vi.fn(), { editsNeedReview: false, pendingEdit: null });
+
+    expect(await screen.findByTestId('article-status-panel')).toBeTruthy();
+    expect(screen.queryByTestId('published-edit-note')).toBeNull();
+  });
 });

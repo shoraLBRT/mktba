@@ -36,7 +36,9 @@
     "SiteSettingChanged": "Настройка сайта",
     "ContentExported": "Выгрузка контента",
     "ContentImported": "Импорт контента",
-    "FeedbackReplied": "Ответ на обращение"
+    "FeedbackReplied": "Ответ на обращение",
+    "ArticleEditApproved": "Правка опубликованной статьи одобрена",
+    "ArticleEditReturned": "Правка опубликованной статьи возвращена"
   },
   "siteSettings": {
     "siteName": "Название сайта",

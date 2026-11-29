@@ -91,6 +91,11 @@ public abstract class ArticleRemarkEndpointTests
             Paragraphs = [new ParagraphDto { Id = first.Id, Order = 1, Opinions = [new OpinionDto { Id = first.Opinions[0].Id, Content = "Первый абзац, исправленный.", IsDefault = true }] }],
         };
         (await author.PutAsJsonAsync($"/articles/{article.Id}/content", edit)).StatusCode.Should().Be(HttpStatusCode.NoContent);
+        // A-04b (#253): the edit waits for review, so both blocks are still on the site until it is approved.
+        (await author.GetFromJsonAsync<ArticleRemarkListDto>($"/articles/{article.Id}/remarks", ApiJson.Options))!.Items
+            .Should().OnlyContain(item => !item.BlockRemoved);
+        (await admin.PostAsJsonAsync($"/articles/{article.Id}/pending-edit/approve", new { revisionNumber = 2 }))
+            .StatusCode.Should().Be(HttpStatusCode.OK);
 
         var items = (await author.GetFromJsonAsync<ArticleRemarkListDto>($"/articles/{article.Id}/remarks", ApiJson.Options))!.Items;
         items.Select(item => (item.ParagraphOrder, item.BlockRemoved, item.ParagraphId, item.CurrentParagraphOrder)).Should().BeEquivalentTo(new[]
