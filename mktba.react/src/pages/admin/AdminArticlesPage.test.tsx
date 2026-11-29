@@ -4,7 +4,7 @@ import { MemoryRouter, useLocation } from 'react-router';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { LocalizationProvider } from '../../localization/provider';
 import { bulkChangeArticleStatus, getArticleList, getUsers } from '../../services/adminService';
-import { moveArticleToTrash } from '../../services/Article/trashService';
+import { bulkMoveToTrash, moveArticleToTrash, previewBulkTrash } from '../../services/Article/trashService';
 import { ApiError, translateApiError } from '../../shared/api-client/apiError';
 import type { ArticleListItemDto } from '../../shared/types/ApiTypes';
 import AdminArticlesPage from './AdminArticlesPage';
@@ -14,7 +14,12 @@ vi.mock('../../services/adminService', () => ({
   getUsers: vi.fn(),
   bulkChangeArticleStatus: vi.fn(),
 }));
-vi.mock('../../services/Article/trashService', () => ({ moveArticleToTrash: vi.fn(), TRASH_QUERY_KEY: ['adminTrash'] }));
+vi.mock('../../services/Article/trashService', () => ({
+  moveArticleToTrash: vi.fn(),
+  bulkMoveToTrash: vi.fn(),
+  previewBulkTrash: vi.fn(),
+  TRASH_QUERY_KEY: ['adminTrash'],
+}));
 vi.mock('../../auth/useCurrentUser', () => ({
   useCurrentUser: () => ({ user: { id: 1, email: 'admin@mktba.test', role: 'Admin' }, role: 'Admin', can: () => true }),
 }));
@@ -116,6 +121,32 @@ describe('AdminArticlesPage', () => {
     expect(status.textContent).toContain('Статус изменён: 1 из 2.');
     expect(status.textContent).toContain('Пост');
     expect(screen.queryByRole('region', { name: 'Действия с выбранными' })).toBeNull();
+  });
+
+  it('given two selected articles, when moved to the trash in bulk, then reports the refused parent per item', async () => {
+    vi.mocked(previewBulkTrash).mockResolvedValue({
+      articles: [{ id: 2, title: 'Пост', parentArticleId: null, depth: 0, selected: true }],
+      refused: [{ id: 1, ok: false, code: 'article_has_children' }],
+    });
+    const bulkTrash = vi.mocked(bulkMoveToTrash).mockResolvedValue({
+      results: [
+        { id: 1, ok: false, code: 'article_has_children' },
+        { id: 2, ok: true, code: null },
+      ],
+    });
+    renderAt();
+    await screen.findByRole('table');
+
+    fireEvent.click(screen.getByLabelText('Выбрать все статьи на странице'));
+    fireEvent.click(within(screen.getByRole('region', { name: 'Действия с выбранными' })).getByRole('button', { name: 'В корзину' }));
+    const dialog = screen.getByRole('dialog');
+    await within(dialog).findByText('В корзину будет перемещено статей: 1.');
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Переместить в корзину' }));
+
+    await waitFor(() => expect(bulkTrash).toHaveBeenCalledWith({ ids: [1, 2], withChildren: false }));
+    const status = await screen.findByRole('status');
+    expect(status.textContent).toContain('Перемещено в корзину: 1 из 2.');
+    expect(status.textContent).toContain(`Намаз: ${translateApiError('article_has_children')}`);
   });
 
   it('given no matching articles, when opened, then says so', async () => {

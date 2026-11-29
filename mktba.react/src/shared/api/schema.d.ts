@@ -3845,6 +3845,110 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/articles/bulk/trash/preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * What moving the selected articles to the trash would do, without doing it.
+         * @description Lists every article POST /articles/bulk/trash would take — each selected article followed by the descendants that go with it, in tree order — and the selected ids it would refuse (article_not_found, article_has_children). The admin's confirmation shows these numbers. More than 100 distinct ids answers 400 article_bulk_too_many.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["ArticleBulkTrashDto"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ArticleBulkTrashPreviewDto"];
+                    };
+                };
+                /** @description Bad Request */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ApiProblemDetails"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/articles/bulk/trash": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Moves several articles to the trash, each like DELETE /articles/{id}.
+         * @description Nothing is deleted for good: the articles go to the trash, as with a single delete. Without withChildren, each article is trashed on its own, children before parents, so a parent whose children are all selected goes too, and one that keeps a child outside the selection is refused with article_has_children. With withChildren, each selected article goes with its whole subtree in one save (all or nothing per subtree); a selected descendant shares its ancestor's result. Each result carries ok, or article_not_found / article_has_children. More than 100 distinct ids answers 400 article_bulk_too_many.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["ArticleBulkTrashDto"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ArticleBulkResultDto"];
+                    };
+                };
+                /** @description Bad Request */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ApiProblemDetails"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/articles/sitemap": {
         parameters: {
             query?: never;
@@ -8590,6 +8694,24 @@ export interface components {
         ArticleBulkStatusDto: {
             ids: number[];
             status: components["schemas"]["ArticleStatus"];
+        };
+        ArticleBulkTrashDto: {
+            ids: number[];
+            withChildren: boolean;
+        };
+        ArticleBulkTrashPreviewDto: {
+            articles: components["schemas"]["ArticleBulkTrashPreviewItemDto"][];
+            refused: components["schemas"]["ArticleBulkItemResultDto"][];
+        };
+        ArticleBulkTrashPreviewItemDto: {
+            /** Format: int32 */
+            id: number;
+            title: string;
+            /** Format: int32 */
+            parentArticleId?: number | null;
+            /** Format: int32 */
+            depth: number;
+            selected: boolean;
         };
         /** @enum {string} */
         ArticleCommentBlock: "SignInRequired" | "EmailNotConfirmed" | "DisplayNameRequired" | "Banned";

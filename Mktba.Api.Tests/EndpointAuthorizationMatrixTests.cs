@@ -169,6 +169,9 @@ public abstract class EndpointAuthorizationMatrixTests
         // A-02 (#34): each article is then checked like a single status move.
         ["GET /articles/admin-list"] = Policies.CanEditArticles,
         ["POST /articles/bulk/status"] = Policies.CanEditArticles,
+        // #198: bulk move to the trash is Admin-only, like DELETE /articles/{id}.
+        ["POST /articles/bulk/trash/preview"] = Policies.CanEditAnyArticle,
+        ["POST /articles/bulk/trash"] = Policies.CanEditAnyArticle,
         // A-07 (#95): the admin dashboard's counts.
         ["GET /articles/summary"] = Policies.CanEditArticles,
         // A-04 (#87): the moderation queue is for reviewers only.

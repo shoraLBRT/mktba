@@ -86,6 +86,43 @@ namespace Mktba.Api.Endpoints
             .ProducesApiProblem(StatusCodes.Status400BadRequest)
             .RequireAuthorization(Policies.CanEditArticles);
 
+            group.MapPost("/bulk/trash/preview", async (ArticleBulkTrashDto dto, ArticleService service, CancellationToken cancellationToken) =>
+            {
+                var ids = dto.Ids.Distinct().ToList();
+                return ids.Count > ArticleService.MaxPageSize
+                    ? ApiProblemResults.Problem(StatusCodes.Status400BadRequest, AppErrors.ArticleBulkTooMany(ArticleService.MaxPageSize))
+                    : Results.Ok(await service.PreviewBulkTrashAsync(ids, dto.WithChildren, cancellationToken));
+            })
+            .WithSummary("What moving the selected articles to the trash would do, without doing it.")
+            .WithDescription(
+                "Lists every article POST /articles/bulk/trash would take — each selected article followed by "
+                + "the descendants that go with it, in tree order — and the selected ids it would refuse "
+                + "(article_not_found, article_has_children). The admin's confirmation shows these numbers. "
+                + "More than 100 distinct ids answers 400 article_bulk_too_many.")
+            .Produces<ArticleBulkTrashPreviewDto>()
+            .ProducesApiProblem(StatusCodes.Status400BadRequest)
+            .RequireAuthorization(Policies.CanEditAnyArticle);
+
+            group.MapPost("/bulk/trash", async (ArticleBulkTrashDto dto, ClaimsPrincipal user, ArticleService service) =>
+            {
+                var ids = dto.Ids.Distinct().ToList();
+                return ids.Count > ArticleService.MaxPageSize
+                    ? ApiProblemResults.Problem(StatusCodes.Status400BadRequest, AppErrors.ArticleBulkTooMany(ArticleService.MaxPageSize))
+                    : Results.Ok(await service.BulkMoveToTrashAsync(ids, dto.WithChildren, user.GetUserId()));
+            })
+            .WithSummary("Moves several articles to the trash, each like DELETE /articles/{id}.")
+            .WithDescription(
+                "Nothing is deleted for good: the articles go to the trash, as with a single delete. Without "
+                + "withChildren, each article is trashed on its own, children before parents, so a parent whose "
+                + "children are all selected goes too, and one that keeps a child outside the selection is "
+                + "refused with article_has_children. With withChildren, each selected article goes with its "
+                + "whole subtree in one save (all or nothing per subtree); a selected descendant shares its "
+                + "ancestor's result. Each result carries ok, or article_not_found / article_has_children. "
+                + "More than 100 distinct ids answers 400 article_bulk_too_many.")
+            .Produces<ArticleBulkResultDto>()
+            .ProducesApiProblem(StatusCodes.Status400BadRequest)
+            .RequireAuthorization(Policies.CanEditAnyArticle);
+
             group.MapGet("/sitemap", async (SitemapService service, CancellationToken cancellationToken) =>
                 Results.Ok(await service.GetArticlesAsync(cancellationToken)))
             .WithDescription(

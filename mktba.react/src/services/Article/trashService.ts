@@ -1,6 +1,23 @@
 import { APP_CONSTANTS } from '../../constants/AppConstants';
 import apiClient from '../../shared/api-client/ApiClient';
-import type { ArticleTrashItemDto } from '../../shared/types/ApiTypes';
+import type {
+  ArticleBulkResultDto,
+  ArticleBulkTrashDto,
+  ArticleBulkTrashPreviewDto,
+  ArticleTrashItemDto,
+} from '../../shared/types/ApiTypes';
+
+/** What moving the selection to the trash would take (#198): every article, descendants included, and the refusals. */
+export const previewBulkTrash = async (dto: ArticleBulkTrashDto): Promise<ArticleBulkTrashPreviewDto> => {
+  const response = await apiClient.post<ArticleBulkTrashPreviewDto>('/articles/bulk/trash/preview', dto);
+  return response.data;
+};
+
+/** Moves the selection to the trash (#198); the result says per article whether it went and, if not, why. */
+export const bulkMoveToTrash = async (dto: ArticleBulkTrashDto): Promise<ArticleBulkResultDto> => {
+  const response = await apiClient.post<ArticleBulkResultDto>('/articles/bulk/trash', dto);
+  return response.data;
+};
 
 /** Moves an article to the trash (M-11, #133); 400 `article_has_children` while it has children. */
 export const moveArticleToTrash = async (id: number): Promise<void> => {
