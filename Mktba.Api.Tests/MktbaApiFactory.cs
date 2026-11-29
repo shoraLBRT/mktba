@@ -211,6 +211,9 @@ public class MktbaApiFactory : WebApplicationFactory<Program>
 
         public Task<FeedbackIssueRef> CreateAsync(string title, string body, IReadOnlyList<string> labels, CancellationToken cancellationToken)
             => throw new InvalidOperationException("Tests do not deliver feedback.");
+
+        public Task<FeedbackIssueStatus?> GetStatusAsync(int number, CancellationToken cancellationToken)
+            => throw new InvalidOperationException("Tests do not ask GitHub.");
     }
 
     internal sealed class RecordingEmailSender : IEmailSender

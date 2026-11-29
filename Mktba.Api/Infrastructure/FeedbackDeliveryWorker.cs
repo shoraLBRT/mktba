@@ -7,7 +7,7 @@ namespace Mktba.Api.Infrastructure;
 
 /// <summary>
 /// Looks at the feedback queue every <see cref="FeedbackDeliveryOptions.PollIntervalSeconds"/> and
-/// delivers what is due (F-02, #67). While GitHub is unavailable the pause doubles with every failed
+/// delivers what is due (F-02, #67), then reads the state of issues checked long enough ago (F-04, #163). While GitHub is unavailable the pause doubles with every failed
 /// look, up to <see cref="FeedbackDeliveryOptions.RetryMaxSeconds"/>. Without a configured GitHub
 /// App the worker does not start: feedback is stored and waits as <c>Pending</c>.
 /// </summary>
@@ -55,7 +55,14 @@ public sealed class FeedbackDeliveryWorker : BackgroundService
             try
             {
                 using var scope = _scopeFactory.CreateScope();
-                var run = await scope.ServiceProvider.GetRequiredService<FeedbackDeliveryService>().DeliverDueAsync(stoppingToken);
+                var delivery = scope.ServiceProvider.GetRequiredService<FeedbackDeliveryService>();
+                var run = await delivery.DeliverDueAsync(stoppingToken);
+                if (!run.TrackerUnavailable)
+                {
+                    // F-04 (#163): the issues' states for the admin's list, read here and never on a page view.
+                    run = await delivery.RefreshIssueStatusesAsync(stoppingToken);
+                }
+
                 failedRuns = run.TrackerUnavailable ? failedRuns + 1 : 0;
                 if (run.TrackerUnavailable)
                 {

@@ -2,6 +2,7 @@ using Microsoft.Extensions.Options;
 using Mktba.Api.Observability;
 using Mktba.Application.Configuration;
 using Mktba.Application.Services.Accounts;
+using Mktba.Application.Services.Feedback;
 using Mktba.Application.Services.Notifications;
 
 namespace Mktba.Api.Infrastructure;
@@ -55,6 +56,12 @@ public sealed class NotificationEmailWorker : BackgroundService
                 // Account emails first (U-05, #126): someone is waiting for the link. A server that is
                 // away for them is away for the notifications too.
                 var run = await scope.ServiceProvider.GetRequiredService<AccountEmailService>().SendDueAsync(stoppingToken);
+                if (!run.ServerUnavailable)
+                {
+                    // Then the admins' answers to feedback (F-04, #163).
+                    run = await scope.ServiceProvider.GetRequiredService<FeedbackReplyEmailService>().SendDueAsync(stoppingToken);
+                }
+
                 if (!run.ServerUnavailable)
                 {
                     run = await scope.ServiceProvider.GetRequiredService<NotificationEmailService>().SendDueAsync(stoppingToken);

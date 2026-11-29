@@ -1247,6 +1247,17 @@ namespace Mktba.Infrastructure.Migrations
                         .HasMaxLength(512)
                         .HasColumnType("character varying(512)");
 
+                    b.Property<DateTime?>("IssueCheckedAtUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("IssueLabels")
+                        .HasMaxLength(1000)
+                        .HasColumnType("character varying(1000)");
+
+                    b.Property<string>("IssueState")
+                        .HasMaxLength(16)
+                        .HasColumnType("character varying(16)");
+
                     b.Property<DateTime?>("LastAttemptAtUtc")
                         .HasColumnType("timestamp with time zone");
 
@@ -1279,12 +1290,71 @@ namespace Mktba.Infrastructure.Migrations
 
                     b.HasIndex("ArticleId");
 
+                    b.HasIndex("CreatedAtUtc");
+
                     b.HasIndex("DeliveryKey")
                         .IsUnique();
+
+                    b.HasIndex("DeliveryState", "IssueCheckedAtUtc");
 
                     b.HasIndex("DeliveryState", "NextAttemptAtUtc");
 
                     b.ToTable("FeedbackMessages");
+                });
+
+            modelBuilder.Entity("Mktba.Domain.Entities.FeedbackReply", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<int>("Attempts")
+                        .IsConcurrencyToken()
+                        .HasColumnType("integer");
+
+                    b.Property<int?>("AuthorId")
+                        .HasColumnType("integer");
+
+                    b.Property<DateTime>("CreatedAtUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<int>("FeedbackMessageId")
+                        .HasColumnType("integer");
+
+                    b.Property<DateTime?>("LastAttemptAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("LastError")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)");
+
+                    b.Property<DateTime>("NextAttemptAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<DateTime?>("SentAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("State")
+                        .IsRequired()
+                        .HasMaxLength(16)
+                        .HasColumnType("character varying(16)");
+
+                    b.Property<string>("Text")
+                        .IsRequired()
+                        .HasMaxLength(4000)
+                        .HasColumnType("character varying(4000)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("AuthorId");
+
+                    b.HasIndex("FeedbackMessageId");
+
+                    b.HasIndex("State", "NextAttemptAt");
+
+                    b.ToTable("FeedbackReplies");
                 });
 
             modelBuilder.Entity("Mktba.Domain.Entities.Invite", b =>
@@ -2576,6 +2646,24 @@ namespace Mktba.Infrastructure.Migrations
                     b.Navigation("Article");
                 });
 
+            modelBuilder.Entity("Mktba.Domain.Entities.FeedbackReply", b =>
+                {
+                    b.HasOne("Mktba.Domain.Entities.User", "Author")
+                        .WithMany()
+                        .HasForeignKey("AuthorId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
+                    b.HasOne("Mktba.Domain.Entities.FeedbackMessage", "FeedbackMessage")
+                        .WithMany("Replies")
+                        .HasForeignKey("FeedbackMessageId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Author");
+
+                    b.Navigation("FeedbackMessage");
+                });
+
             modelBuilder.Entity("Mktba.Domain.Entities.Invite", b =>
                 {
                     b.HasOne("Mktba.Domain.Entities.User", "CreatedByUser")
@@ -2832,6 +2920,11 @@ namespace Mktba.Infrastructure.Migrations
             modelBuilder.Entity("Mktba.Domain.Entities.ArticleRevision", b =>
                 {
                     b.Navigation("Fingerprints");
+                });
+
+            modelBuilder.Entity("Mktba.Domain.Entities.FeedbackMessage", b =>
+                {
+                    b.Navigation("Replies");
                 });
 
             modelBuilder.Entity("Mktba.Domain.Entities.Notification", b =>

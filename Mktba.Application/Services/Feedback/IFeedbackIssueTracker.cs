@@ -12,11 +12,19 @@ public interface IFeedbackIssueTracker
 
     /// <exception cref="FeedbackTrackerException">The issue was not created.</exception>
     Task<FeedbackIssueRef> CreateAsync(string title, string body, IReadOnlyList<string> labels, CancellationToken cancellationToken);
+
+    /// <summary>The issue's state and labels now (F-04, #163); null when the tracker no longer has it (deleted, or out of the app's reach).</summary>
+    /// <exception cref="FeedbackTrackerException">The tracker could not be asked.</exception>
+    Task<FeedbackIssueStatus?> GetStatusAsync(int number, CancellationToken cancellationToken);
 }
 
 /// <param name="Number">The issue's number in its repository.</param>
 /// <param name="Url">Its web address.</param>
 public sealed record FeedbackIssueRef(int Number, string Url);
+
+/// <param name="IsOpen">Open, or closed (completed or not planned).</param>
+/// <param name="Labels">The label names, as the tracker lists them.</param>
+public sealed record FeedbackIssueStatus(bool IsOpen, IReadOnlyList<string> Labels);
 
 public enum FeedbackTrackerFailure
 {
@@ -33,11 +41,15 @@ public enum FeedbackTrackerFailure
 /// <summary>A delivery failure. The message is stored with the row, so it must never contain a key or a token.</summary>
 public sealed class FeedbackTrackerException : Exception
 {
-    public FeedbackTrackerException(FeedbackTrackerFailure failure, string message)
+    public FeedbackTrackerException(FeedbackTrackerFailure failure, string message, int? statusCode = null)
         : base(message)
     {
         Failure = failure;
+        StatusCode = statusCode;
     }
 
     public FeedbackTrackerFailure Failure { get; }
+
+    /// <summary>The tracker's HTTP status, when it answered with one.</summary>
+    public int? StatusCode { get; }
 }

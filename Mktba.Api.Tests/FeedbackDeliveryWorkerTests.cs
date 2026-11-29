@@ -81,5 +81,8 @@ public sealed class FeedbackDeliveryWorkerTests
             Bodies.Add(body);
             return Task.FromResult(new FeedbackIssueRef(Bodies.Count, "https://github.test/issues/1"));
         }
+
+        public Task<FeedbackIssueStatus?> GetStatusAsync(int number, CancellationToken cancellationToken)
+            => Task.FromResult<FeedbackIssueStatus?>(new FeedbackIssueStatus(true, ["feedback"]));
     }
 }

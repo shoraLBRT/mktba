@@ -114,6 +114,50 @@ public sealed class GitHubIssueClient : IFeedbackIssueTracker
         return issue;
     }
 
+    /// <summary>
+    /// <c>GET /repos/{owner}/{repo}/issues/{number}</c>: open or closed and the label names. A 404 or
+    /// 410 on the issue itself (not on the app's credentials) means GitHub no longer has it.
+    /// </summary>
+    public async Task<FeedbackIssueStatus?> GetStatusAsync(int number, CancellationToken cancellationToken)
+    {
+        var token = await GetInstallationTokenAsync(cancellationToken);
+        JsonDocument document;
+        try
+        {
+            document = await SendAsync(
+                HttpMethod.Get,
+                $"{RepositoryPath}/issues/{number.ToString(CultureInfo.InvariantCulture)}",
+                token,
+                null,
+                "get issue",
+                isCredentialCall: false,
+                cancellationToken);
+        }
+        catch (FeedbackTrackerException exception) when (exception.StatusCode is 404 or 410)
+        {
+            return null;
+        }
+
+        using (document)
+        {
+            var root = document.RootElement;
+            if (root.ValueKind != JsonValueKind.Object
+                || !root.TryGetProperty("state", out var state)
+                || state.ValueKind != JsonValueKind.String)
+            {
+                throw new FeedbackTrackerException(FeedbackTrackerFailure.Unavailable, "GitHub get issue: unexpected response.");
+            }
+
+            var labels = root.TryGetProperty("labels", out var labelsElement) && labelsElement.ValueKind == JsonValueKind.Array
+                ? labelsElement.EnumerateArray()
+                    .Select(label => label.ValueKind == JsonValueKind.Object && label.TryGetProperty("name", out var name) ? name.GetString() : null)
+                    .OfType<string>()
+                    .ToList()
+                : [];
+            return new FeedbackIssueStatus(!string.Equals(state.GetString(), "closed", StringComparison.OrdinalIgnoreCase), labels);
+        }
+    }
+
     private static FeedbackIssueRef ReadIssue(JsonElement issue)
     {
         if (issue.ValueKind == JsonValueKind.Object
@@ -270,7 +314,8 @@ public sealed class GitHubIssueClient : IFeedbackIssueTracker
         var rejected = !isCredentialCall && status == HttpStatusCode.UnprocessableEntity && !labelsRefused;
         return new FeedbackTrackerException(
             rejected ? FeedbackTrackerFailure.Rejected : FeedbackTrackerFailure.Unavailable,
-            $"GitHub {action}: HTTP {(int)status}{(detail is null ? string.Empty : " — " + detail)}");
+            $"GitHub {action}: HTTP {(int)status}{(detail is null ? string.Empty : " — " + detail)}",
+            (int)status);
     }
 
     private static (string? Detail, bool LabelsRefused) ReadError(string responseText)

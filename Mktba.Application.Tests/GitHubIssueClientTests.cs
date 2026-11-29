@@ -221,6 +221,44 @@ public sealed class GitHubIssueClientTests : IDisposable
         found.Should().Be(new FeedbackIssueRef(8, "https://github.com/o/r/issues/8"));
     }
 
+    [Fact]
+    public async Task GivenClosedIssue_WhenAskingItsStatus_ThenStateAndLabelNamesAreRead()
+    {
+        ScriptAuthentication();
+        _handler.Enqueue(HttpStatusCode.OK, """{"number":7,"state":"closed","state_reason":"completed","labels":[{"name":"feedback"},{"name":"bug"}]}""");
+
+        var status = await Client().GetStatusAsync(7, CancellationToken.None);
+
+        status.Should().NotBeNull();
+        status!.IsOpen.Should().BeFalse();
+        status.Labels.Should().Equal("feedback", "bug");
+        _handler.Requests[2].Method.Should().Be("GET");
+        _handler.Requests[2].PathAndQuery.Should().Be("/repos/o/r/issues/7");
+        _handler.Requests[2].Bearer.Should().Be(InstallationToken);
+    }
+
+    [Theory]
+    [InlineData(HttpStatusCode.NotFound)]
+    [InlineData(HttpStatusCode.Gone)]
+    public async Task GivenIssueGitHubNoLongerHas_WhenAskingItsStatus_ThenNull(HttpStatusCode status)
+    {
+        ScriptAuthentication();
+        _handler.Enqueue(status, """{"message":"Not Found"}""");
+
+        (await Client().GetStatusAsync(7, CancellationToken.None)).Should().BeNull();
+    }
+
+    [Fact]
+    public async Task GivenGitHubDown_WhenAskingAStatus_ThenItIsUnavailable()
+    {
+        ScriptAuthentication();
+        _handler.Enqueue(HttpStatusCode.BadGateway, "{}");
+
+        var act = () => Client().GetStatusAsync(7, CancellationToken.None);
+
+        (await act.Should().ThrowAsync<FeedbackTrackerException>()).Which.Failure.Should().Be(FeedbackTrackerFailure.Unavailable);
+    }
+
     private void ScriptAuthentication()
     {
         _handler.Enqueue(HttpStatusCode.OK, """{"id":4242,"app_id":5514770}""");

@@ -90,6 +90,18 @@ public sealed class FeedbackDeliveryOptions
     /// <summary>The longest delay between attempts, for a message and for the worker's own pause while GitHub is unavailable.</summary>
     public int RetryMaxSeconds { get; set; } = 3600;
 
+    /// <summary>
+    /// F-04 (#163): an open issue's state is read from GitHub again once its last check is this old.
+    /// The worker reads it after each delivery run, never a page view.
+    /// </summary>
+    public int StatusRefreshMinutes { get; set; } = 30;
+
+    /// <summary>The same for a closed or missing issue, which rarely changes.</summary>
+    public int ClosedStatusRefreshHours { get; set; } = 24;
+
+    /// <summary>Most issue states read in one run.</summary>
+    public int StatusBatchSize { get; set; } = 20;
+
     /// <summary>The delay before the next attempt after <paramref name="failures"/> failed ones in a row (1 or more).</summary>
     public TimeSpan RetryDelay(int failures)
     {

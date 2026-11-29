@@ -39,6 +39,28 @@ public class FeedbackRepository : GenericRepository<FeedbackMessage>
             .Take(limit)
             .ToListAsync(cancellationToken);
 
+    /// <summary>
+    /// Ids of the delivered messages whose issue state is due for a check (F-04, #163): never checked,
+    /// an open issue checked before <paramref name="openCutoffUtc"/>, a closed or missing one before
+    /// <paramref name="closedCutoffUtc"/>; never checked first, then the oldest check.
+    /// </summary>
+    public Task<List<int>> GetStatusDueIdsAsync(DateTime openCutoffUtc, DateTime closedCutoffUtc, int limit, CancellationToken cancellationToken = default)
+        => _dbSet.AsNoTracking()
+            .Where(f => f.DeliveryState == FeedbackDeliveryState.Delivered && f.GitHubIssueNumber != null)
+            .Where(f => f.IssueCheckedAtUtc == null
+                || (f.IssueState == FeedbackIssueState.Open && f.IssueCheckedAtUtc <= openCutoffUtc)
+                || (f.IssueState != FeedbackIssueState.Open && f.IssueCheckedAtUtc <= closedCutoffUtc))
+            .OrderBy(f => f.IssueCheckedAtUtc != null)
+            .ThenBy(f => f.IssueCheckedAtUtc)
+            .ThenBy(f => f.Id)
+            .Select(f => f.Id)
+            .Take(limit)
+            .ToListAsync(cancellationToken);
+
+    /// <summary>The message, tracked, without its relations.</summary>
+    public Task<FeedbackMessage?> GetTrackedAsync(int id, CancellationToken cancellationToken = default)
+        => _dbSet.FirstOrDefaultAsync(f => f.Id == id, cancellationToken);
+
     /// <summary>The message, tracked, with its article.</summary>
     public Task<FeedbackMessage?> GetForDeliveryAsync(int id, CancellationToken cancellationToken = default)
         => _dbSet.Include(f => f.Article).FirstOrDefaultAsync(f => f.Id == id, cancellationToken);
