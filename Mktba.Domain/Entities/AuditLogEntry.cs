@@ -61,6 +61,24 @@ public enum AuditAction
 
     /// <summary>An admin lifted a user's block (U-10, #136).</summary>
     UserUnblocked = 14,
+
+    /// <summary>
+    /// An admin renamed a tag (A-05, #148): <see cref="AuditLogEntry.FromValue"/> → <see cref="AuditLogEntry.ToValue"/>
+    /// are the names (cut to the column's length). The directory actions name no article or user.
+    /// </summary>
+    TagRenamed = 15,
+
+    /// <summary>An admin merged a tag into another (A-05, #148): the merged tag's name → the remaining tag's.</summary>
+    TagMerged = 16,
+
+    /// <summary>An admin deleted a tag no article carried (A-05, #148): <see cref="AuditLogEntry.FromValue"/> is its name.</summary>
+    TagDeleted = 17,
+
+    /// <summary>An admin deleted a scholar opinion from the directory (A-05, #148): <see cref="AuditLogEntry.FromValue"/> is its name.</summary>
+    SchoolDeleted = 18,
+
+    /// <summary>An admin deleted a source from the directory (A-05, #148): <see cref="AuditLogEntry.FromValue"/> is its title.</summary>
+    SourceDeleted = 19,
 }
 
 /// <summary>

@@ -6214,6 +6214,30 @@
         }
       }
     },
+    "/schools/directory": {
+      "get": {
+        "tags": [
+          "Schools"
+        ],
+        "summary": "The admin's directory of schools (A-05, #148): the system schools, then every scholar opinion by name.",
+        "description": "articleCount is the number of articles (any status) whose opinions are linked to the school. System schools are listed with their Russian names and cannot be changed or deleted.",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/SchoolDirectoryEntryDto"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/schools/article/{articleId}": {
       "get": {
         "tags": [
@@ -6406,6 +6430,7 @@
           "Schools"
         ],
         "summary": "Deletes a scholar opinion and its links: admins any, others one created for their article that no other article uses.",
+        "description": "Whoever asks, an entry that articles other than the one it was created for use answers 409 school_used_by_articles (params.count) (A-05, #148); an author is told school_in_use first. System schools answer 400 system_school_delete_forbidden. The deletion is an entry of the audit log (SchoolDeleted).",
         "parameters": [
           {
             "name": "id",
@@ -6718,7 +6743,7 @@
           "Sources"
         ],
         "summary": "Deletes a directory entry that no opinion cites (admins only).",
-        "description": "A cited entry fails with source_in_use (params.count citations): remove the citations first.",
+        "description": "A cited entry fails with source_in_use (params.count citations): remove the citations first. The deletion is an entry of the audit log (SourceDeleted, A-05 #148).",
         "parameters": [
           {
             "name": "id",
@@ -6925,6 +6950,49 @@
           },
           "404": {
             "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "Tags"
+        ],
+        "summary": "Deletes a tag no article carries (admins only, A-05 #148).",
+        "description": "A tag still carried answers 409 tag_in_use with params.count (the articles): rename it or merge it instead. 404 tag_not_found. Renames, merges and deletions are entries of the audit log.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -10222,7 +10290,12 @@
           "ArticleRemarkClosed",
           "ArticleRemarkReopened",
           "UserBlocked",
-          "UserUnblocked"
+          "UserUnblocked",
+          "TagRenamed",
+          "TagMerged",
+          "TagDeleted",
+          "SchoolDeleted",
+          "SourceDeleted"
         ],
         "type": "string"
       },
@@ -12408,6 +12481,23 @@
             "type": "integer",
             "format": "int32",
             "nullable": true
+          }
+        },
+        "additionalProperties": false
+      },
+      "SchoolDirectoryEntryDto": {
+        "required": [
+          "articleCount",
+          "school"
+        ],
+        "type": "object",
+        "properties": {
+          "school": {
+            "$ref": "#/components/schemas/SchoolDto"
+          },
+          "articleCount": {
+            "type": "integer",
+            "format": "int32"
           }
         },
         "additionalProperties": false

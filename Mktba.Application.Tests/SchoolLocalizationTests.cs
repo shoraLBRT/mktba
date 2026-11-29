@@ -16,7 +16,7 @@ public class SchoolLocalizationTests : IDisposable
     public SchoolLocalizationTests()
     {
         _context = TestDbHelper.CreateInMemoryContext();
-        _service = new SchoolService(new SchoolRepository(_context), new ArticleRepository(_context));
+        _service = new SchoolService(new SchoolRepository(_context), new ArticleRepository(_context), new AuditLogRepository(_context), TimeProvider.System);
     }
 
     public void Dispose() => _context.Dispose();

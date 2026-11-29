@@ -38,6 +38,16 @@ public static class SchoolEndpoints
             .Produces<List<SchoolDto>>()
             .RequireAuthorization(Policies.CanEditArticles);
 
+        // GET /schools/directory — the admin's directory: system schools and scholar opinions with their use
+        group.MapGet("/directory", async (SchoolService service, CancellationToken ct) =>
+                Results.Ok(await service.GetDirectoryAsync(ct)))
+            .WithSummary("The admin's directory of schools (A-05, #148): the system schools, then every scholar opinion by name.")
+            .WithDescription(
+                "articleCount is the number of articles (any status) whose opinions are linked to the school. System schools "
+                + "are listed with their Russian names and cannot be changed or deleted.")
+            .Produces<List<SchoolDirectoryEntryDto>>()
+            .RequireAuthorization(Policies.CanEditAnyArticle);
+
         // GET /schools/article/{articleId} — scholar opinions an article has
         group.MapGet("/article/{articleId:int}", async (int articleId, ClaimsPrincipal user, SchoolService service, CancellationToken ct) =>
         {
@@ -92,10 +102,14 @@ public static class SchoolEndpoints
             if (await guard.CheckSchoolAsync(user, id) is { } denied)
                 return denied;
 
-            await service.DeleteCustomSchoolAsync(id, ct);
+            await service.DeleteCustomSchoolAsync(id, user.GetUserId(), ct);
             return Results.NoContent();
         })
             .WithSummary("Deletes a scholar opinion and its links: admins any, others one created for their article that no other article uses.")
+            .WithDescription(
+                "Whoever asks, an entry that articles other than the one it was created for use answers 409 "
+                + "school_used_by_articles (params.count) (A-05, #148); an author is told school_in_use first. System schools "
+                + "answer 400 system_school_delete_forbidden. The deletion is an entry of the audit log (SchoolDeleted).")
             .Produces(StatusCodes.Status204NoContent)
             .ProducesApiProblem(StatusCodes.Status400BadRequest, StatusCodes.Status403Forbidden, StatusCodes.Status404NotFound, StatusCodes.Status409Conflict)
             .RequireAuthorization(Policies.CanEditArticles);

@@ -1,3 +1,4 @@
+using System.Security.Claims;
 using Mktba.Api.Infrastructure;
 using Mktba.Application.DTOs;
 using Mktba.Application.Services;
@@ -42,13 +43,15 @@ public static class SourceEndpoints
             .ProducesApiProblem(StatusCodes.Status400BadRequest, StatusCodes.Status404NotFound)
             .RequireAuthorization(Policies.CanEditAnyArticle);
 
-        group.MapDelete("/{id:int}", async (int id, SourceService service, CancellationToken ct) =>
+        group.MapDelete("/{id:int}", async (int id, ClaimsPrincipal user, SourceService service, CancellationToken ct) =>
         {
-            await service.DeleteAsync(id, ct);
+            await service.DeleteAsync(id, user.GetUserId(), ct);
             return Results.NoContent();
         })
             .WithSummary("Deletes a directory entry that no opinion cites (admins only).")
-            .WithDescription("A cited entry fails with source_in_use (params.count citations): remove the citations first.")
+            .WithDescription(
+                "A cited entry fails with source_in_use (params.count citations): remove the citations first. "
+                + "The deletion is an entry of the audit log (SourceDeleted, A-05 #148).")
             .Produces(StatusCodes.Status204NoContent)
             .ProducesApiProblem(StatusCodes.Status400BadRequest, StatusCodes.Status404NotFound)
             .RequireAuthorization(Policies.CanEditAnyArticle);

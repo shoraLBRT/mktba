@@ -252,6 +252,10 @@ public static class AppErrors
     public static AppError SchoolInUse =>
         new("school_in_use", "Other articles use this scholar opinion; only an admin may change or delete it.");
 
+    /// <summary>A-05 (#148): a scholar opinion used by articles other than the one it was created for is not deleted, by anyone.</summary>
+    public static AppError SchoolUsedByArticles(int count) =>
+        new("school_used_by_articles", $"{count} other article(s) use this scholar opinion; it cannot be deleted.", With(("count", count)));
+
     public static AppError SchoolScholarArticleNotFound =>
         new("school_scholar_article_not_found", "The article about the scholar was not found.");
 
@@ -283,6 +287,10 @@ public static class AppErrors
 
     // Tags
     public static AppError TagNotFound => new("tag_not_found", "Tag not found.");
+
+    /// <summary>A-05 (#148): only a tag no article carries is deleted; rename or merge the others.</summary>
+    public static AppError TagInUse(int count) =>
+        new("tag_in_use", $"{count} article(s) carry the tag; rename or merge it instead.", With(("count", count)));
 
     public static AppError TagNameRequired => new("tag_name_required", "Tag name is required.");
 

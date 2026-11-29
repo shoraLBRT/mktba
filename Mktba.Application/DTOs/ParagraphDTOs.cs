@@ -29,6 +29,11 @@ namespace Mktba.Application.DTOs
     /// <summary>The Published article about a scholar, enough to link it (<c>/{slug}</c>, or <c>/{locale}/{slug}</c> outside Russian).</summary>
     public record SchoolScholarArticleDto(int Id, string Slug, string Title, string Locale);
 
+    /// <summary>One school of the admin's directory (A-05, #148).</summary>
+    /// <param name="School">The school as everywhere else (system schools with their Russian names).</param>
+    /// <param name="ArticleCount">How many articles have an opinion linked to it (any status, the trash included).</param>
+    public record SchoolDirectoryEntryDto(SchoolDto School, int ArticleCount);
+
     /// <summary>
     /// A new scholar opinion. <paramref name="Slug"/> may be left out (the server makes one);
     /// <paramref name="ArticleScopeId"/> is the article it is created for — its editors may change it

@@ -32,9 +32,17 @@ const AUDIT_ACTIONS: readonly AuditAction[] = [
   'ArticleRemarkReopened',
   'UserBlocked',
   'UserUnblocked',
+  'TagRenamed',
+  'TagMerged',
+  'TagDeleted',
+  'SchoolDeleted',
+  'SourceDeleted',
 ];
 
 const PAGE_SIZE = 50;
+
+/** The directory actions (A-05, #148): their values are names as they were, shown as they are. */
+const DIRECTORY_ACTIONS: ReadonlySet<AuditAction> = new Set<AuditAction>(['TagRenamed', 'TagMerged', 'TagDeleted', 'SchoolDeleted', 'SourceDeleted']);
 
 const isAuditAction = (value: string): value is AuditAction => (AUDIT_ACTIONS as readonly string[]).includes(value);
 
@@ -69,6 +77,7 @@ const AdminAuditLogPage = () => {
 
   const valueLabel = (entry: AuditLogEntryDto, value: string | null | undefined) => {
     if (!value) return '';
+    if (DIRECTORY_ACTIONS.has(entry.action)) return value;
     if (entry.action === 'UserRoleChanged') return locale.userRole[value as UserRole] ?? value;
     if (entry.action === 'ArticleReviewed') return locale.articleReview.verdicts[value as ArticleReviewVerdict] ?? value;
     if (entry.action === 'ArticleRemarkClosed' || entry.action === 'ArticleRemarkReopened') {
@@ -142,7 +151,7 @@ const AdminAuditLogPage = () => {
                     <td className="px-3 py-2 whitespace-nowrap text-[var(--color-ink-muted)]">
                       {entry.fromValue && entry.toValue
                         ? formatMessage(t.change, { from: valueLabel(entry, entry.fromValue), to: valueLabel(entry, entry.toValue) })
-                        : valueLabel(entry, entry.toValue)}
+                        : valueLabel(entry, DIRECTORY_ACTIONS.has(entry.action) ? entry.toValue ?? entry.fromValue : entry.toValue)}
                     </td>
                   </tr>
                 ))}

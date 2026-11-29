@@ -17,10 +17,14 @@ public class SourceService
     public const int MaxLimit = 50;
 
     private readonly SourceRepository _sources;
+    private readonly AuditLogRepository _auditLog;
+    private readonly TimeProvider _clock;
 
-    public SourceService(SourceRepository sources)
+    public SourceService(SourceRepository sources, AuditLogRepository auditLog, TimeProvider clock)
     {
         _sources = sources;
+        _auditLog = auditLog;
+        _clock = clock;
     }
 
     /// <summary>Entries whose title or author contains <paramref name="query"/>, by title.</summary>
@@ -57,7 +61,8 @@ public class SourceService
     /// <summary>Deletes an entry nothing cites. A cited one is refused: remove the citations first.</summary>
     /// <exception cref="NotFoundException">No such entry.</exception>
     /// <exception cref="ValidationException">source_in_use.</exception>
-    public async Task DeleteAsync(int id, CancellationToken cancellationToken = default)
+    /// <param name="actorId">The admin deleting, recorded in the audit log (A-05, #148).</param>
+    public async Task DeleteAsync(int id, int? actorId = null, CancellationToken cancellationToken = default)
     {
         var source = await _sources.GetByIdAsync(id) ?? throw new NotFoundException(AppErrors.SourceNotFound(id));
         var citations = await _sources.CountCitationsAsync(id, cancellationToken);
@@ -67,6 +72,7 @@ public class SourceService
         }
 
         await _sources.DeleteAsync(source);
+        _auditLog.Add(DirectoryAudit.Entry(AuditAction.SourceDeleted, actorId, _clock.GetUtcNow().UtcDateTime, source.Title));
         await _sources.SaveChangesAsync();
     }
 

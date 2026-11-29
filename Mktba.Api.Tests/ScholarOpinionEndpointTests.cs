@@ -115,6 +115,49 @@ public abstract class ScholarOpinionEndpointTests
     }
 
     [Fact]
+    public async Task GivenTheAdminDirectory_WhenRead_ThenSystemSchoolsComeFirstAndEachEntryHasItsArticleCount()
+    {
+        var (admin, _) = await RoleClients.CreateAsync(_factory, UserRole.Admin);
+        var first = await CreateArticleAsync(admin, "Статья для справочника");
+        var school = await CreateSchoolAsync(admin, new SchoolCreateDto(null, $"Справочник {Guid.NewGuid():N}", "Спр", first.Id, "Учёный"));
+        await CreateArticleAsync(admin, "Первая статья, которая его использует", school.Id);
+        await CreateArticleAsync(admin, "Вторая статья, которая его использует", school.Id);
+
+        var directory = await admin.GetFromJsonAsync<List<SchoolDirectoryEntryDto>>("/schools/directory", ApiJson.Options);
+
+        directory!.Take(4).Should().OnlyContain(entry => entry.School.IsSystem);
+        directory!.Skip(4).Should().OnlyContain(entry => !entry.School.IsSystem);
+        directory!.Single(entry => entry.School.Id == school.Id).ArticleCount.Should().Be(2);
+    }
+
+    [Fact]
+    public async Task GivenAnEntryOtherArticlesUse_WhenAnAdminDeletesIt_ThenRefusedUntilOnlyItsOwnArticleUsesIt()
+    {
+        var (admin, adminId) = await RoleClients.CreateAsync(_factory, UserRole.Admin);
+        var own = await CreateArticleAsync(admin, "Статья, для которой создано мнение");
+        var name = $"Удаляемое {Guid.NewGuid():N}";
+        var school = await CreateSchoolAsync(admin, new SchoolCreateDto(null, name, "Уд", own.Id, "Учёный"));
+        await CreateArticleAsync(admin, "Своя статья с мнением", school.Id);
+        var unscoped = await CreateSchoolAsync(admin, new SchoolCreateDto(null, $"Без статьи {Guid.NewGuid():N}", "БС", null));
+        await CreateArticleAsync(admin, "Статья с мнением без своей статьи", unscoped.Id);
+
+        var refused = await admin.DeleteAsync($"/schools/{unscoped.Id}");
+        refused.StatusCode.Should().Be(HttpStatusCode.Conflict);
+        (await ApiJson.ReadCodeAsync(refused)).Should().Be("school_used_by_articles");
+
+        // Created for «own», used by another article: refused for an admin too.
+        (await admin.DeleteAsync($"/schools/{school.Id}")).StatusCode.Should().Be(HttpStatusCode.Conflict);
+
+        var unused = await CreateSchoolAsync(admin, new SchoolCreateDto(null, name + " 2", "Уд", own.Id, "Учёный"));
+        (await admin.DeleteAsync($"/schools/{unused.Id}")).StatusCode.Should().Be(HttpStatusCode.NoContent);
+        var log = await admin.GetFromJsonAsync<AuditLogPageDto>($"/audit-log?action=SchoolDeleted&actorId={adminId}", ApiJson.Options);
+        log!.Items.Should().ContainSingle().Which.FromValue.Should().Be(DirectoryAuditName(name + " 2"));
+    }
+
+    /// <summary>The name as the audit log stores it: cut to 32 characters with an ellipsis.</summary>
+    private static string DirectoryAuditName(string name) => name.Length <= 32 ? name : name[..31] + "…";
+
+    [Fact]
     public async Task GivenBadFields_WhenCreatingOrChanging_ThenAnswers400WithTheCode()
     {
         var (admin, _) = await RoleClients.CreateAsync(_factory, UserRole.Admin);

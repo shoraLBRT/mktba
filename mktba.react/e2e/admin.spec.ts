@@ -531,6 +531,44 @@ test('an author inserts an ayah citing a directory entry, and readers see the bl
   }
 });
 
+test('an admin adds a scholar opinion under «Справочники» and deletes it, and the deletion is in the audit log (A-05)', async ({ page, request }) => {
+  const name = `E2E учёный ${Date.now()}`;
+  const login = await request.post(`${API_URL}/auth/login`, { data: adminCredentials() });
+  const { accessToken } = await login.json() as { accessToken: string };
+  const headers = { Authorization: `Bearer ${accessToken}` };
+  await logIn(page);
+
+  try {
+    await page.goto('/admin/directories');
+    await expect(page).toHaveURL(/\/admin\/directories\/tags$/);
+    const tabs = page.getByRole('navigation', { name: 'Справочники' });
+    await tabs.getByRole('link', { name: 'Школы и учёные' }).click();
+    await expect(page.getByRole('heading', { name: 'Школы и учёные', level: 1 })).toBeVisible();
+
+    const form = page.getByRole('form', { name: 'Новое мнение учёного' });
+    await form.getByLabel('Название', { exact: true }).fill(name);
+    await form.getByLabel('Короткое название (вкладка)').fill('E2E');
+    await form.getByRole('button', { name: 'Добавить' }).click();
+    await expect(page.getByText(`Мнение учёного добавлено: «${name}».`)).toBeVisible();
+
+    const row = page.getByRole('form', { name: `Мнение учёного «${name}»` });
+    page.once('dialog', (dialog) => void dialog.accept());
+    await row.getByRole('button', { name: 'Удалить' }).click();
+    await expect(page.getByText(`Мнение учёного удалено: «${name}».`)).toBeVisible();
+    await expect(row).toHaveCount(0);
+
+    const log = await request.get(`${API_URL}/audit-log?action=SchoolDeleted`, { headers });
+    const { items } = await log.json() as { items: { fromValue: string | null }[] };
+    expect(items.map((item) => item.fromValue)).toContain(name);
+  } finally {
+    const directory = await request.get(`${API_URL}/schools/directory`, { headers });
+    const entries = await directory.json() as { school: { id: number; name: string } }[];
+    for (const entry of entries.filter((candidate) => candidate.school.name === name)) {
+      await request.delete(`${API_URL}/schools/${entry.school.id}`, { headers });
+    }
+  }
+});
+
 test('an author uploads a captioned image and makes a table, and readers see a figure and a table (U-08, E-07)', async ({ page }) => {
   const stamp = Date.now();
   const title = `E2E картинка ${stamp}`;

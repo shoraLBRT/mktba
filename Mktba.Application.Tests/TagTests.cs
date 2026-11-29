@@ -29,7 +29,7 @@ public class TagTests : IDisposable
         uow.SaveChangesAsync().Returns(_ => _context.SaveChangesAsync());
         _content = new ArticleContentService(articleRepo, new ParagraphRepository(_context), uow, tagRepo, new ArticleDraftRepository(_context), TimeProvider.System);
         _revisions = new ArticleRevisionService(articleRepo, _content);
-        _tags = new TagService(tagRepo, articleRepo, uow);
+        _tags = new TagService(tagRepo, articleRepo, uow, new AuditLogRepository(_context), TimeProvider.System);
     }
 
     public void Dispose() => _context.Dispose();
@@ -223,6 +223,55 @@ public class TagTests : IDisposable
         (await acrossLanguages.Should().ThrowAsync<ValidationException>()).Which.Error.Code.Should().Be("tag_merge_locale_mismatch");
         (await intoItself.Should().ThrowAsync<ValidationException>()).Which.Error.Code.Should().Be("tag_merge_into_itself");
         (await intoMissing.Should().ThrowAsync<NotFoundException>()).Which.Error.Code.Should().Be("tag_not_found");
+    }
+
+    [Fact]
+    public async Task GivenATagNoArticleCarries_WhenDeleted_ThenItIsGoneAndTheAuditLogNamesIt()
+    {
+        var id = await CreateAsync("Намаз", ["Фикх", "Пост"]);
+        await SaveTagsAsync(id, ["Фикх"]);
+        var unused = await TagAsync("post");
+        var carried = await TagAsync("fikkh");
+
+        await _tags.DeleteAsync(unused.Id, actorId: 7);
+        var stillCarried = () => _tags.DeleteAsync(carried.Id, actorId: 7);
+        var missing = () => _tags.DeleteAsync(999);
+
+        (await _context.Tags.AnyAsync(t => t.Id == unused.Id)).Should().BeFalse();
+        var refused = (await stillCarried.Should().ThrowAsync<ConflictException>()).Which.Error;
+        refused.Code.Should().Be("tag_in_use");
+        refused.Params.Should().Contain("count", 1);
+        (await missing.Should().ThrowAsync<NotFoundException>()).Which.Error.Code.Should().Be("tag_not_found");
+        var entry = await _context.AuditLogEntries.SingleAsync();
+        entry.Should().BeEquivalentTo(new { Action = AuditAction.TagDeleted, ActorId = (int?)7, FromValue = "Пост", ToValue = (string?)null });
+    }
+
+    [Fact]
+    public async Task GivenARenameAndAMerge_WhenDone_ThenEachIsAnAuditEntryFromTheOldNameToTheNew()
+    {
+        await CreateAsync("Первая", ["Намаз", "Фикх"]);
+        var fiqh = await TagAsync("fikkh");
+        var prayer = await TagAsync("namaz");
+
+        await _tags.RenameAsync(fiqh.Id, new TagRenameDto("Исламское право", null), actorId: 3);
+        await _tags.RenameAsync(fiqh.Id, new TagRenameDto("Исламское право", "fiqh"), actorId: 3);
+        await _tags.MergeAsync(prayer.Id, new TagMergeDto(fiqh.Id), actorId: 3);
+
+        var entries = await _context.AuditLogEntries.OrderBy(e => e.Id).ToListAsync();
+        entries.Select(e => (e.Action, e.ActorId, e.FromValue, e.ToValue)).Should().Equal(
+            (AuditAction.TagRenamed, (int?)3, "Фикх", "Исламское право"),
+            (AuditAction.TagMerged, (int?)3, "Намаз", "Исламское право"));
+    }
+
+    [Fact]
+    public void GivenANameLongerThanTheAuditColumn_WhenRecorded_ThenItIsCutWithAnEllipsis()
+    {
+        var name = new string('я', 40);
+
+        var cut = DirectoryAudit.Cut(name);
+
+        cut.Should().HaveLength(Infrastructure.Data.MktbaDbContext.AuditValueMaxLength).And.EndWith("…");
+        DirectoryAudit.Cut("Фикх").Should().Be("Фикх");
     }
 
     [Fact]

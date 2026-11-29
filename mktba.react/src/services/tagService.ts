@@ -28,3 +28,8 @@ export const mergeTag = async (id: number, dto: TagMergeDto): Promise<TagDto> =>
   const response = await apiClient.post<TagDto>(`/tags/${id}/merge`, dto);
   return response.data;
 };
+
+/** Deletes a tag no article carries (A-05, #148); a carried one is refused with `tag_in_use`. */
+export const deleteTag = async (id: number): Promise<void> => {
+  await apiClient.delete(`/tags/${id}`);
+};

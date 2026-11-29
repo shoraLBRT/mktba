@@ -1,3 +1,4 @@
+using System.Security.Claims;
 using Mktba.Api.Infrastructure;
 using Mktba.Application.DTOs;
 using Mktba.Application.Services;
@@ -35,8 +36,8 @@ public static class TagEndpoints
             .Produces<TagPageDto>()
             .ProducesApiProblem(StatusCodes.Status400BadRequest, StatusCodes.Status404NotFound);
 
-        group.MapPut("/{id:int}", async (int id, TagRenameDto dto, TagService service, CancellationToken ct) =>
-                Results.Ok(await service.RenameAsync(id, dto, ct)))
+        group.MapPut("/{id:int}", async (int id, TagRenameDto dto, ClaimsPrincipal user, TagService service, CancellationToken ct) =>
+                Results.Ok(await service.RenameAsync(id, dto, user.GetUserId(), ct)))
             .WithSummary("Renames a tag on every article carrying it (admins only).")
             .WithDescription(
                 NameErrors + " A name another tag of the language has (ignoring case, ё as е) answers 400 tag_name_taken with "
@@ -47,8 +48,8 @@ public static class TagEndpoints
             .ProducesApiProblem(StatusCodes.Status400BadRequest, StatusCodes.Status404NotFound)
             .RequireAuthorization(Policies.CanEditAnyArticle);
 
-        group.MapPost("/{id:int}/merge", async (int id, TagMergeDto dto, TagService service, CancellationToken ct) =>
-                Results.Ok(await service.MergeAsync(id, dto, ct)))
+        group.MapPost("/{id:int}/merge", async (int id, TagMergeDto dto, ClaimsPrincipal user, TagService service, CancellationToken ct) =>
+                Results.Ok(await service.MergeAsync(id, dto, user.GetUserId(), ct)))
             .WithSummary("Merges a tag into another and deletes it (admins only).")
             .WithDescription(
                 "Every article carrying the tag carries intoTagId instead, at the same place; the answer is the remaining tag. "
@@ -56,6 +57,19 @@ public static class TagEndpoints
                 + "No revision is written and updatedAt does not change.")
             .Produces<TagDto>()
             .ProducesApiProblem(StatusCodes.Status400BadRequest, StatusCodes.Status404NotFound)
+            .RequireAuthorization(Policies.CanEditAnyArticle);
+
+        group.MapDelete("/{id:int}", async (int id, ClaimsPrincipal user, TagService service, CancellationToken ct) =>
+            {
+                await service.DeleteAsync(id, user.GetUserId(), ct);
+                return Results.NoContent();
+            })
+            .WithSummary("Deletes a tag no article carries (admins only, A-05 #148).")
+            .WithDescription(
+                "A tag still carried answers 409 tag_in_use with params.count (the articles): rename it or merge it instead. "
+                + "404 tag_not_found. Renames, merges and deletions are entries of the audit log.")
+            .Produces(StatusCodes.Status204NoContent)
+            .ProducesApiProblem(StatusCodes.Status404NotFound, StatusCodes.Status409Conflict)
             .RequireAuthorization(Policies.CanEditAnyArticle);
 
         return builder;
