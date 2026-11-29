@@ -23,6 +23,26 @@ export const gotoHydrated = async (page: Page, url: string) => {
   await expect(page.locator('html')).toHaveAttribute('data-hydrated', 'true');
 };
 
+/**
+ * Collects the page's CSP violations (X-06b, #267): the browser's own console messages ("Refused to …
+ * Content Security Policy …", report-only ones included) and every `securitypolicyviolation` event.
+ * Call it before the first `goto`; `expectNoCspViolations()` fails the test on any violation so far.
+ */
+export const watchCspViolations = async (page: Page) => {
+  const violations: string[] = [];
+  page.on('console', (message) => {
+    if (/Content Security Policy|securitypolicyviolation/i.test(message.text())) violations.push(message.text());
+  });
+  // A string: the e2e tsconfig has no DOM types.
+  await page.addInitScript(`document.addEventListener('securitypolicyviolation', (event) => {
+    console.error('securitypolicyviolation: ' + event.effectiveDirective + ' blocked ' + (event.blockedURI || 'inline') + ' on ' + event.documentURI);
+  });`);
+  return {
+    violations,
+    expectNoCspViolations: () => expect(violations, 'CSP violations').toEqual([]),
+  };
+};
+
 export const logIn = async (page: Page) => {
   const { email, password } = adminCredentials();
   await page.goto('/admin/login');

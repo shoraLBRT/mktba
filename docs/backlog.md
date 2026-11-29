@@ -341,6 +341,7 @@
 - [#158](https://github.com/shoraLBRT/mktba/issues/158) — X-04. Резервные копии БД
 - [#159](https://github.com/shoraLBRT/mktba/issues/159) — X-05. Наблюдаемость
 - [#160](https://github.com/shoraLBRT/mktba/issues/160) — X-06. Заголовки безопасности
+- [#267](https://github.com/shoraLBRT/mktba/issues/267) — X-06b. Строгая CSP для скриптов (nonce)
 - [#161](https://github.com/shoraLBRT/mktba/issues/161) — X-07. Интеграционные тесты API
 - [#162](https://github.com/shoraLBRT/mktba/issues/162) — X-08. Фоновые задачи
 

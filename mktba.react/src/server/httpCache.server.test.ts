@@ -29,6 +29,25 @@ describe('HTTP caching of pages (O-15)', () => {
     expect(changed.headers.get('ETag')).not.toBe(etag);
   });
 
+  it('keeps the ETag of a page across CSP nonces, and sends no CSP with a 304 (X-06b)', async () => {
+    const withNonce = (nonce: string) =>
+      page(`<script nonce="${nonce}">hydrate()</script>`, 200, { 'Content-Security-Policy': `script-src 'nonce-${nonce}'` });
+    const first = await applyHttpCaching(get('/salat'), withNonce('AAAA1111'), 'AAAA1111');
+    const etag = first.headers.get('ETag')!;
+    expect(await first.text()).toBe('<script nonce="AAAA1111">hydrate()</script>');
+
+    const second = await applyHttpCaching(get('/salat'), withNonce('BBBB2222'), 'BBBB2222');
+    expect(second.headers.get('ETag')).toBe(etag);
+    expect(second.headers.get('Content-Security-Policy')).toBe("script-src 'nonce-BBBB2222'");
+
+    const revalidated = await applyHttpCaching(get('/salat', { 'If-None-Match': etag }), withNonce('CCCC3333'), 'CCCC3333');
+    expect(revalidated.status).toBe(304);
+    expect(revalidated.headers.get('Content-Security-Policy')).toBeNull();
+
+    const edited = await applyHttpCaching(get('/salat'), page('<script nonce="DDDD4444">hydrate(2)</script>'), 'DDDD4444');
+    expect(edited.headers.get('ETag')).not.toBe(etag);
+  });
+
   it('differs between the colour themes, which render a different <html>', async () => {
     expect(await weakEtag(new TextEncoder().encode('<html data-theme="dark">').buffer as ArrayBuffer)).not.toBe(
       await weakEtag(new TextEncoder().encode('<html>').buffer as ArrayBuffer),

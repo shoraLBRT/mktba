@@ -1,3 +1,5 @@
+import { CSP_HEADERS } from './securityHeaders.server';
+
 /**
  * HTTP caching of the site's pages and `.data` requests (O-15, #157; defaults chosen by the agent, open
  * for the owner in #157), applied in `entry.server.tsx`. Resource routes (robots.txt, the sitemaps, the
@@ -12,6 +14,11 @@
  * is the same for every reader except the colour theme (the `mktba.theme` cookie, `<html data-theme>`),
  * hence `Vary: Cookie`; the signed-in state never reaches the server render (the session lives in the
  * browser, `/admin/*` is client-only), and the cookie consent is in `localStorage`.
+ *
+ * A page carries a fresh CSP nonce on every response (X-06b, #267), so the hash is taken with the
+ * nonce cut out ({@link etagBody}): the same page gets the same ETag on every request. A 304 carries no
+ * CSP header: the browser keeps the headers of its stored page for the headers a 304 leaves out, and
+ * its stored page's scripts carry the stored policy's nonce, not this response's.
  *
  * Sign-in, accounts and the admin ({@link PRIVATE_PATHS}), errors (4xx, 5xx) and non-GET requests get
  * `no-store` (unless a route set its own); redirects keep whatever they carry.
@@ -45,6 +52,14 @@ export const weakEtag = async (body: ArrayBuffer): Promise<string> => {
   return `W/"${base64}"`;
 };
 
+/** The bytes the ETag of `body` is taken from: `body` without the response's CSP nonce. */
+export const etagBody = (body: ArrayBuffer, nonce?: string): ArrayBuffer => {
+  if (!nonce) return body;
+  const text = new TextDecoder().decode(body);
+  if (!text.includes(nonce)) return body;
+  return new TextEncoder().encode(text.replaceAll(nonce, '')).buffer as ArrayBuffer;
+};
+
 /** Whether an `If-None-Match` header matches `etag` by the weak comparison (RFC 9110 §13.1.2). */
 export const matchesEtag = (ifNoneMatch: string | null, etag: string): boolean => {
   if (!ifNoneMatch) return false;
@@ -54,9 +69,9 @@ export const matchesEtag = (ifNoneMatch: string | null, etag: string): boolean =
 
 /**
  * Sets the caching headers on the response to `request`, as above. A revalidatable 200 is read whole
- * (the bytes are hashed) and answered 304 when the request's `If-None-Match` matches.
+ * (the bytes, without `nonce`, are hashed) and answered 304 when the request's `If-None-Match` matches.
  */
-export const applyHttpCaching = async (request: Request, response: Response): Promise<Response> => {
+export const applyHttpCaching = async (request: Request, response: Response, nonce?: string): Promise<Response> => {
   const { status } = response;
   if (status >= 300 && status < 400) return response;
   const headers = new Headers(response.headers);
@@ -67,13 +82,14 @@ export const applyHttpCaching = async (request: Request, response: Response): Pr
   }
 
   const body = await response.arrayBuffer();
-  const etag = await weakEtag(body);
+  const etag = await weakEtag(etagBody(body, nonce));
   headers.set('ETag', etag);
   headers.set('Cache-Control', PAGE_CACHE_CONTROL);
   headers.append('Vary', 'Cookie');
   if (matchesEtag(request.headers.get('If-None-Match'), etag)) {
     headers.delete('Content-Type');
     headers.delete('Content-Length');
+    for (const name of CSP_HEADERS) headers.delete(name);
     return new Response(null, { status: 304, headers });
   }
   return new Response(body, { status, headers });
