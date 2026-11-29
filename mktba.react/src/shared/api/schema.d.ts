@@ -254,6 +254,65 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/admin/ai-style/stream": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Streams the AI's styled version of one text as server-sent events (E-17, #147).
+         * @description Events: delta {text} for each piece, then done {} or error {code, params}. The provider's settings are checked before anything is sent: 400 ai_text_required, ai_provider_not_configured, ai_disabled or ai_provider_request_failed. A provider that stops mid-answer ends the stream with error ai_provider_stream_interrupted; an answer without text with error ai_provider_empty_response.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["AiStyleRequestDto"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Bad Request */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ApiProblemDetails"];
+                    };
+                };
+                /** @description Too Many Requests */
+                429: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ApiProblemDetails"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/admin/ai-check": {
         parameters: {
             query?: never;
