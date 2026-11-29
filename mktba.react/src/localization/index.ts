@@ -19,6 +19,7 @@ export const dictionaries = loadedDictionaries as typeof loadedDictionaries & {
     & { siteAnalytics: typeof import('./locales/ru/admin/siteAnalytics.json') }
     & { authorDashboard: typeof import('./locales/ru/admin/authorDashboard.json') }
     & { searchAnalytics: typeof import('./locales/ru/admin/searchAnalytics.json') }
+    & { searchVisibility: typeof import('./locales/ru/admin/searchVisibility.json') }
     & { contentAnalytics: typeof import('./locales/ru/admin/contentAnalytics.json') }
     & { articleAnalytics: typeof import('./locales/ru/admin/articleAnalytics.json') }
     & { analyticsTools: typeof import('./locales/ru/admin/analyticsTools.json') }

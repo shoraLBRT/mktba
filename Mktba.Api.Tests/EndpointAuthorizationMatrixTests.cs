@@ -200,6 +200,9 @@ public abstract class EndpointAuthorizationMatrixTests
         ["GET /analytics/me"] = Policies.CanEditArticles,
         // N-09 (#103): one article's statistics; the per-article check (admin, author, co-author) is RequireArticleAccess.
         ["GET /analytics/articles/{id:int}"] = Policies.CanEditArticles,
+        // N-10 (#152): search visibility from Yandex Webmaster and Search Console; per article as N-09.
+        ["GET /analytics/search-visibility"] = Policies.CanViewSiteAnalytics,
+        ["GET /analytics/articles/{id:int}/search-visibility"] = Policies.CanEditArticles,
     };
 
     private readonly MktbaApiFactory _factory;

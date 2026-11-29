@@ -10,6 +10,7 @@ import { articleHref } from '../../shared/slug';
 import { Card } from '../../shared/ui/Card';
 import { BarChart } from './BarChart';
 import { DepthBars } from './AuthorAnalyticsSection';
+import { ArticleSearchVisibilityCard } from './SearchVisibilitySection';
 import { CardHeading, ComparisonNote, CsvButton, Freshness, PeriodPicker, SchoolShares, StatCard } from './analyticsParts';
 import { ANALYTICS_PERIODS, SECONDARY_COLOR, VIEWS_COLOR, dailyGeometry, formatDay, share } from './analyticsFormat';
 import { periodFromSearch, periodKey } from './analyticsPeriod';
@@ -156,7 +157,12 @@ const AdminArticleAnalyticsPage: React.FC = () => {
     if (unavailable) return <p className="text-sm text-[var(--color-ink-muted)]" data-testid={TEST_IDS.unavailable}>{t.notFound}</p>;
     if (query.isError) return <p className="text-sm text-red-700">{t.loadFailed}</p>;
     if (!query.data) return <p className="text-sm text-[var(--color-ink-muted)]">{t.loading}</p>;
-    return <AnalyticsBody data={query.data} />;
+    return (
+      <>
+        <AnalyticsBody data={query.data} />
+        <ArticleSearchVisibilityCard articleId={articleId} period={period} />
+      </>
+    );
   };
 
   const data = unavailable ? undefined : query.data;

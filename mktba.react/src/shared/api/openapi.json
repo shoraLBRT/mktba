@@ -732,6 +732,149 @@
         }
       }
     },
+    "/analytics/search-visibility": {
+      "get": {
+        "tags": [
+          "Analytics"
+        ],
+        "summary": "How the site shows in Yandex and Google search over the last days: impressions, clicks, CTR, position, top queries and pages.",
+        "description": "Imported once a day from Yandex Webmaster and Google Search Console, each only when its credentials are set (connected false otherwise; demo true when the numbers are generated test data). The engines publish a day or two late, so the newest days of a period may be missing (lastImportedDay). The period: days (30 by default, kept within 1 to 365) ending today (UTC), or from and to (yyyy-MM-dd, both included; to missing or later than today is today, from missing is days before to; 400 analytics_period_invalid when from is after to, analytics_period_too_long beyond 365 days). engines: Yandex, then Google. totals come from the engine's own totals; topQueries and topPages: the twenty with the most impressions, each page with the article at its path (articleId, title) when there is one. ctr is clicks per impression (0 to 1); position is the average position, weighted by impressions. previous: the totals of as many days just before the period, to compare with.",
+        "parameters": [
+          {
+            "name": "days",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          },
+          {
+            "name": "from",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          },
+          {
+            "name": "to",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SearchVisibilityDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/analytics/articles/{id}/search-visibility": {
+      "get": {
+        "tags": [
+          "Analytics"
+        ],
+        "summary": "How one article's pages show in Yandex and Google search over the last days.",
+        "description": "Who may read it as for /analytics/articles/{id}. Summed over every path the article had when a day was imported (its slug and old slugs). The period: days (30 by default, kept within 1 to 365) ending today (UTC), or from and to (yyyy-MM-dd, both included; to missing or later than today is today, from missing is days before to; 400 analytics_period_invalid when from is after to, analytics_period_too_long beyond 365 days). engines: Yandex, then Google, with connected and demo as in /analytics/search-visibility. previous: the totals of as many days just before the period, to compare with.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          },
+          {
+            "name": "days",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          },
+          {
+            "name": "from",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          },
+          {
+            "name": "to",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ArticleSearchVisibilityDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/articles/{articleId}/comments": {
       "get": {
         "tags": [
@@ -9888,6 +10031,69 @@
         },
         "additionalProperties": false
       },
+      "ArticleSearchEngineVisibilityDto": {
+        "required": [
+          "connected",
+          "demo",
+          "engine",
+          "previous",
+          "totals"
+        ],
+        "type": "object",
+        "properties": {
+          "engine": {
+            "$ref": "#/components/schemas/SearchEngine"
+          },
+          "connected": {
+            "type": "boolean"
+          },
+          "demo": {
+            "type": "boolean"
+          },
+          "totals": {
+            "$ref": "#/components/schemas/SearchVisibilityTotalsDto"
+          },
+          "previous": {
+            "$ref": "#/components/schemas/SearchVisibilityTotalsDtoAnalyticsPreviousPeriodDto"
+          }
+        },
+        "additionalProperties": false
+      },
+      "ArticleSearchVisibilityDto": {
+        "required": [
+          "articleId",
+          "days",
+          "engines",
+          "from",
+          "to"
+        ],
+        "type": "object",
+        "properties": {
+          "articleId": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "days": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "from": {
+            "type": "string",
+            "format": "date"
+          },
+          "to": {
+            "type": "string",
+            "format": "date"
+          },
+          "engines": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ArticleSearchEngineVisibilityDto"
+            }
+          }
+        },
+        "additionalProperties": false
+      },
       "ArticleSeoDto": {
         "required": [
           "noIndex"
@@ -13317,6 +13523,65 @@
         },
         "additionalProperties": false
       },
+      "SearchEngine": {
+        "enum": [
+          "Yandex",
+          "Google"
+        ],
+        "type": "string"
+      },
+      "SearchEngineVisibilityDto": {
+        "required": [
+          "connected",
+          "demo",
+          "engine",
+          "previous",
+          "topPages",
+          "topQueries",
+          "totals"
+        ],
+        "type": "object",
+        "properties": {
+          "engine": {
+            "$ref": "#/components/schemas/SearchEngine"
+          },
+          "connected": {
+            "type": "boolean"
+          },
+          "demo": {
+            "type": "boolean"
+          },
+          "lastImportedDay": {
+            "type": "string",
+            "format": "date",
+            "nullable": true
+          },
+          "importedAtUtc": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "totals": {
+            "$ref": "#/components/schemas/SearchVisibilityTotalsDto"
+          },
+          "previous": {
+            "$ref": "#/components/schemas/SearchVisibilityTotalsDtoAnalyticsPreviousPeriodDto"
+          },
+          "topQueries": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SearchVisibilityQueryDto"
+            }
+          },
+          "topPages": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SearchVisibilityPageDto"
+            }
+          }
+        },
+        "additionalProperties": false
+      },
       "SearchQueryTotalDto": {
         "required": [
           "query",
@@ -13437,6 +13702,159 @@
           },
           "match": {
             "type": "boolean"
+          }
+        },
+        "additionalProperties": false
+      },
+      "SearchVisibilityDto": {
+        "required": [
+          "days",
+          "engines",
+          "from",
+          "to"
+        ],
+        "type": "object",
+        "properties": {
+          "days": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "from": {
+            "type": "string",
+            "format": "date"
+          },
+          "to": {
+            "type": "string",
+            "format": "date"
+          },
+          "engines": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SearchEngineVisibilityDto"
+            }
+          }
+        },
+        "additionalProperties": false
+      },
+      "SearchVisibilityPageDto": {
+        "required": [
+          "clicks",
+          "impressions",
+          "path"
+        ],
+        "type": "object",
+        "properties": {
+          "path": {
+            "type": "string"
+          },
+          "articleId": {
+            "type": "integer",
+            "format": "int32",
+            "nullable": true
+          },
+          "title": {
+            "type": "string",
+            "nullable": true
+          },
+          "impressions": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "clicks": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "ctr": {
+            "type": "number",
+            "format": "double",
+            "nullable": true
+          },
+          "position": {
+            "type": "number",
+            "format": "double",
+            "nullable": true
+          }
+        },
+        "additionalProperties": false
+      },
+      "SearchVisibilityQueryDto": {
+        "required": [
+          "clicks",
+          "impressions",
+          "query"
+        ],
+        "type": "object",
+        "properties": {
+          "query": {
+            "type": "string"
+          },
+          "impressions": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "clicks": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "ctr": {
+            "type": "number",
+            "format": "double",
+            "nullable": true
+          },
+          "position": {
+            "type": "number",
+            "format": "double",
+            "nullable": true
+          }
+        },
+        "additionalProperties": false
+      },
+      "SearchVisibilityTotalsDto": {
+        "required": [
+          "clicks",
+          "impressions"
+        ],
+        "type": "object",
+        "properties": {
+          "impressions": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "clicks": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "ctr": {
+            "type": "number",
+            "format": "double",
+            "nullable": true
+          },
+          "position": {
+            "type": "number",
+            "format": "double",
+            "nullable": true
+          }
+        },
+        "additionalProperties": false
+      },
+      "SearchVisibilityTotalsDtoAnalyticsPreviousPeriodDto": {
+        "required": [
+          "from",
+          "to",
+          "totals"
+        ],
+        "type": "object",
+        "properties": {
+          "from": {
+            "type": "string",
+            "format": "date"
+          },
+          "to": {
+            "type": "string",
+            "format": "date"
+          },
+          "totals": {
+            "$ref": "#/components/schemas/SearchVisibilityTotalsDto"
           }
         },
         "additionalProperties": false

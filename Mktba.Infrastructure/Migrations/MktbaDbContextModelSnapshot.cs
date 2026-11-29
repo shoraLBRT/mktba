@@ -1757,6 +1757,83 @@ namespace Mktba.Infrastructure.Migrations
                     b.ToTable("SchoolTranslations");
                 });
 
+            modelBuilder.Entity("Mktba.Domain.Entities.SearchVisibilityDay", b =>
+                {
+                    b.Property<string>("Engine")
+                        .HasMaxLength(16)
+                        .HasColumnType("character varying(16)");
+
+                    b.Property<DateOnly>("Day")
+                        .HasColumnType("date");
+
+                    b.Property<long>("Clicks")
+                        .HasColumnType("bigint");
+
+                    b.Property<DateTime>("ImportedAtUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<long>("Impressions")
+                        .HasColumnType("bigint");
+
+                    b.Property<double?>("Position")
+                        .HasColumnType("double precision");
+
+                    b.HasKey("Engine", "Day");
+
+                    b.HasIndex("Day");
+
+                    b.ToTable("SearchVisibilityDays");
+                });
+
+            modelBuilder.Entity("Mktba.Domain.Entities.SearchVisibilityRow", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<long>("Id"));
+
+                    b.Property<int?>("ArticleId")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("Clicks")
+                        .HasColumnType("integer");
+
+                    b.Property<DateOnly>("Day")
+                        .HasColumnType("date");
+
+                    b.Property<string>("Engine")
+                        .IsRequired()
+                        .HasMaxLength(16)
+                        .HasColumnType("character varying(16)");
+
+                    b.Property<int>("Impressions")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("Kind")
+                        .IsRequired()
+                        .HasMaxLength(16)
+                        .HasColumnType("character varying(16)");
+
+                    b.Property<double?>("Position")
+                        .HasColumnType("double precision");
+
+                    b.Property<string>("Text")
+                        .IsRequired()
+                        .HasMaxLength(512)
+                        .HasColumnType("character varying(512)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("Day");
+
+                    b.HasIndex("ArticleId", "Day");
+
+                    b.HasIndex("Engine", "Day", "Kind");
+
+                    b.ToTable("SearchVisibilityRows");
+                });
+
             modelBuilder.Entity("Mktba.Domain.Entities.SiteSettings", b =>
                 {
                     b.Property<int>("Id")

@@ -15,6 +15,7 @@ using Mktba.Application.Services.Analytics;
 using Mktba.Application.Services.Email;
 using Mktba.Application.Services.Feedback;
 using Mktba.Application.Services.IndexNow;
+using Mktba.Application.Services.SearchVisibility;
 using Mktba.Infrastructure.Data;
 using Mktba.Infrastructure.Storage;
 
@@ -138,6 +139,13 @@ public class MktbaApiFactory : WebApplicationFactory<Program>
             services.RemoveAll<IIndexNowClient>();
             services.AddSingleton(IndexNowClient ?? new NoIndexNowClient());
 
+            // Nor Yandex Webmaster or Search Console (N-10, #152): the test's engines, or none connected.
+            services.RemoveAll<ISearchVisibilityProvider>();
+            foreach (var provider in SearchVisibilityProviders)
+            {
+                services.AddSingleton(provider);
+            }
+
             // The search needs PostgreSQL: a search event's result count comes from SearchResults.
             services.RemoveAll<ISearchResultCounter>();
             services.AddSingleton<ISearchResultCounter>(new StubSearchResultCounter(this));
@@ -160,6 +168,9 @@ public class MktbaApiFactory : WebApplicationFactory<Program>
 
     /// <summary>A stand-in IndexNow endpoint; null (the default) refuses every send.</summary>
     internal IIndexNowClient? IndexNowClient { get; init; }
+
+    /// <summary>The search engines the API sees as connected (N-10, #152); none by default.</summary>
+    internal IReadOnlyList<ISearchVisibilityProvider> SearchVisibilityProviders { get; init; } = [];
 
     /// <summary>
     /// What the site's search finds for a query when a search event arrives (N-06, #100): the count

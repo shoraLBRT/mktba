@@ -14,6 +14,7 @@ vi.mock('../../services/adminService', () => ({
 vi.mock('../../auth/useCurrentUser', () => ({ useCurrentUser: vi.fn() }));
 vi.mock('./SiteAnalyticsSection', () => ({ SiteAnalyticsSection: () => <div data-testid="site-analytics" /> }));
 vi.mock('./SearchAnalyticsSection', () => ({ SearchAnalyticsSection: () => <div data-testid="search-analytics" /> }));
+vi.mock('./SearchVisibilitySection', () => ({ SearchVisibilitySection: () => <div data-testid="search-visibility" /> }));
 vi.mock('./ContentAnalyticsSection', () => ({ ContentAnalyticsSection: () => <div data-testid="content-analytics" /> }));
 vi.mock('./AuthorAnalyticsSection', () => ({ AuthorAnalyticsSection: () => <div data-testid="author-analytics" /> }));
 

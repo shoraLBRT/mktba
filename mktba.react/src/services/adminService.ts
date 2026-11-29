@@ -19,6 +19,8 @@ import type {
   AuthorAnalyticsDto,
   ContentAnalyticsDto,
   SearchAnalyticsDto,
+  SearchVisibilityDto,
+  ArticleSearchVisibilityDto,
   SiteAnalyticsDto,
   ReviewQueueItemDto,
   UpdateAiProviderSettingsDto,
@@ -181,6 +183,18 @@ export const getSiteAnalytics = async (period: AnalyticsPeriodQuery): Promise<Si
 /** The search analytics of the admin dashboard (N-06): popular queries and those that found nothing, over the period. */
 export const getSearchAnalytics = async (period: AnalyticsPeriodQuery): Promise<SearchAnalyticsDto> => {
   const response = await apiClient.get<SearchAnalyticsDto>('/analytics/search', { params: period });
+  return response.data;
+};
+
+/** Search visibility (N-10, #152): Yandex Webmaster and Search Console numbers imported daily, over the period. */
+export const getSearchVisibility = async (period: AnalyticsPeriodQuery): Promise<SearchVisibilityDto> => {
+  const response = await apiClient.get<SearchVisibilityDto>('/analytics/search-visibility', { params: period });
+  return response.data;
+};
+
+/** One article's search visibility (N-10, #152): who may read it as for its statistics. */
+export const getArticleSearchVisibility = async (articleId: number, period: AnalyticsPeriodQuery): Promise<ArticleSearchVisibilityDto> => {
+  const response = await apiClient.get<ArticleSearchVisibilityDto>(`/analytics/articles/${articleId}/search-visibility`, { params: period });
   return response.data;
 };
 

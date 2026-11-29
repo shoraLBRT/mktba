@@ -3,14 +3,15 @@ import { fireEvent, render, screen, within } from '@testing-library/react';
 import { AxiosError, AxiosHeaders } from 'axios';
 import { MemoryRouter, Route, Routes } from 'react-router';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { getArticleAnalytics } from '../../services/adminService';
-import type { ArticleAnalyticsDto } from '../../shared/types/ApiTypes';
+import { getArticleAnalytics, getArticleSearchVisibility } from '../../services/adminService';
+import type { ArticleAnalyticsDto, ArticleSearchVisibilityDto } from '../../shared/types/ApiTypes';
 import { LocalizationProvider } from '../../localization/provider';
 import AdminArticleAnalyticsPage from './AdminArticleAnalyticsPage';
 
-vi.mock('../../services/adminService', () => ({ getArticleAnalytics: vi.fn() }));
+vi.mock('../../services/adminService', () => ({ getArticleAnalytics: vi.fn(), getArticleSearchVisibility: vi.fn() }));
 
 const fetchAnalytics = vi.mocked(getArticleAnalytics);
+const fetchSearchVisibility = vi.mocked(getArticleSearchVisibility);
 
 const renderPage = (path = '/admin/articles/7/analytics') =>
   render(
@@ -49,9 +50,46 @@ const httpError = (status: number) =>
     status, statusText: '', headers: {}, config: { headers: new AxiosHeaders() }, data: {},
   });
 
+const engineTotals = (impressions: number, clicks: number) => ({
+  impressions, clicks, ctr: impressions > 0 ? clicks / impressions : null, position: impressions > 0 ? 4.2 : null,
+});
+
+const searchVisibility: ArticleSearchVisibilityDto = {
+  articleId: 7,
+  days: 30,
+  from: '2026-10-22',
+  to: '2026-11-20',
+  engines: [
+    {
+      engine: 'Yandex', connected: true, demo: false, totals: engineTotals(200, 10),
+      previous: { from: '2026-09-22', to: '2026-10-21', totals: engineTotals(100, 5) },
+    },
+    {
+      engine: 'Google', connected: false, demo: false, totals: engineTotals(0, 0),
+      previous: { from: '2026-09-22', to: '2026-10-21', totals: engineTotals(0, 0) },
+    },
+  ],
+};
+
 describe('AdminArticleAnalyticsPage', () => {
   beforeEach(() => {
     fetchAnalytics.mockReset();
+    fetchSearchVisibility.mockReset();
+    fetchSearchVisibility.mockResolvedValue(searchVisibility);
+  });
+
+  it('shows how the article shows in search engines, and which engine is not connected (N-10)', async () => {
+    fetchAnalytics.mockResolvedValue(analytics);
+
+    renderPage();
+
+    const yandex = await screen.findByTestId('article-search-visibility-yandex');
+    expect(fetchSearchVisibility).toHaveBeenCalledWith(7, { days: 30 });
+    expect(within(yandex).getByText('Яндекс')).toBeTruthy();
+    expect(within(screen.getByTestId('article-search-visibility-yandex-totals-impressions')).getByText('200')).toBeTruthy();
+    expect(within(screen.getByTestId('article-search-visibility-yandex-totals-position')).getByText('4,2')).toBeTruthy();
+    expect(within(screen.getByTestId('article-search-visibility-google')).getByText(/Не подключено/)).toBeTruthy();
+    expect(within(yandex).queryByText(/Не подключено/)).toBeNull();
   });
 
   it('shows the article totals, daily chart, depth and mazhabs', async () => {
