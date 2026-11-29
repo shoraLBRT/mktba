@@ -1,10 +1,11 @@
-using Microsoft.Extensions.DependencyInjection;
+﻿using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using Mktba.Application.Configuration;
 using Mktba.Application.Services;
 using Mktba.Application.Services.Accounts;
+using Mktba.Application.Services.Ai;
 using Mktba.Application.Services.Analytics;
 using Mktba.Application.Services.Email;
 using Mktba.Application.Services.Feedback;
@@ -40,6 +41,11 @@ namespace Mktba.Application
             services.AddScoped<ArticleAuthorshipService>();
             services.TryAddSingleton(TimeProvider.System);
             services.AddScoped<AdminService>();
+            // E-17 (#147): every AI call goes through IAiChatClient; Admin:Ai:UseFake (e2e) answers with the fake.
+            services.AddScoped<IAiChatClient>(provider =>
+                provider.GetRequiredService<IOptions<AdminOptions>>().Value.Ai.UseFake
+                    ? new FakeAiChatClient(TimeSpan.FromMilliseconds(30))
+                    : ActivatorUtilities.CreateInstance<OpenAiCompatibleChatClient>(provider));
             services.AddScoped<SiteSettingsService>();
             services.AddScoped<ContentTransferService>();
             services.AddScoped<SessionService>();

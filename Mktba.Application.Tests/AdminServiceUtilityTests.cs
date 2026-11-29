@@ -1,6 +1,7 @@
 ﻿using System.Text.Json;
 using FluentAssertions;
 using Mktba.Application.Services;
+using Mktba.Application.Services.Ai;
 
 namespace Mktba.Application.Tests;
 
@@ -11,7 +12,7 @@ public class AdminServiceUtilityTests
     [Fact]
     public void BuildChatCompletionsEndpoint_UrlEndingWithV1_AppendsPathOnly()
     {
-        var result = AdminService.BuildChatCompletionsEndpoint("https://api.openai.com/v1");
+        var result = OpenAiCompatibleChatClient.BuildChatCompletionsEndpoint("https://api.openai.com/v1");
 
         result.Should().Be("https://api.openai.com/v1/chat/completions");
     }
@@ -19,7 +20,7 @@ public class AdminServiceUtilityTests
     [Fact]
     public void BuildChatCompletionsEndpoint_UrlWithoutV1_PrependsV1()
     {
-        var result = AdminService.BuildChatCompletionsEndpoint("https://custom-api.example.com");
+        var result = OpenAiCompatibleChatClient.BuildChatCompletionsEndpoint("https://custom-api.example.com");
 
         result.Should().Be("https://custom-api.example.com/v1/chat/completions");
     }
@@ -27,7 +28,7 @@ public class AdminServiceUtilityTests
     [Fact]
     public void BuildChatCompletionsEndpoint_UrlWithTrailingSlash_TrimsSlash()
     {
-        var result = AdminService.BuildChatCompletionsEndpoint("https://api.openai.com/v1/");
+        var result = OpenAiCompatibleChatClient.BuildChatCompletionsEndpoint("https://api.openai.com/v1/");
 
         result.Should().Be("https://api.openai.com/v1/chat/completions");
     }
@@ -39,7 +40,7 @@ public class AdminServiceUtilityTests
     [Fact]
     public void ExtractProviderErrorMessage_EmptyString_ReturnsDefault()
     {
-        var result = AdminService.ExtractProviderErrorMessage("");
+        var result = OpenAiCompatibleChatClient.ExtractProviderErrorMessage("");
 
         result.Should().Be("empty provider response");
     }
@@ -49,7 +50,7 @@ public class AdminServiceUtilityTests
     {
         var json = """{"error":{"message":"Invalid API key","type":"invalid_request_error"}}""";
 
-        var result = AdminService.ExtractProviderErrorMessage(json);
+        var result = OpenAiCompatibleChatClient.ExtractProviderErrorMessage(json);
 
         result.Should().Be("Invalid API key");
     }
@@ -59,7 +60,7 @@ public class AdminServiceUtilityTests
     {
         var json = """{"error":"Rate limit exceeded"}""";
 
-        var result = AdminService.ExtractProviderErrorMessage(json);
+        var result = OpenAiCompatibleChatClient.ExtractProviderErrorMessage(json);
 
         result.Should().Be("Rate limit exceeded");
     }
@@ -69,7 +70,7 @@ public class AdminServiceUtilityTests
     {
         var json = """{"message":"Service unavailable"}""";
 
-        var result = AdminService.ExtractProviderErrorMessage(json);
+        var result = OpenAiCompatibleChatClient.ExtractProviderErrorMessage(json);
 
         result.Should().Be("Service unavailable");
     }
@@ -77,7 +78,7 @@ public class AdminServiceUtilityTests
     [Fact]
     public void ExtractProviderErrorMessage_PlainText_ReturnsAsIs()
     {
-        var result = AdminService.ExtractProviderErrorMessage("Internal Server Error");
+        var result = OpenAiCompatibleChatClient.ExtractProviderErrorMessage("Internal Server Error");
 
         result.Should().Be("Internal Server Error");
     }
@@ -87,7 +88,7 @@ public class AdminServiceUtilityTests
     {
         var longText = new string('x', 500);
 
-        var result = AdminService.ExtractProviderErrorMessage(longText);
+        var result = OpenAiCompatibleChatClient.ExtractProviderErrorMessage(longText);
 
         result.Should().HaveLength(400);
     }
@@ -111,7 +112,7 @@ public class AdminServiceUtilityTests
             }
         """);
 
-        var result = AdminService.TryExtractContent(json.RootElement);
+        var result = OpenAiCompatibleChatClient.TryExtractContent(json.RootElement);
 
         result.Should().Be("Hello, world!");
     }
@@ -135,7 +136,7 @@ public class AdminServiceUtilityTests
             }
         """);
 
-        var result = AdminService.TryExtractContent(json.RootElement);
+        var result = OpenAiCompatibleChatClient.TryExtractContent(json.RootElement);
 
         result.Should().Be("Part 1Part 2");
     }
@@ -145,7 +146,7 @@ public class AdminServiceUtilityTests
     {
         var json = JsonDocument.Parse("""{"id": "123"}""");
 
-        var result = AdminService.TryExtractContent(json.RootElement);
+        var result = OpenAiCompatibleChatClient.TryExtractContent(json.RootElement);
 
         result.Should().BeNull();
     }
@@ -155,7 +156,7 @@ public class AdminServiceUtilityTests
     {
         var json = JsonDocument.Parse("""{"choices": []}""");
 
-        var result = AdminService.TryExtractContent(json.RootElement);
+        var result = OpenAiCompatibleChatClient.TryExtractContent(json.RootElement);
 
         result.Should().BeNull();
     }

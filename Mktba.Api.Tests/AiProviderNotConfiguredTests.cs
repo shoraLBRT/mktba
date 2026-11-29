@@ -30,6 +30,7 @@ public sealed class AiProviderNotConfiguredTests
 
     [Theory]
     [InlineData("/admin/ai-style")]
+    [InlineData("/admin/ai-style/stream")]
     [InlineData("/admin/ai-check")]
     public async Task GivenFreshInstall_WhenCallingAi_ThenReturns400WithNotConfiguredCodeAndNoOutgoingCall(string path)
     {

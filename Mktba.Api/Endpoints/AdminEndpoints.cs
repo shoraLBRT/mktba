@@ -73,6 +73,36 @@ public static class AdminEndpoints
         }).Produces<AiStyleResponseDto>().ProducesApiProblem(StatusCodes.Status400BadRequest, StatusCodes.Status429TooManyRequests)
         .RequireRateLimiting(RateLimitingSetup.AiPolicy);
 
+        group.MapPost("/ai-style/stream", async (
+            AiStyleRequestDto request,
+            AdminService service,
+            HttpContext httpContext,
+            ILoggerFactory loggerFactory,
+            CancellationToken cancellationToken) =>
+        {
+            var result = await service.OpenStyleStreamAsync(request.Text, cancellationToken);
+            if (!result.IsSuccess)
+            {
+                return ApiProblemResults.Problem(StatusCodes.Status400BadRequest, result.Error!);
+            }
+
+            await AiStyleEventStream.WriteAsync(
+                httpContext.Response,
+                result.Value!,
+                loggerFactory.CreateLogger(typeof(AiStyleEventStream)),
+                cancellationToken);
+            return Results.Empty;
+        })
+        .WithSummary("Streams the AI's styled version of one text as server-sent events (E-17, #147).")
+        .WithDescription(
+            "Events: delta {text} for each piece, then done {} or error {code, params}. The provider's settings are "
+            + "checked before anything is sent: 400 ai_text_required, ai_provider_not_configured, ai_disabled or "
+            + "ai_provider_request_failed. A provider that stops mid-answer ends the stream with error "
+            + "ai_provider_stream_interrupted; an answer without text with error ai_provider_empty_response.")
+        .Produces(StatusCodes.Status200OK, contentType: AiStyleEventStream.ContentType)
+        .ProducesApiProblem(StatusCodes.Status400BadRequest, StatusCodes.Status429TooManyRequests)
+        .RequireRateLimiting(RateLimitingSetup.AiPolicy);
+
         group.MapPost("/ai-check", async (AdminService service, CancellationToken cancellationToken) =>
         {
             var result = await service.CheckAiConnectionAsync(cancellationToken);
