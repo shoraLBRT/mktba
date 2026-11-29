@@ -1,7 +1,7 @@
-import { ArchiveRestore, BadgeCheck, Bell, Bot, ClipboardCheck, ClipboardList, FolderTree, GraduationCap, KeyRound, LayoutDashboard, Library, MessageSquareWarning, MonitorSmartphone, NotebookPen, ScrollText, Settings, Trash2, UserRound, type LucideIcon } from 'lucide-react';
+import { ArchiveRestore, ArrowDownUp, BadgeCheck, Bell, Bot, ClipboardCheck, ClipboardList, FolderTree, GraduationCap, KeyRound, LayoutDashboard, Library, MessageSquareWarning, MonitorSmartphone, NotebookPen, ScrollText, Settings, Trash2, UserRound, type LucideIcon } from 'lucide-react';
 import type { RolePolicy } from '../auth/roleAccess';
 
-export type AdminSectionId = 'dashboard' | 'articles' | 'mine' | 'directories' | 'review' | 'comments' | 'users' | 'scholarReview' | 'articleReviews' | 'sessions' | 'notifications' | 'profile' | 'scholar' | 'siteSettings' | 'ai' | 'trash' | 'audit' | 'maintenance';
+export type AdminSectionId = 'dashboard' | 'articles' | 'mine' | 'directories' | 'review' | 'comments' | 'users' | 'scholarReview' | 'articleReviews' | 'sessions' | 'notifications' | 'profile' | 'scholar' | 'siteSettings' | 'contentTransfer' | 'ai' | 'trash' | 'audit' | 'maintenance';
 
 export type AdminSection = {
   id: AdminSectionId;
@@ -36,6 +36,8 @@ export const ADMIN_SECTIONS: readonly AdminSection[] = [
   { id: 'scholar', path: '/admin/scholar-application', policy: 'authenticated', icon: GraduationCap },
   // A-08 (#149): name, description, Metrika counter, webmaster verification codes, robots.txt.
   { id: 'siteSettings', path: '/admin/site-settings', policy: 'canConfigure', icon: Settings },
+  // A-09 (#150): the content exported as JSON or Markdown and imported from JSON with a check first.
+  { id: 'contentTransfer', path: '/admin/content-transfer', policy: 'canConfigure', icon: ArrowDownUp },
   { id: 'ai', path: '/admin/ai', policy: 'canConfigure', icon: Bot },
   { id: 'trash', path: '/admin/trash', policy: 'canEditAnyArticle', icon: ArchiveRestore },
   { id: 'audit', path: '/admin/audit', policy: 'canViewAuditLog', icon: ClipboardList },

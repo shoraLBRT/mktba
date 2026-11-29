@@ -39,6 +39,7 @@ namespace Mktba.Application
             services.TryAddSingleton(TimeProvider.System);
             services.AddScoped<AdminService>();
             services.AddScoped<SiteSettingsService>();
+            services.AddScoped<ContentTransferService>();
             services.AddScoped<SessionService>();
             services.AddScoped<AdminAuthService>();
             services.AddScoped<InviteService>();

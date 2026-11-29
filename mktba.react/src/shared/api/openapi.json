@@ -244,6 +244,119 @@
         }
       }
     },
+    "/admin/content/export": {
+      "get": {
+        "tags": [
+          "Admin"
+        ],
+        "summary": "The whole content of the site as one JSON file (A-09, #150).",
+        "description": "Every article outside the trash, in every language and status, parents first: paragraphs, opinions with school slugs, citations, tags, slugs, translation groups; the scholar opinions and the cited sources. Uploaded images are exported as their URLs, not as files. Audit-logged (ContentExported).",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ContentExportDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/admin/content/articles/{id}/markdown": {
+      "get": {
+        "tags": [
+          "Admin"
+        ],
+        "summary": "One article as Markdown with YAML front matter (A-09, #150). Audit-logged (ContentExported).",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/markdown": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/admin/content/import": {
+      "post": {
+        "tags": [
+          "Admin"
+        ],
+        "summary": "Checks (dryRun, the default) or imports a content file made by /admin/content/export (A-09, #150).",
+        "description": "Nothing on the site is overwritten or deleted: an article whose slug the site has in its language is skipped (mode Skip, the default; its children and translations attach to the site's article) or created as a copy under a new slug (mode Copy). Every imported article is a Draft with a revision. Articles are created through the regular save, so an invalid one is reported in failures and the rest go on. At most 20 MB, 2000 articles, 5000 sources and 500 scholar opinions. Answers 400 content_import_format_invalid, content_import_too_large or content_import_reference_invalid. A real import is one audit entry (ContentImported).",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ContentImportRequestDto"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ContentImportResultDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiProblemDetails"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "Content Too Large",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/analytics/events": {
       "post": {
         "tags": [
@@ -10376,7 +10489,9 @@
           "TagDeleted",
           "SchoolDeleted",
           "SourceDeleted",
-          "SiteSettingChanged"
+          "SiteSettingChanged",
+          "ContentExported",
+          "ContentImported"
         ],
         "type": "string"
       },
@@ -11114,6 +11229,206 @@
         },
         "additionalProperties": false
       },
+      "ContentExportDto": {
+        "required": [
+          "exportedAt",
+          "format",
+          "version"
+        ],
+        "type": "object",
+        "properties": {
+          "format": {
+            "type": "string"
+          },
+          "version": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "exportedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "schools": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ExportSchoolDto"
+            },
+            "nullable": true
+          },
+          "sources": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ExportSourceDto"
+            },
+            "nullable": true
+          },
+          "articles": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ExportArticleDto"
+            },
+            "nullable": true
+          }
+        },
+        "additionalProperties": false
+      },
+      "ContentImportConflictDto": {
+        "required": [
+          "key",
+          "locale",
+          "reason",
+          "slug",
+          "title"
+        ],
+        "type": "object",
+        "properties": {
+          "key": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "locale": {
+            "type": "string"
+          },
+          "slug": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "reason": {
+            "type": "string"
+          },
+          "existingArticleId": {
+            "type": "integer",
+            "format": "int32",
+            "nullable": true
+          }
+        },
+        "additionalProperties": false
+      },
+      "ContentImportConflictMode": {
+        "enum": [
+          "Skip",
+          "Copy"
+        ],
+        "type": "string"
+      },
+      "ContentImportFailureDto": {
+        "required": [
+          "code",
+          "key",
+          "title"
+        ],
+        "type": "object",
+        "properties": {
+          "key": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "title": {
+            "type": "string"
+          },
+          "code": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false
+      },
+      "ContentImportRequestDto": {
+        "required": [
+          "content",
+          "dryRun",
+          "mode"
+        ],
+        "type": "object",
+        "properties": {
+          "content": {
+            "$ref": "#/components/schemas/ContentExportDto"
+          },
+          "mode": {
+            "$ref": "#/components/schemas/ContentImportConflictMode"
+          },
+          "dryRun": {
+            "type": "boolean"
+          }
+        },
+        "additionalProperties": false
+      },
+      "ContentImportResultDto": {
+        "required": [
+          "articles",
+          "conflicts",
+          "created",
+          "dryRun",
+          "failed",
+          "failures",
+          "mode",
+          "relatedLinks",
+          "schoolsCreated",
+          "schoolsReused",
+          "skipped",
+          "sourcesCreated",
+          "sourcesReused"
+        ],
+        "type": "object",
+        "properties": {
+          "dryRun": {
+            "type": "boolean"
+          },
+          "mode": {
+            "$ref": "#/components/schemas/ContentImportConflictMode"
+          },
+          "articles": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "created": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "skipped": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "failed": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "schoolsCreated": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "schoolsReused": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "sourcesCreated": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "sourcesReused": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "relatedLinks": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "conflicts": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ContentImportConflictDto"
+            }
+          },
+          "failures": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ContentImportFailureDto"
+            }
+          }
+        },
+        "additionalProperties": false
+      },
       "CurrentUserDto": {
         "required": [
           "email",
@@ -11135,6 +11450,218 @@
           },
           "emailConfirmed": {
             "type": "boolean"
+          }
+        },
+        "additionalProperties": false
+      },
+      "ExportArticleDto": {
+        "required": [
+          "key",
+          "locale",
+          "order",
+          "slug",
+          "status",
+          "title"
+        ],
+        "type": "object",
+        "properties": {
+          "key": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "locale": {
+            "type": "string"
+          },
+          "slug": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "parentKey": {
+            "type": "integer",
+            "format": "int32",
+            "nullable": true
+          },
+          "order": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "translationGroup": {
+            "type": "string",
+            "nullable": true
+          },
+          "translatedFromKey": {
+            "type": "integer",
+            "format": "int32",
+            "nullable": true
+          },
+          "status": {
+            "$ref": "#/components/schemas/ArticleStatus"
+          },
+          "summary": {
+            "type": "string",
+            "nullable": true
+          },
+          "tags": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "nullable": true
+          },
+          "infobox": {
+            "$ref": "#/components/schemas/ArticleInfoboxCreateDto"
+          },
+          "seo": {
+            "$ref": "#/components/schemas/ArticleSeoDto"
+          },
+          "paragraphs": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ExportParagraphDto"
+            },
+            "nullable": true
+          },
+          "relatedKeys": {
+            "type": "array",
+            "items": {
+              "type": "integer",
+              "format": "int32"
+            },
+            "nullable": true
+          }
+        },
+        "additionalProperties": false
+      },
+      "ExportCitationDto": {
+        "required": [
+          "sourceKey"
+        ],
+        "type": "object",
+        "properties": {
+          "sourceKey": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "locator": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "additionalProperties": false
+      },
+      "ExportOpinionDto": {
+        "required": [
+          "content",
+          "isDefault"
+        ],
+        "type": "object",
+        "properties": {
+          "content": {
+            "type": "string"
+          },
+          "isDefault": {
+            "type": "boolean"
+          },
+          "schoolSlugs": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "nullable": true
+          },
+          "sources": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ExportCitationDto"
+            },
+            "nullable": true
+          }
+        },
+        "additionalProperties": false
+      },
+      "ExportParagraphDto": {
+        "required": [
+          "order"
+        ],
+        "type": "object",
+        "properties": {
+          "order": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "opinions": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ExportOpinionDto"
+            },
+            "nullable": true
+          }
+        },
+        "additionalProperties": false
+      },
+      "ExportSchoolDto": {
+        "required": [
+          "name",
+          "shortName",
+          "slug"
+        ],
+        "type": "object",
+        "properties": {
+          "slug": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "shortName": {
+            "type": "string"
+          },
+          "scholarName": {
+            "type": "string",
+            "nullable": true
+          },
+          "scholarYears": {
+            "type": "string",
+            "nullable": true
+          },
+          "description": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "additionalProperties": false
+      },
+      "ExportSourceDto": {
+        "required": [
+          "key",
+          "kind",
+          "title"
+        ],
+        "type": "object",
+        "properties": {
+          "key": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "kind": {
+            "$ref": "#/components/schemas/SourceKind"
+          },
+          "title": {
+            "type": "string"
+          },
+          "author": {
+            "type": "string",
+            "nullable": true
+          },
+          "details": {
+            "type": "string",
+            "nullable": true
+          },
+          "url": {
+            "type": "string",
+            "nullable": true
           }
         },
         "additionalProperties": false

@@ -307,6 +307,153 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/admin/content/export": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The whole content of the site as one JSON file (A-09, #150).
+         * @description Every article outside the trash, in every language and status, parents first: paragraphs, opinions with school slugs, citations, tags, slugs, translation groups; the scholar opinions and the cited sources. Uploaded images are exported as their URLs, not as files. Audit-logged (ContentExported).
+         */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ContentExportDto"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/content/articles/{id}/markdown": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** One article as Markdown with YAML front matter (A-09, #150). Audit-logged (ContentExported). */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/markdown": string;
+                    };
+                };
+                /** @description Not Found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ApiProblemDetails"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/content/import": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Checks (dryRun, the default) or imports a content file made by /admin/content/export (A-09, #150).
+         * @description Nothing on the site is overwritten or deleted: an article whose slug the site has in its language is skipped (mode Skip, the default; its children and translations attach to the site's article) or created as a copy under a new slug (mode Copy). Every imported article is a Draft with a revision. Articles are created through the regular save, so an invalid one is reported in failures and the rest go on. At most 20 MB, 2000 articles, 5000 sources and 500 scholar opinions. Answers 400 content_import_format_invalid, content_import_too_large or content_import_reference_invalid. A real import is one audit entry (ContentImported).
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["ContentImportRequestDto"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ContentImportResultDto"];
+                    };
+                };
+                /** @description Bad Request */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ApiProblemDetails"];
+                    };
+                };
+                /** @description Content Too Large */
+                413: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ApiProblemDetails"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/analytics/events": {
         parameters: {
             query?: never;
@@ -8896,7 +9043,7 @@ export interface components {
             isCurrent: boolean;
         };
         /** @enum {string} */
-        AuditAction: "ArticleStatusChanged" | "ArticleTrashed" | "ArticleRestored" | "ArticlePurged" | "UserRoleChanged" | "ScholarApplicationApproved" | "ScholarApplicationRejected" | "ScholarStatusRevoked" | "ArticleReviewed" | "ArticleRemarkCreated" | "ArticleRemarkClosed" | "ArticleRemarkReopened" | "UserBlocked" | "UserUnblocked" | "TagRenamed" | "TagMerged" | "TagDeleted" | "SchoolDeleted" | "SourceDeleted" | "SiteSettingChanged";
+        AuditAction: "ArticleStatusChanged" | "ArticleTrashed" | "ArticleRestored" | "ArticlePurged" | "UserRoleChanged" | "ScholarApplicationApproved" | "ScholarApplicationRejected" | "ScholarStatusRevoked" | "ArticleReviewed" | "ArticleRemarkCreated" | "ArticleRemarkClosed" | "ArticleRemarkReopened" | "UserBlocked" | "UserUnblocked" | "TagRenamed" | "TagMerged" | "TagDeleted" | "SchoolDeleted" | "SourceDeleted" | "SiteSettingChanged" | "ContentExported" | "ContentImported";
         AuditLogEntryDto: {
             /** Format: int64 */
             id: number;
@@ -9123,12 +9270,123 @@ export interface components {
             total: number;
             items: components["schemas"]["ContentArticleDto"][];
         };
+        ContentExportDto: {
+            format: string;
+            /** Format: int32 */
+            version: number;
+            /** Format: date-time */
+            exportedAt: string;
+            schools?: components["schemas"]["ExportSchoolDto"][] | null;
+            sources?: components["schemas"]["ExportSourceDto"][] | null;
+            articles?: components["schemas"]["ExportArticleDto"][] | null;
+        };
+        ContentImportConflictDto: {
+            /** Format: int32 */
+            key: number;
+            locale: string;
+            slug: string;
+            title: string;
+            reason: string;
+            /** Format: int32 */
+            existingArticleId?: number | null;
+        };
+        /** @enum {string} */
+        ContentImportConflictMode: "Skip" | "Copy";
+        ContentImportFailureDto: {
+            /** Format: int32 */
+            key: number;
+            title: string;
+            code: string;
+        };
+        ContentImportRequestDto: {
+            content: components["schemas"]["ContentExportDto"];
+            mode: components["schemas"]["ContentImportConflictMode"];
+            dryRun: boolean;
+        };
+        ContentImportResultDto: {
+            dryRun: boolean;
+            mode: components["schemas"]["ContentImportConflictMode"];
+            /** Format: int32 */
+            articles: number;
+            /** Format: int32 */
+            created: number;
+            /** Format: int32 */
+            skipped: number;
+            /** Format: int32 */
+            failed: number;
+            /** Format: int32 */
+            schoolsCreated: number;
+            /** Format: int32 */
+            schoolsReused: number;
+            /** Format: int32 */
+            sourcesCreated: number;
+            /** Format: int32 */
+            sourcesReused: number;
+            /** Format: int32 */
+            relatedLinks: number;
+            conflicts: components["schemas"]["ContentImportConflictDto"][];
+            failures: components["schemas"]["ContentImportFailureDto"][];
+        };
         CurrentUserDto: {
             /** Format: int32 */
             id: number;
             email: string;
             role: components["schemas"]["UserRole"];
             emailConfirmed: boolean;
+        };
+        ExportArticleDto: {
+            /** Format: int32 */
+            key: number;
+            locale: string;
+            slug: string;
+            title: string;
+            /** Format: int32 */
+            parentKey?: number | null;
+            /** Format: int32 */
+            order: number;
+            translationGroup?: string | null;
+            /** Format: int32 */
+            translatedFromKey?: number | null;
+            status: components["schemas"]["ArticleStatus"];
+            summary?: string | null;
+            tags?: string[] | null;
+            infobox?: components["schemas"]["ArticleInfoboxCreateDto"];
+            seo?: components["schemas"]["ArticleSeoDto"];
+            paragraphs?: components["schemas"]["ExportParagraphDto"][] | null;
+            relatedKeys?: number[] | null;
+        };
+        ExportCitationDto: {
+            /** Format: int32 */
+            sourceKey: number;
+            locator?: string | null;
+        };
+        ExportOpinionDto: {
+            content: string;
+            isDefault: boolean;
+            schoolSlugs?: string[] | null;
+            sources?: components["schemas"]["ExportCitationDto"][] | null;
+        };
+        ExportParagraphDto: {
+            /** Format: int32 */
+            order: number;
+            opinions?: components["schemas"]["ExportOpinionDto"][] | null;
+        };
+        ExportSchoolDto: {
+            slug: string;
+            name: string;
+            shortName: string;
+            scholarName?: string | null;
+            scholarYears?: string | null;
+            description?: string | null;
+        };
+        ExportSourceDto: {
+            /** Format: int32 */
+            key: number;
+            kind: components["schemas"]["SourceKind"];
+            title: string;
+            author?: string | null;
+            details?: string | null;
+            url?: string | null;
         };
         FeedbackAcceptedDto: {
             /** Format: int32 */

@@ -33,7 +33,9 @@
     "TagDeleted": "Тег удалён",
     "SchoolDeleted": "Мнение учёного удалено",
     "SourceDeleted": "Источник удалён",
-    "SiteSettingChanged": "Настройка сайта"
+    "SiteSettingChanged": "Настройка сайта",
+    "ContentExported": "Выгрузка контента",
+    "ContentImported": "Импорт контента"
   },
   "siteSettings": {
     "siteName": "Название сайта",
@@ -46,6 +48,13 @@
     "robotsDisallow": "Запреты robots.txt"
   },
   "siteSettingDefault": "по умолчанию",
+  "contentExportJson": "JSON, статей: {count}",
+  "contentExportMarkdown": "Markdown",
+  "contentImport": "{mode}: создано {created}, не создано {failed}",
+  "contentImportModes": {
+    "skip": "занятые адреса пропущены",
+    "copy": "занятые адреса — копии"
+  },
   "noActor": "Система",
   "deletedUser": "Пользователь #{id} (удалён)",
   "articleFallback": "Статья #{id}",

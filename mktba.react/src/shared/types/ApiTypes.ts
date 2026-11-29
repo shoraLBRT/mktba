@@ -172,3 +172,6 @@ export type AnalyticsEventType = Schemas['AnalyticsEventType'];
 export type AnalyticsEventDto = Schemas['AnalyticsEventDto'];
 export type AnalyticsEventBatchDto = Schemas['AnalyticsEventBatchDto'];
 export type ClientErrorReportDto = Schemas['ClientErrorReportDto'];
+export type ContentExportDto = Schemas['ContentExportDto'];
+export type ContentImportConflictMode = Schemas['ContentImportConflictMode'];
+export type ContentImportResultDto = Schemas['ContentImportResultDto'];

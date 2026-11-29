@@ -184,6 +184,9 @@ public abstract class EndpointAuthorizationMatrixTests
         ["DELETE /admin/ai-settings"] = Policies.CanConfigure,
         ["GET /admin/site-settings"] = Policies.CanConfigure,
         ["PUT /admin/site-settings"] = Policies.CanConfigure,
+        ["GET /admin/content/export"] = Policies.CanConfigure,
+        ["GET /admin/content/articles/{id:int}/markdown"] = Policies.CanConfigure,
+        ["POST /admin/content/import"] = Policies.CanConfigure,
         ["POST /admin/ai-style"] = Policies.CanConfigure,
         ["POST /admin/ai-check"] = Policies.CanConfigure,
 

@@ -1,4 +1,5 @@
 ﻿using System.Security.Claims;
+using Microsoft.AspNetCore.Mvc;
 using Mktba.Api.Infrastructure;
 using Mktba.Application.DTOs;
 using Mktba.Application.Services;
@@ -80,6 +81,46 @@ public static class AdminEndpoints
                 : ApiProblemResults.Problem(StatusCodes.Status400BadRequest, result.Error!);
         }).Produces<AiConnectionCheckResultDto>().ProducesApiProblem(StatusCodes.Status400BadRequest, StatusCodes.Status429TooManyRequests)
         .RequireRateLimiting(RateLimitingSetup.AiPolicy);
+
+        group.MapGet("/content/export", async (ClaimsPrincipal user, ContentTransferService service, CancellationToken cancellationToken) =>
+                Results.Ok(await service.ExportAsync(user.GetUserId(), cancellationToken)))
+            .WithSummary("The whole content of the site as one JSON file (A-09, #150).")
+            .WithDescription(
+                "Every article outside the trash, in every language and status, parents first: paragraphs, opinions with "
+                + "school slugs, citations, tags, slugs, translation groups; the scholar opinions and the cited sources. "
+                + "Uploaded images are exported as their URLs, not as files. Audit-logged (ContentExported).")
+            .Produces<ContentExportDto>();
+
+        group.MapGet("/content/articles/{id:int}/markdown", async (
+                int id,
+                ClaimsPrincipal user,
+                ContentTransferService service,
+                CancellationToken cancellationToken) =>
+            {
+                var (fileName, markdown) = await service.ExportMarkdownAsync(id, user.GetUserId(), cancellationToken);
+                return Results.File(System.Text.Encoding.UTF8.GetBytes(markdown), "text/markdown; charset=utf-8", fileName);
+            })
+            .WithSummary("One article as Markdown with YAML front matter (A-09, #150). Audit-logged (ContentExported).")
+            .Produces<string>(StatusCodes.Status200OK, "text/markdown")
+            .ProducesApiProblem(StatusCodes.Status404NotFound);
+
+        group.MapPost("/content/import", async (
+                ContentImportRequestDto request,
+                ClaimsPrincipal user,
+                ContentTransferService service,
+                CancellationToken cancellationToken) =>
+                Results.Ok(await service.ImportAsync(request, user.GetUserId(), cancellationToken)))
+            .WithSummary("Checks (dryRun, the default) or imports a content file made by /admin/content/export (A-09, #150).")
+            .WithDescription(
+                "Nothing on the site is overwritten or deleted: an article whose slug the site has in its language is skipped "
+                + "(mode Skip, the default; its children and translations attach to the site's article) or created as a copy "
+                + "under a new slug (mode Copy). Every imported article is a Draft with a revision. Articles are created through "
+                + "the regular save, so an invalid one is reported in failures and the rest go on. At most 20 MB, 2000 articles, "
+                + "5000 sources and 500 scholar opinions. Answers 400 content_import_format_invalid, content_import_too_large "
+                + "or content_import_reference_invalid. A real import is one audit entry (ContentImported).")
+            .WithMetadata(new RequestSizeLimitAttribute(ContentTransferService.MaxImportBytes))
+            .Produces<ContentImportResultDto>()
+            .ProducesApiProblem(StatusCodes.Status400BadRequest, StatusCodes.Status413PayloadTooLarge);
 
         return builder;
     }
