@@ -100,6 +100,7 @@ namespace Mktba.Application.Services
             await _repository.AddAsync(paragraph);
             await _repository.BumpArticleVersionAsync(paragraph.ArticleId);
             await _repository.SaveChangesAsync();
+            await RefreshLinksAsync(paragraph.ArticleId);
             return _mapper.Map<ParagraphReadDto>(paragraph);
         }
 
@@ -176,6 +177,7 @@ namespace Mktba.Application.Services
             await _repository.UpdateAsync(paragraph);
             await _repository.BumpArticleVersionAsync(paragraph.ArticleId);
             await _repository.SaveChangesAsync();
+            await RefreshLinksAsync(paragraph.ArticleId);
         }
 
         public async Task DeleteAsync(int id)
@@ -189,12 +191,20 @@ namespace Mktba.Application.Services
             await _repository.DeleteAsync(paragraph);
             await _repository.BumpArticleVersionAsync(paragraph.ArticleId);
             await _repository.SaveChangesAsync();
+            await RefreshLinksAsync(paragraph.ArticleId);
         }
 
         public async Task<IEnumerable<ParagraphReadDto>> GetByArticleIdAsync(int articleId)
         {
             var paragraphs = await _repository.GetParagraphsByArticleAsync(articleId);
             return _mapper.Map<IEnumerable<ParagraphReadDto>>(paragraphs.OrderBy(p => p.Order));
+        }
+
+        /// <summary>The written text may link to other articles (O-11, #155): rebuild the article's link index.</summary>
+        private async Task RefreshLinksAsync(int articleId)
+        {
+            await ArticleLinkIndex.RefreshAsync(_repository, articleId);
+            await _repository.SaveChangesAsync();
         }
     }
 }

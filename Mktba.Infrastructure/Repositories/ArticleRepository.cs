@@ -276,6 +276,7 @@ namespace Mktba.Infrastructure.Repositories
                 .Include(article => article.RelatedLinks)
                     .ThenInclude(link => link.RelatedArticle)
                 .Include(article => article.CoAuthors)
+                .Include(article => article.OutgoingLinks)
                 .AsSplitQuery()
                 .FirstOrDefaultAsync(article => article.Id == articleId, cancellationToken);
 
@@ -337,6 +338,73 @@ namespace Mktba.Infrastructure.Repositories
                 .Where(article => article.Locale == locale && article.Slug == slug)
                 .Select(article => (int?)article.Id)
                 .FirstOrDefaultAsync(cancellationToken);
+
+        /// <summary>
+        /// «Упоминается в» (O-11, #155): the Published articles of <paramref name="locale"/>, other than
+        /// <paramref name="articleId"/>, whose text links to its current slug or one of its old slugs
+        /// there, by title.
+        /// </summary>
+        public async Task<List<ArticleLinkCardRow>> ListMentioningAsync(
+            int articleId, string slug, string locale, int limit, CancellationToken cancellationToken = default)
+        {
+            var slugs = await _context.ArticleSlugRedirects
+                .AsNoTracking()
+                .Where(redirect => redirect.ArticleId == articleId && redirect.Locale == locale)
+                .Select(redirect => redirect.Slug)
+                .ToListAsync(cancellationToken);
+            slugs.Add(slug);
+            return await _dbSet
+                .AsNoTracking()
+                .Where(article => article.Id != articleId
+                    && article.Status == ArticleStatus.Published
+                    && article.Locale == locale
+                    && article.OutgoingLinks.Any(link => slugs.Contains(link.TargetSlug)))
+                .OrderBy(article => article.Title)
+                .ThenBy(article => article.Id)
+                .Take(limit)
+                .Select(article => new ArticleLinkCardRow(article.Id, article.Title, article.Slug))
+                .ToListAsync(cancellationToken);
+        }
+
+        /// <summary>
+        /// Related articles picked automatically (O-11, #155): Published articles of the article's locale
+        /// with text, not the article nor its children — those sharing most of <paramref name="tagIds"/>
+        /// first (then by title), then the children of <paramref name="parentId"/> in tree order.
+        /// </summary>
+        public async Task<List<ArticleLinkCardRow>> ListSuggestedAsync(
+            int articleId, string locale, IReadOnlyCollection<int> tagIds, int? parentId, int limit, CancellationToken cancellationToken = default)
+        {
+            var candidates = _dbSet
+                .AsNoTracking()
+                .Where(article => article.Id != articleId
+                    && article.Status == ArticleStatus.Published
+                    && article.Locale == locale
+                    && (article.ParentArticleId == null || article.ParentArticleId != articleId)
+                    && article.Paragraphs.Any());
+            var suggested = tagIds.Count == 0
+                ? new List<ArticleLinkCardRow>()
+                : await candidates
+                    .Where(article => article.TagLinks.Any(link => tagIds.Contains(link.TagId)))
+                    .OrderByDescending(article => article.TagLinks.Count(link => tagIds.Contains(link.TagId)))
+                    .ThenBy(article => article.Title)
+                    .ThenBy(article => article.Id)
+                    .Take(limit)
+                    .Select(article => new ArticleLinkCardRow(article.Id, article.Title, article.Slug))
+                    .ToListAsync(cancellationToken);
+            if (suggested.Count < limit && parentId is int parent)
+            {
+                var taken = suggested.Select(row => row.Id).ToList();
+                suggested.AddRange(await candidates
+                    .Where(article => article.ParentArticleId == parent && !taken.Contains(article.Id))
+                    .OrderBy(article => article.Order)
+                    .ThenBy(article => article.Id)
+                    .Take(limit - suggested.Count)
+                    .Select(article => new ArticleLinkCardRow(article.Id, article.Title, article.Slug))
+                    .ToListAsync(cancellationToken));
+            }
+
+            return suggested;
+        }
 
         /// <summary>The current slug of the article in <paramref name="locale"/> that used to have <paramref name="oldSlug"/>, if any.</summary>
         /// <remarks>Only articles <paramref name="viewer"/> may read are considered.</remarks>

@@ -169,6 +169,18 @@
     /// since — answers 409 article_version_conflict and changes nothing. Null skips the check; null
     /// on read.
     /// </param>
+    /// <param name="MentionedIn">
+    /// Read only (O-11, #155): «упоминается в» — the Published articles of the default locale whose
+    /// text links to this one, by its current slug or an old one, by title, at most 20. Null when
+    /// there are none, for an article outside the default locale and in the answer to a save. Ignored
+    /// on update.
+    /// </param>
+    /// <param name="SuggestedLinks">
+    /// Read only (O-11, #155): related articles picked automatically when <paramref name="RelatedLinks"/>
+    /// has none — Published articles of the same locale with text, not this one nor its children:
+    /// those sharing most tags first, then the article's siblings in the tree; at most 5. Null when
+    /// the article has related links, or nothing fits. Ignored on update.
+    /// </param>
     public record ArticleContentDto(
         int Id,
         string Title,
@@ -192,8 +204,13 @@
         ArticleTranslationSourceDto? TranslatedFrom = null,
         int? TranslatedFromRevision = null,
         int? Version = null,
-        int? ExpectedVersion = null
+        int? ExpectedVersion = null,
+        List<ArticleLinkCardDto>? MentionedIn = null,
+        List<ArticleLinkCardDto>? SuggestedLinks = null
     );
+
+    /// <summary>An article another one leads to (O-11, #155): its reader page is <c>/{Slug}</c> in its locale.</summary>
+    public record ArticleLinkCardDto(int Id, string Title, string Slug);
 
     /// <summary>Another language version of an article (I-06, #110).</summary>
     /// <param name="Slug">Its slug, unique within <paramref name="Locale"/>: the page is that language's <c>/{slug}</c>.</param>

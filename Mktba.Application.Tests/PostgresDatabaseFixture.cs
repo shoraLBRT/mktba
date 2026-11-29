@@ -61,6 +61,8 @@ public sealed class PostgresDatabaseFixture : IAsyncLifetime
             article.Ignore(a => a.TranslatedFromRevision);
             // Nor the version (E-16, #146).
             article.Ignore(a => a.Version);
+            // Nor the flag of the link index (O-11, #155).
+            article.Ignore(a => a.LinksIndexed);
         }
     }
 

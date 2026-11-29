@@ -21,6 +21,7 @@ namespace Mktba.Infrastructure.Data
         public DbSet<Article> Articles { get; set; } = null!;
         public DbSet<ArticleInfoboxField> ArticleInfoboxFields { get; set; } = null!;
         public DbSet<ArticleRelatedLink> ArticleRelatedLinks { get; set; } = null!;
+        public DbSet<ArticleLink> ArticleLinks { get; set; } = null!;
         public DbSet<ArticleSlugRedirect> ArticleSlugRedirects { get; set; } = null!;
         public DbSet<DeletedArticleSlug> DeletedArticleSlugs { get; set; } = null!;
         public DbSet<ArticleCoAuthor> ArticleCoAuthors { get; set; } = null!;
@@ -468,6 +469,23 @@ namespace Mktba.Infrastructure.Data
 
             modelBuilder.Entity<ArticleRelatedLink>()
                 .HasIndex(l => new { l.ArticleId, l.Order });
+
+            // ArticleLink (O-11, #155): the internal links of an article's text, looked up by slug.
+            modelBuilder.Entity<ArticleLink>()
+                .HasKey(l => new { l.ArticleId, l.TargetSlug });
+
+            modelBuilder.Entity<ArticleLink>()
+                .Property(l => l.TargetSlug)
+                .HasMaxLength(ArticleSlugMaxLength);
+
+            modelBuilder.Entity<ArticleLink>()
+                .HasIndex(l => l.TargetSlug);
+
+            modelBuilder.Entity<ArticleLink>()
+                .HasOne(l => l.Article)
+                .WithMany(a => a.OutgoingLinks)
+                .HasForeignKey(l => l.ArticleId)
+                .OnDelete(DeleteBehavior.Cascade);
 
             // Paragraph
             modelBuilder.Entity<Paragraph>()

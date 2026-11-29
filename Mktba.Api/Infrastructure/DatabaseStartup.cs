@@ -1,5 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 using Mktba.Application.Services.Verification;
+using Mktba.Application.Services;
 using Mktba.Infrastructure.Data;
 
 namespace Mktba.Api.Infrastructure;
@@ -36,8 +37,9 @@ public static class DatabaseStartup
 
         await DatabaseMigrator.MigrateAsync(context);
         var fingerprinted = await ReviewFingerprintBackfill.RunAsync(context);
+        var linked = await ArticleLinkBackfill.RunAsync(context);
         logger.LogInformation(
-            "Database is up to date: migrations applied, reference data seeded, {Count} revisions fingerprinted.", fingerprinted);
+            "Database is up to date: migrations applied, reference data seeded, {Count} revisions fingerprinted, {Linked} articles link-indexed.", fingerprinted, linked);
     }
 
     /// <summary>Run before the API serves: migrate when configured to, otherwise check the schema.</summary>
@@ -59,5 +61,8 @@ public static class DatabaseStartup
         // Revisions written by a version before V-05 (#121) — or by the previous version still serving
         // while this one was migrated — get their review fingerprints.
         await ReviewFingerprintBackfill.RunAsync(context);
+
+        // Articles saved before O-11 (#155) get their internal-link index.
+        await ArticleLinkBackfill.RunAsync(context);
     }
 }

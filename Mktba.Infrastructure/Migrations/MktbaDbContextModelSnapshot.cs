@@ -427,6 +427,9 @@ namespace Mktba.Infrastructure.Migrations
                         .HasMaxLength(160)
                         .HasColumnType("character varying(160)");
 
+                    b.Property<bool>("LinksIndexed")
+                        .HasColumnType("boolean");
+
                     b.Property<string>("Locale")
                         .IsRequired()
                         .ValueGeneratedOnAdd()
@@ -751,6 +754,22 @@ namespace Mktba.Infrastructure.Migrations
                     b.HasIndex("ArticleId", "Order");
 
                     b.ToTable("ArticleInfoboxFields");
+                });
+
+            modelBuilder.Entity("Mktba.Domain.Entities.ArticleLink", b =>
+                {
+                    b.Property<int>("ArticleId")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("TargetSlug")
+                        .HasMaxLength(80)
+                        .HasColumnType("character varying(80)");
+
+                    b.HasKey("ArticleId", "TargetSlug");
+
+                    b.HasIndex("TargetSlug");
+
+                    b.ToTable("ArticleLinks");
                 });
 
             modelBuilder.Entity("Mktba.Domain.Entities.ArticleRelatedLink", b =>
@@ -2333,6 +2352,17 @@ namespace Mktba.Infrastructure.Migrations
                     b.Navigation("Article");
                 });
 
+            modelBuilder.Entity("Mktba.Domain.Entities.ArticleLink", b =>
+                {
+                    b.HasOne("Mktba.Domain.Entities.Article", "Article")
+                        .WithMany("OutgoingLinks")
+                        .HasForeignKey("ArticleId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Article");
+                });
+
             modelBuilder.Entity("Mktba.Domain.Entities.ArticleRelatedLink", b =>
                 {
                     b.HasOne("Mktba.Domain.Entities.Article", "Article")
@@ -2780,6 +2810,8 @@ namespace Mktba.Infrastructure.Migrations
                     b.Navigation("CustomSchools");
 
                     b.Navigation("InfoboxFields");
+
+                    b.Navigation("OutgoingLinks");
 
                     b.Navigation("Paragraphs");
 
