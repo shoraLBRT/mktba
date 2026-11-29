@@ -53,9 +53,16 @@ namespace Mktba.Application.Services
         public static ArticleMetaDto Resolve(Article article)
             => new(
                 article.SeoTitle ?? article.Title,
-                article.SeoDescription ?? NullIfBlank(article.Summary) ?? Excerpt(FirstParagraphText(article)),
+                Description(article),
                 article.SocialImageUrl,
                 article.NoIndex || article.Status != ArticleStatus.Published || IsStub(article));
+
+        /// <summary>
+        /// The article's description: SEO description → summary → excerpt of the first paragraph; null
+        /// when none is there. Expects paragraphs and opinions loaded.
+        /// </summary>
+        public static string? Description(Article article)
+            => article.SeoDescription ?? NullIfBlank(article.Summary) ?? Excerpt(FirstParagraphText(article));
 
         /// <summary>
         /// A stub: no opinion, infobox or summary yet — the rule behind <c>hasContent</c> in the

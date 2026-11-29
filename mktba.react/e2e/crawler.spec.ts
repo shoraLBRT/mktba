@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { adminCredentials } from './helpers';
+import { adminCredentials, publishArticle } from './helpers';
 
 // robots.txt and sitemap.xml are served by the SSR app (O-06, #57).
 
@@ -53,4 +53,42 @@ test('the IndexNow key file is a 404 while IndexNow is off in the API (O-12, #61
   const response = await request.get('/indexnow-key.txt');
 
   expect(response.status()).toBe(404);
+});
+
+test('the Atom feed lists a published article, parses, and the page head links to it (O-14, #156)', async ({ page, request }) => {
+  const title = `Статья для ленты ${Date.now()} & <друзья>`;
+  const article = await publishArticle(request, title, [{ order: 1, opinions: [{ content: 'Текст для ленты', isDefault: true, schoolIds: [] }] }]);
+  try {
+    const response = await request.get('/feed.xml');
+
+    expect(response.status()).toBe(200);
+    expect(response.headers()['content-type']).toBe('application/atom+xml; charset=utf-8');
+    expect(response.headers()['cache-control']).toBe('public, max-age=3600');
+    const xml = await response.text();
+    expect(xml).toContain('<feed xmlns="http://www.w3.org/2005/Atom" xml:lang="ru">');
+    expect(xml).toContain(`<title>${title.replace('&', '&amp;').replace('<', '&lt;').replace('>', '&gt;')}</title>`);
+    expect(xml).toMatch(new RegExp(`<link rel="alternate" type="text/html" href="https?://[^/]+/${article.slug}"/>`));
+
+    // The browser's own XML parser reads it; the page head links to the feed.
+    await page.goto('/');
+    // A string, not a function: the e2e TypeScript config has no DOM types.
+    const parsed = await page.evaluate<{ errors: number; titles: string[] }>(`(() => {
+      const doc = new DOMParser().parseFromString(${JSON.stringify(xml)}, 'application/xml');
+      return {
+        errors: doc.getElementsByTagName('parsererror').length,
+        titles: [...doc.getElementsByTagName('entry')].map((entry) => entry.getElementsByTagName('title')[0].textContent),
+      };
+    })()`);
+    expect(parsed.errors).toBe(0);
+    expect(parsed.titles).toContain(title);
+    await expect(page.locator('head link[rel="alternate"][type="application/atom+xml"]')).toHaveAttribute('href', '/feed.xml');
+
+    const english = await request.get('/en/feed.xml');
+    expect(english.status()).toBe(200);
+    const englishXml = await english.text();
+    expect(englishXml).toContain('xml:lang="en"');
+    expect(englishXml).not.toContain(`/${article.slug}"`);
+  } finally {
+    await request.delete(`${API_URL}/articles/${article.id}`, { headers: article.headers });
+  }
 });

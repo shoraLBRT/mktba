@@ -3761,6 +3761,49 @@
         }
       }
     },
+    "/articles/feed": {
+      "get": {
+        "tags": [
+          "Articles"
+        ],
+        "summary": "The articles of a language's Atom feed: the newest and the most recently updated.",
+        "description": "Up to 20 articles a reader can open (the rule of /articles/recent: Published, not under a non-Published parent, not empty stubs), ordered by their latest change (updatedAt, or publishedAt when later), latest first; with the description (SEO description, summary or an excerpt of the first paragraph) and the display names of the people credited. The same list for every caller. locale defaults to ru (an unsupported one answers 400 locale_unsupported).",
+        "parameters": [
+          {
+            "name": "locale",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/ArticleFeedEntryDto"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/articles/popular": {
       "get": {
         "tags": [
@@ -9066,6 +9109,48 @@
           "lastSeenAt": {
             "type": "string",
             "format": "date-time"
+          }
+        },
+        "additionalProperties": false
+      },
+      "ArticleFeedEntryDto": {
+        "required": [
+          "authors",
+          "id",
+          "publishedAt",
+          "slug",
+          "title",
+          "updatedAt"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "title": {
+            "type": "string"
+          },
+          "slug": {
+            "type": "string"
+          },
+          "summary": {
+            "type": "string",
+            "nullable": true
+          },
+          "publishedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "updatedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "authors": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
           }
         },
         "additionalProperties": false

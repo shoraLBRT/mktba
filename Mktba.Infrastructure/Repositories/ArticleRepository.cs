@@ -132,6 +132,22 @@ namespace Mktba.Infrastructure.Repositories
                     article.UpdatedAt))
                 .ToListAsync(cancellationToken);
 
+        /// <summary>
+        /// The articles <paramref name="articleIds"/>, untracked, with their paragraphs and opinions
+        /// (the description's excerpt), the author and the co-authors' users (O-14, #156: the feed).
+        /// </summary>
+        public Task<List<Article>> GetFeedArticlesAsync(IReadOnlyCollection<int> articleIds, CancellationToken cancellationToken = default)
+            => _dbSet
+                .AsNoTracking()
+                .Where(article => articleIds.Contains(article.Id))
+                .Include(article => article.Paragraphs)
+                    .ThenInclude(p => p.Opinions)
+                .Include(article => article.Author)
+                .Include(article => article.CoAuthors)
+                    .ThenInclude(coAuthor => coAuthor.User)
+                .AsSplitQuery()
+                .ToListAsync(cancellationToken);
+
         /// <summary>The ids of the articles that count as verified (<see cref="VerifiedArticles"/>, V-08, #124).</summary>
         public Task<HashSet<int>> GetVerifiedIdsAsync(CancellationToken cancellationToken = default)
             => VerifiedArticles.LoadIdsAsync(_context, cancellationToken);

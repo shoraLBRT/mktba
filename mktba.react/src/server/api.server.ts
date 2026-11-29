@@ -6,6 +6,7 @@ import { searchApiParams, type SearchRequest } from '../shared/search';
 import { TAG_PAGE_PARAM } from '../shared/tag';
 import type {
   ArticleContentDto,
+  ArticleFeedEntryDto,
   ArticleVerificationDto,
   IndexNowKeyDto,
   AuthorArticlesDto,
@@ -80,6 +81,8 @@ export const serverApi = {
   /** The admin's site settings (A-08, #149); read through `siteSettings.server.ts`, which caches them. */
   getSiteSettings: () => getJson<SiteSettingsDto>('/seo/site-settings'),
   getRecentArticles: (language: Language) => getJson<RecentArticlesDto>(`/articles/recent${articleLocaleQuery(language)}`),
+  /** The articles of a language's Atom feed (O-14, #156). */
+  getArticleFeed: (language: Language) => getJson<ArticleFeedEntryDto[]>(`/articles/feed${articleLocaleQuery(language)}`),
   getPopularArticles: (language: Language) => getJson<PopularArticlesDto>(`/articles/popular${articleLocaleQuery(language)}`),
   searchArticles: (request: SearchRequest, language: Language) =>
     getJson<SearchResultsDto>(`/search?${new URLSearchParams({ ...searchApiParams(request), ...articleLocaleParams(language) }).toString()}`),

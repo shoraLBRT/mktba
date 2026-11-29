@@ -46,6 +46,7 @@ import {
   THEME_COLOR,
   WEB_MANIFEST_PATH,
 } from './shared/siteIcons';
+import { ATOM_MIME_TYPE, feedPath } from './shared/feed';
 
 type RootData = {
   /** Public site address for canonical links and Open Graph URLs (`PUBLIC_SITE_URL`). */
@@ -124,6 +125,8 @@ export function Layout({ children }: { children: ReactNode }) {
         <link rel="apple-touch-icon" href={APPLE_TOUCH_ICON_PATH} />
         <link rel="manifest" href={WEB_MANIFEST_PATH} />
         <meta name="theme-color" content={THEME_COLOR} />
+        {/* The language's Atom feed of new and updated articles (O-14, #156). */}
+        <link rel="alternate" type={ATOM_MIME_TYPE} href={feedPath(language)} />
         {siteVerification.map(({ name, content }) => (
           <meta key={name} name={name} content={content} />
         ))}
