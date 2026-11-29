@@ -345,6 +345,233 @@ namespace Mktba.Application.Services
             }
         }
 
+        /// <summary>
+        /// Moves the article and its whole subtree to the trash in one save, so the subtree goes together
+        /// or not at all (A-02 follow-up, #198). Each article gets its own audit entry, descendants first;
+        /// only the article's own siblings are renumbered: the subtree keeps its inner order.
+        /// </summary>
+        /// <exception cref="NotFoundException">No such article, or it is already in the trash.</exception>
+        public async Task MoveSubtreeToTrashAsync(int id, int? deletedById)
+        {
+            var article = await _articleRepository.GetByIdAsync(id);
+            if (article is null || article.DeletedAt is not null)
+            {
+                throw new NotFoundException(AppErrors.ArticleNotFound);
+            }
+
+            var children = ChildrenLookup(await _articleRepository.GetTreeRowsAsync());
+            var bottomUp = new List<int>();
+            CollectBottomUp(id, children, new HashSet<int>(), bottomUp);
+            var tracked = (await _articleRepository.GetByIdsAsync(bottomUp)).ToDictionary(entry => entry.Id);
+            var now = _clock.GetUtcNow().UtcDateTime;
+            var trashed = new List<Article>();
+            foreach (var articleId in bottomUp)
+            {
+                if (tracked.TryGetValue(articleId, out var entry) && entry.DeletedAt is null)
+                {
+                    entry.DeletedAt = now;
+                    entry.DeletedById = deletedById;
+                    AddAuditEntry(AuditAction.ArticleTrashed, entry, deletedById);
+                    trashed.Add(entry);
+                }
+            }
+
+            Renumber((await _articleRepository.GetSiblingsAsync(article.ParentArticleId))
+                .Where(sibling => sibling.Id != article.Id));
+            await _articleRepository.SaveChangesAsync();
+            foreach (var entry in trashed.Where(entry => entry.Status == ArticleStatus.Published))
+            {
+                _searchEngines.ArticleChanged(entry.Locale, entry.Slug);
+            }
+        }
+
+        /// <summary>
+        /// What <see cref="BulkMoveToTrashAsync"/> would do with these ids, without changing anything: every
+        /// article that would go (each selected one followed by its descendants) and the refusals.
+        /// </summary>
+        public async Task<ArticleBulkTrashPreviewDto> PreviewBulkTrashAsync(
+            IReadOnlyList<int> ids, bool withChildren, CancellationToken cancellationToken = default)
+        {
+            var plan = PlanBulkTrash(await _articleRepository.GetTreeRowsAsync(cancellationToken), ids, withChildren);
+            return new ArticleBulkTrashPreviewDto
+            {
+                Articles = plan.Articles,
+                Refused = ids.Where(plan.Refused.ContainsKey)
+                    .Select(id => new ArticleBulkItemResultDto { Id = id, Ok = false, Code = plan.Refused[id] })
+                    .ToList(),
+            };
+        }
+
+        /// <summary>
+        /// Moves the selected articles to the trash (A-02 follow-up, #198) and answers per article, in the
+        /// order of <paramref name="ids"/>. With <paramref name="withChildren"/>, every selected article
+        /// without a selected ancestor goes with its whole subtree in one save (<see cref="MoveSubtreeToTrashAsync"/>);
+        /// a selected descendant shares its ancestor's result. Without it, each article is trashed like a
+        /// single delete, children before parents, so a parent whose children are all selected goes too,
+        /// and one that keeps a child outside the selection is refused with <c>article_has_children</c>.
+        /// </summary>
+        public async Task<ArticleBulkResultDto> BulkMoveToTrashAsync(IReadOnlyList<int> ids, bool withChildren, int? deletedById)
+        {
+            var plan = PlanBulkTrash(await _articleRepository.GetTreeRowsAsync(), ids, withChildren);
+            var codes = new Dictionary<int, string?>(plan.Refused.Select(pair => KeyValuePair.Create(pair.Key, (string?)pair.Value)));
+            foreach (var step in plan.Steps)
+            {
+                string? code = null;
+                try
+                {
+                    if (withChildren)
+                    {
+                        await MoveSubtreeToTrashAsync(step.Id, deletedById);
+                    }
+                    else
+                    {
+                        await MoveToTrashAsync(step.Id, deletedById);
+                    }
+                }
+                catch (AppException failure)
+                {
+                    code = failure.Error.Code;
+                }
+
+                foreach (var covered in step.Covers)
+                {
+                    codes[covered] = code;
+                }
+            }
+
+            var result = new ArticleBulkResultDto();
+            foreach (var id in ids)
+            {
+                var code = codes.GetValueOrDefault(id, AppErrors.ArticleNotFound.Code);
+                result.Results.Add(new ArticleBulkItemResultDto { Id = id, Ok = code is null, Code = code });
+            }
+
+            return result;
+        }
+
+        /// <summary>One save of a bulk trash: the article trashed, and the selected ids whose result it decides.</summary>
+        private sealed record BulkTrashStep(int Id, IReadOnlyList<int> Covers);
+
+        private sealed record BulkTrashPlan(
+            List<ArticleBulkTrashPreviewItemDto> Articles, Dictionary<int, string> Refused, List<BulkTrashStep> Steps);
+
+        private static ILookup<int, ArticleTreeRow> ChildrenLookup(IEnumerable<ArticleTreeRow> rows)
+            => rows.Where(row => row.ParentArticleId is not null)
+                .OrderBy(row => row.Order)
+                .ThenBy(row => row.Id)
+                .ToLookup(row => row.ParentArticleId!.Value);
+
+        /// <summary>Adds the subtree of <paramref name="id"/> to <paramref name="order"/>, every article after its descendants.</summary>
+        private static void CollectBottomUp(int id, ILookup<int, ArticleTreeRow> children, HashSet<int> seen, List<int> order)
+        {
+            if (!seen.Add(id))
+            {
+                return;
+            }
+
+            foreach (var child in children[id])
+            {
+                CollectBottomUp(child.Id, children, seen, order);
+            }
+
+            order.Add(id);
+        }
+
+        /// <summary>
+        /// Plans a bulk move to the trash over the hierarchy outside the trash: which articles go (for the
+        /// preview, in tree order), which selected ids are refused, and the saves to make in order.
+        /// </summary>
+        private static BulkTrashPlan PlanBulkTrash(List<ArticleTreeRow> rows, IReadOnlyList<int> ids, bool withChildren)
+        {
+            var byId = rows.ToDictionary(row => row.Id);
+            var children = ChildrenLookup(rows);
+            var selected = ids.Where(byId.ContainsKey).ToHashSet();
+            var refused = ids.Where(id => !byId.ContainsKey(id)).ToDictionary(id => id, _ => AppErrors.ArticleNotFound.Code);
+
+            // The articles that go: with children, every selected subtree; without, a selected article
+            // whose children (outside the trash) all go as well.
+            var goes = new Dictionary<int, bool>();
+            bool Goes(int id)
+            {
+                if (goes.TryGetValue(id, out var known))
+                {
+                    return known;
+                }
+
+                goes[id] = false; // guards a malformed cycle
+                return goes[id] = withChildren
+                    ? selected.Contains(id) || HasSelectedAncestor(id)
+                    : selected.Contains(id) && children[id].All(child => Goes(child.Id));
+            }
+
+            bool HasSelectedAncestor(int id)
+            {
+                var seen = new HashSet<int>();
+                for (var parent = byId[id].ParentArticleId; parent is int parentId && byId.ContainsKey(parentId) && seen.Add(parentId);
+                    parent = byId[parentId].ParentArticleId)
+                {
+                    if (selected.Contains(parentId))
+                    {
+                        return true;
+                    }
+                }
+
+                return false;
+            }
+
+            foreach (var id in selected.Where(id => !Goes(id)))
+            {
+                refused[id] = AppErrors.ArticleHasChildren.Code;
+            }
+
+            // The roots of what goes: selected articles whose parent does not go, in request order.
+            var roots = ids.Distinct()
+                .Where(id => selected.Contains(id) && Goes(id)
+                    && !(byId[id].ParentArticleId is int parentId && byId.ContainsKey(parentId) && Goes(parentId)))
+                .ToList();
+
+            var articles = new List<ArticleBulkTrashPreviewItemDto>();
+            var steps = new List<BulkTrashStep>();
+            var visited = new HashSet<int>();
+            foreach (var root in roots)
+            {
+                var subtree = new List<int>();
+                void Walk(int id, int depth)
+                {
+                    if (!visited.Add(id))
+                    {
+                        return;
+                    }
+
+                    var row = byId[id];
+                    articles.Add(new ArticleBulkTrashPreviewItemDto
+                    {
+                        Id = id, Title = row.Title, ParentArticleId = row.ParentArticleId, Depth = depth, Selected = selected.Contains(id),
+                    });
+                    subtree.Add(id);
+                    foreach (var child in children[id].Where(child => Goes(child.Id)))
+                    {
+                        Walk(child.Id, depth + 1);
+                    }
+                }
+
+                Walk(root, 0);
+                if (withChildren)
+                {
+                    steps.Add(new BulkTrashStep(root, subtree.Where(selected.Contains).ToList()));
+                }
+                else
+                {
+                    // Children before parents, so each parent has no children left when its turn comes.
+                    var bottomUp = new List<int>();
+                    CollectBottomUp(root, children, new HashSet<int>(), bottomUp);
+                    steps.AddRange(bottomUp.Where(id => subtree.Contains(id)).Select(id => new BulkTrashStep(id, [id])));
+                }
+            }
+
+            return new BulkTrashPlan(articles, refused, steps);
+        }
+
         /// <summary>The trash, most recently trashed first.</summary>
         public async Task<List<ArticleTrashItemDto>> GetTrashAsync(CancellationToken cancellationToken = default)
             => (await _articleRepository.GetTrashRowsAsync(cancellationToken))

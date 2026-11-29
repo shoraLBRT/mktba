@@ -511,6 +511,19 @@ namespace Mktba.Infrastructure.Repositories
                 .AsNoTracking()
                 .ToDictionaryAsync(article => article.Id, article => article.ParentArticleId, cancellationToken);
 
+        /// <summary>Every article outside the trash as a tree node (id, parent, title, order), untracked, in one query.</summary>
+        public Task<List<ArticleTreeRow>> GetTreeRowsAsync(CancellationToken cancellationToken = default)
+            => _dbSet
+                .AsNoTracking()
+                .Select(article => new ArticleTreeRow(article.Id, article.ParentArticleId, article.Title, article.Order))
+                .ToListAsync(cancellationToken);
+
+        /// <summary>The articles with these ids outside the trash, tracked.</summary>
+        public Task<List<Article>> GetByIdsAsync(IReadOnlyCollection<int> articleIds, CancellationToken cancellationToken = default)
+            => _dbSet
+                .Where(article => articleIds.Contains(article.Id))
+                .ToListAsync(cancellationToken);
+
         /// <summary>The children of <paramref name="parentId"/> (roots for null), tracked, in tree order.</summary>
         public Task<List<Article>> GetSiblingsAsync(int? parentId, CancellationToken cancellationToken = default)
             => _dbSet

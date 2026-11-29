@@ -3841,6 +3841,88 @@
         }
       }
     },
+    "/articles/bulk/trash/preview": {
+      "post": {
+        "tags": [
+          "Articles"
+        ],
+        "summary": "What moving the selected articles to the trash would do, without doing it.",
+        "description": "Lists every article POST /articles/bulk/trash would take — each selected article followed by the descendants that go with it, in tree order — and the selected ids it would refuse (article_not_found, article_has_children). The admin's confirmation shows these numbers. More than 100 distinct ids answers 400 article_bulk_too_many.",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ArticleBulkTrashDto"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ArticleBulkTrashPreviewDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/articles/bulk/trash": {
+      "post": {
+        "tags": [
+          "Articles"
+        ],
+        "summary": "Moves several articles to the trash, each like DELETE /articles/{id}.",
+        "description": "Nothing is deleted for good: the articles go to the trash, as with a single delete. Without withChildren, each article is trashed on its own, children before parents, so a parent whose children are all selected goes too, and one that keeps a child outside the selection is refused with article_has_children. With withChildren, each selected article goes with its whole subtree in one save (all or nothing per subtree); a selected descendant shares its ancestor's result. Each result carries ok, or article_not_found / article_has_children. More than 100 distinct ids answers 400 article_bulk_too_many.",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ArticleBulkTrashDto"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ArticleBulkResultDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/articles/sitemap": {
       "get": {
         "tags": [
@@ -8512,6 +8594,79 @@
           },
           "status": {
             "$ref": "#/components/schemas/ArticleStatus"
+          }
+        },
+        "additionalProperties": false
+      },
+      "ArticleBulkTrashDto": {
+        "required": [
+          "ids",
+          "withChildren"
+        ],
+        "type": "object",
+        "properties": {
+          "ids": {
+            "type": "array",
+            "items": {
+              "type": "integer",
+              "format": "int32"
+            }
+          },
+          "withChildren": {
+            "type": "boolean"
+          }
+        },
+        "additionalProperties": false
+      },
+      "ArticleBulkTrashPreviewDto": {
+        "required": [
+          "articles",
+          "refused"
+        ],
+        "type": "object",
+        "properties": {
+          "articles": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ArticleBulkTrashPreviewItemDto"
+            }
+          },
+          "refused": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ArticleBulkItemResultDto"
+            }
+          }
+        },
+        "additionalProperties": false
+      },
+      "ArticleBulkTrashPreviewItemDto": {
+        "required": [
+          "depth",
+          "id",
+          "selected",
+          "title"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "title": {
+            "type": "string"
+          },
+          "parentArticleId": {
+            "type": "integer",
+            "format": "int32",
+            "nullable": true
+          },
+          "depth": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "selected": {
+            "type": "boolean"
           }
         },
         "additionalProperties": false

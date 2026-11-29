@@ -11,7 +11,7 @@ import { ArticleStatusBadge } from '../../components/article/ArticleStatusBadge'
 import { formatMessage } from '../../localization';
 import { useFormat, useLocale } from '../../localization/hooks';
 import { bulkChangeArticleStatus, getArticleList, getUsers } from '../../services/adminService';
-import { moveArticleToTrash, TRASH_QUERY_KEY } from '../../services/Article/trashService';
+import { bulkMoveToTrash, moveArticleToTrash, TRASH_QUERY_KEY } from '../../services/Article/trashService';
 import { extractApiErrorMessage, translateApiError } from '../../shared/api-client/apiError';
 import {
   ARTICLE_STATUSES,
@@ -23,16 +23,17 @@ import {
   type ArticleListSort,
 } from '../../shared/articleListParams';
 import { articleHref } from '../../shared/slug';
-import type { ArticleListItemDto, ArticleStatus } from '../../shared/types/ApiTypes';
+import type { ArticleBulkResultDto, ArticleListItemDto, ArticleStatus } from '../../shared/types/ApiTypes';
 import { Button } from '../../shared/ui/Button';
 import { Card } from '../../shared/ui/Card';
 import { Input } from '../../shared/ui/Input';
 import { AdminArticlesHeader } from './AdminArticlesHeader';
 import { BulkStatusConfirmModal } from './BulkStatusConfirmModal';
+import { BulkTrashModal } from './BulkTrashModal';
 
 const SEARCH_DEBOUNCE_MS = 300;
 
-type BulkOutcome = { ok: number; total: number; failures: string[] };
+type BulkOutcome = { message: string; skipped: string; failures: string[] };
 
 const selectClass = 'h-9 w-full rounded-lg border border-[var(--color-border-soft)] bg-surface px-2 text-sm';
 const labelClass = 'mb-1 block text-[12px] font-medium text-[var(--color-ink-default)]';
@@ -109,17 +110,22 @@ const AdminArticlesPage = () => {
     selectedItems.some((item) => item.allowedTransitions.includes(status)),
   );
 
+  const titles = new Map(items.map((item) => [item.id, item.title]));
+  const toOutcome = (result: ArticleBulkResultDto, done: string, skipped: string): BulkOutcome => ({
+    message: formatMessage(done, {
+      ok: result.results.filter((entry) => entry.ok).length,
+      total: result.results.length,
+    }),
+    skipped,
+    failures: result.results
+      .filter((entry) => !entry.ok)
+      .map((entry) => `${titles.get(entry.id) ?? `#${entry.id}`}: ${translateApiError(entry.code ?? undefined)}`),
+  });
+
   const bulkMutation = useMutation({
     mutationFn: (status: ArticleStatus) => bulkChangeArticleStatus({ ids: selectedIds, status }),
     onSuccess: (result) => {
-      const titles = new Map(items.map((item) => [item.id, item.title]));
-      setOutcome({
-        ok: result.results.filter((entry) => entry.ok).length,
-        total: result.results.length,
-        failures: result.results
-          .filter((entry) => !entry.ok)
-          .map((entry) => `${titles.get(entry.id) ?? `#${entry.id}`}: ${translateApiError(entry.code ?? undefined)}`),
-      });
+      setOutcome(toOutcome(result, t.bulkDone, t.bulkSkipped));
       setBulkError(null);
       setConfirmStatus(null);
       setSelectedIds([]);
@@ -143,6 +149,24 @@ const AdminArticlesPage = () => {
       void queryClient.invalidateQueries({ queryKey: TRASH_QUERY_KEY });
     },
     onError: (failure) => showNotice('error', `${locale.articleTrash.actionError}: ${extractApiErrorMessage(failure)}`),
+  });
+
+  // #198: bulk delete moves the selection to the trash, like the single delete above.
+  const [confirmTrash, setConfirmTrash] = useState(false);
+  const bulkTrashMutation = useMutation({
+    mutationFn: (withChildren: boolean) => bulkMoveToTrash({ ids: selectedIds, withChildren }),
+    onSuccess: (result) => {
+      setOutcome(toOutcome(result, locale.articleTrash.bulk.done, locale.articleTrash.bulk.skipped));
+      setBulkError(null);
+      setConfirmTrash(false);
+      setSelectedIds([]);
+      void invalidateArticleQueries(queryClient);
+      void queryClient.invalidateQueries({ queryKey: TRASH_QUERY_KEY });
+    },
+    onError: (failure) => {
+      setBulkError(`${locale.articleTrash.bulk.error}: ${extractApiErrorMessage(failure)}`);
+      setConfirmTrash(false);
+    },
   });
 
   const userEmails = new Map((usersQuery.data ?? []).map((entry) => [entry.id, entry.email]));
@@ -334,6 +358,11 @@ const AdminArticlesPage = () => {
               {locale.editArticlePage.statusActions[status]}
             </Button>
           ))}
+          {trashes ? (
+            <Button variant="danger" className="px-3 py-1.5" onClick={() => setConfirmTrash(true)}>
+              {locale.articleTrash.bulk.action}
+            </Button>
+          ) : null}
           <Button variant="ghost" className="ms-auto px-3 py-1.5" onClick={() => setSelectedIds([])}>
             {t.clearSelection}
           </Button>
@@ -342,10 +371,10 @@ const AdminArticlesPage = () => {
 
       {outcome ? (
         <div role="status" className="rounded-xl border border-[var(--color-border-soft)] bg-surface px-4 py-3 text-sm">
-          <p className="m-0">{formatMessage(t.bulkDone, { ok: outcome.ok, total: outcome.total })}</p>
+          <p className="m-0">{outcome.message}</p>
           {outcome.failures.length > 0 ? (
             <>
-              <p className="mb-0 mt-2 font-medium">{t.bulkSkipped}</p>
+              <p className="mb-0 mt-2 font-medium">{outcome.skipped}</p>
               <ul className="mb-0 mt-1 list-disc ps-5 text-[var(--color-ink-muted)]">
                 {outcome.failures.map((failure) => <li key={failure}>{failure}</li>)}
               </ul>
@@ -470,6 +499,15 @@ const AdminArticlesPage = () => {
           isPending={bulkMutation.isPending}
           onConfirm={() => bulkMutation.mutate(confirmStatus)}
           onClose={() => setConfirmStatus(null)}
+        />
+      ) : null}
+      {confirmTrash && trashes ? (
+        <BulkTrashModal
+          ids={selectedIds}
+          titles={titles}
+          isPending={bulkTrashMutation.isPending}
+          onConfirm={(withChildren) => bulkTrashMutation.mutate(withChildren)}
+          onClose={() => setConfirmTrash(false)}
         />
       ) : null}
     </div>

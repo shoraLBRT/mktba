@@ -172,6 +172,39 @@ namespace Mktba.Application.DTOs
         public List<ArticleBulkItemResultDto> Results { get; set; } = new();
     }
 
+    /// <summary>Request to move several articles to the trash (A-02 follow-up, #198).</summary>
+    public class ArticleBulkTrashDto
+    {
+        /// <summary>The selected articles, at most 100; duplicates are ignored.</summary>
+        public List<int> Ids { get; set; } = new();
+        /// <summary>
+        /// «Удалить вместе с дочерними статьями»: a selected article goes with its whole subtree. Without it,
+        /// a selected article that keeps children outside the trash is refused with article_has_children.
+        /// </summary>
+        public bool WithChildren { get; set; }
+    }
+
+    /// <summary>One article a bulk move to the trash would take.</summary>
+    public class ArticleBulkTrashPreviewItemDto
+    {
+        public int Id { get; set; }
+        public string Title { get; set; } = string.Empty;
+        public int? ParentArticleId { get; set; }
+        /// <summary>0 for a selected article, 1 for its child and so on.</summary>
+        public int Depth { get; set; }
+        /// <summary>True when the admin selected it; false for a descendant that goes with a selected article.</summary>
+        public bool Selected { get; set; }
+    }
+
+    /// <summary>What a bulk move to the trash would do, computed without changing anything.</summary>
+    public class ArticleBulkTrashPreviewDto
+    {
+        /// <summary>Every article that would go to the trash, each selected article followed by its descendants, in tree order.</summary>
+        public List<ArticleBulkTrashPreviewItemDto> Articles { get; set; } = new();
+        /// <summary>The selected articles that would be refused, with the error code, in request order.</summary>
+        public List<ArticleBulkItemResultDto> Refused { get; set; } = new();
+    }
+
     /// <summary>One article in the admin trash (M-11, #133).</summary>
     public class ArticleTrashItemDto
     {

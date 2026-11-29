@@ -255,6 +255,7 @@
 
 - [#33](https://github.com/shoraLBRT/mktba/issues/33) — A-01. Свой layout админки
 - [#34](https://github.com/shoraLBRT/mktba/issues/34) — A-02. Список статей
+- [#198](https://github.com/shoraLBRT/mktba/issues/198) — A-02, продолжение. Массовое удаление в таблице статей (в корзину, с дочерними — по галочке)
 - [#86](https://github.com/shoraLBRT/mktba/issues/86) — A-03. Управление деревом
 - [#87](https://github.com/shoraLBRT/mktba/issues/87) — A-04. Очередь модерации
 - [#253](https://github.com/shoraLBRT/mktba/issues/253) — A-04b. Правка опубликованной статьи через модерацию (D4)
