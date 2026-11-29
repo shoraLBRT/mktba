@@ -1,5 +1,6 @@
 using System.Globalization;
 using System.Text;
+using Mktba.Application.Services.IndexNow;
 using Mktba.Domain.Entities;
 
 namespace Mktba.Application.Services.Feedback;
@@ -19,6 +20,11 @@ namespace Mktba.Application.Services.Feedback;
 /// Characters that reorder the displayed text (bidi embeddings, overrides and isolates) are removed.
 /// </para>
 /// </summary>
+/// <summary>Where in the article a message points (F-05, #164), from the site's own data.</summary>
+/// <param name="Link">The paragraph's address (<see cref="FeedbackIssueFormatter.ParagraphLink"/>), when the article is published.</param>
+/// <param name="OpinionSchools">Names of the schools of the opinion the reader was reading, joined by ", ".</param>
+public sealed record FeedbackIssuePlace(string? Link, string? OpinionSchools);
+
 public static class FeedbackIssueFormatter
 {
     public static readonly IReadOnlyList<string> Labels = ["feedback", "needs-triage"];
@@ -63,8 +69,9 @@ public static class FeedbackIssueFormatter
     /// <param name="message">The stored message.</param>
     /// <param name="articleTitle">As in <see cref="Title"/>.</param>
     /// <param name="mazhabName">Name of the canonical school the visitor had chosen (the site's own data), or null.</param>
+    /// <param name="place">Where in the article the message points (F-05), built from the site's own data; null when nowhere.</param>
     /// <returns>The body; with the limits of <see cref="FeedbackMessage"/> it stays far below <see cref="GitHubBodyMaxLength"/>.</returns>
-    public static string Body(FeedbackMessage message, string? articleTitle, string? mazhabName)
+    public static string Body(FeedbackMessage message, string? articleTitle, string? mazhabName, FeedbackIssuePlace? place = null)
     {
         var body = new StringBuilder();
         body.Append("- **Тип:** ").Append(TypeName(message.Type)).Append('\n');
@@ -82,6 +89,16 @@ public static class FeedbackIssueFormatter
             body.Append("- **Страница:** ").Append(CodeSpan(message.PageUrl)).Append('\n');
         }
 
+        if (place?.Link is not null)
+        {
+            body.Append("- **Абзац:** ").Append(place.Link).Append('\n');
+        }
+
+        if (place?.OpinionSchools is { Length: > 0 } schools)
+        {
+            body.Append("- **Мнение:** ").Append(CodeSpan(schools)).Append('\n');
+        }
+
         if (mazhabName is not null)
         {
             body.Append("- **Мазхаб читателя:** ").Append(CodeSpan(mazhabName)).Append('\n');
@@ -95,12 +112,33 @@ public static class FeedbackIssueFormatter
         body.Append("- **Получено:** ")
             .Append(message.CreatedAtUtc.ToString("yyyy-MM-dd HH:mm", CultureInfo.InvariantCulture))
             .Append(" UTC\n");
+        if (message.Quote is not null)
+        {
+            body.Append("\n**Выделенный фрагмент статьи** (как выделен посетителем):\n\n")
+                .Append(CodeBlock(message.Quote))
+                .Append('\n');
+        }
+
         body.Append("\n**Текст посетителя** (как написан, разметка в нём не действует):\n\n")
             .Append(CodeBlock(message.Text))
             .Append("\n\n")
             .Append(Marker(message.DeliveryKey))
             .Append('\n');
         return body.ToString();
+    }
+
+    /// <summary>
+    /// The paragraph's address on the site (F-05): the article's public path with the paragraph's
+    /// anchor (<c>#p-{id}</c>, <c>paragraphAnchorId</c> in <c>mktba.react/src/shared/articleOutline.ts</c>),
+    /// absolute when <paramref name="siteUrl"/> is an absolute http(s) address.
+    /// </summary>
+    public static string ParagraphLink(string locale, string slug, int paragraphId, string? siteUrl)
+    {
+        var path = IndexNowQueue.ArticlePath(locale, slug) + "#p-" + paragraphId.ToString(CultureInfo.InvariantCulture);
+        return Uri.TryCreate(siteUrl?.Trim().TrimEnd('/'), UriKind.Absolute, out var site)
+            && (site.Scheme == Uri.UriSchemeHttps || site.Scheme == Uri.UriSchemeHttp)
+                ? site.GetLeftPart(UriPartial.Authority) + path
+                : path;
     }
 
     /// <summary>

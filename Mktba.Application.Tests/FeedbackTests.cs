@@ -284,16 +284,94 @@ public class FeedbackTests
         options.IsConfigured.Should().Be(expected);
     }
 
+    [Fact]
+    public async Task GivenParagraphOpinionAndLongQuote_WhenSubmittedAndDelivered_ThenTheIssueLinksThePlaceAndQuotesItWithoutTheContact()
+    {
+        var article = await AddArticleAsync("Условия омовения", ArticleStatus.Published);
+        var (paragraph, opinion) = await AddBlockAsync(article.Id);
+        var quote = "Первая строка\nвторая " + new string('я', FeedbackMessage.QuoteMaxLength);
+
+        await Intake().SubmitAsync(new FeedbackCreateDto(
+            FeedbackType.ArticleError, "Здесь опечатка", "secret-contact@example.com", $"/{article.Slug}", article.Id, null,
+            ParagraphId: paragraph.Id, OpinionId: opinion.Id, Quote: quote));
+
+        var stored = await ReloadSingleAsync();
+        stored.ParagraphId.Should().Be(paragraph.Id);
+        stored.OpinionId.Should().Be(opinion.Id);
+        stored.Quote.Should().HaveLength(FeedbackMessage.QuoteMaxLength).And.StartWith("Первая строка вторая ").And.EndWith("…");
+
+        await Delivery(new FeedbackOptions { SiteUrl = "https://mktba.ru/" }).DeliverDueAsync();
+
+        var created = _tracker.Created.Should().ContainSingle().Subject;
+        created.Body.Should().Contain($"- **Абзац:** https://mktba.ru/{article.Slug}#p-{paragraph.Id}\n")
+            .And.Contain("- **Мнение:** ` Ханафитский мазхаб, Шафиитский мазхаб `")
+            .And.Contain("**Выделенный фрагмент статьи**")
+            .And.Contain("```text\nПервая строка вторая ")
+            .And.NotContain("secret-contact");
+
+        var detail = await new FeedbackAdminService(_context, new AuditLogRepository(_context), _clock).GetAsync(stored.Id);
+        detail.Quote.Should().Be(stored.Quote);
+        detail.Place.Should().Be(new FeedbackPlaceDto(paragraph.Id, opinion.Id, "Ханафитский мазхаб, Шафиитский мазхаб", $"/{article.Slug}#p-{paragraph.Id}"));
+    }
+
+    [Fact]
+    public async Task GivenBlockOfAnotherArticleOrOpinionOfAnotherBlock_WhenSubmitted_ThenTheyAreDroppedNotRefused()
+    {
+        var article = await AddArticleAsync("Первая", ArticleStatus.Published);
+        var other = await AddArticleAsync("Вторая", ArticleStatus.Published);
+        var (paragraph, _) = await AddBlockAsync(article.Id);
+        var (otherParagraph, otherOpinion) = await AddBlockAsync(other.Id);
+
+        await Intake().SubmitAsync(new FeedbackCreateDto(FeedbackType.ArticleError, "Чужой абзац", null, null, article.Id, null, ParagraphId: otherParagraph.Id));
+        await Intake().SubmitAsync(new FeedbackCreateDto(FeedbackType.ArticleError, "Чужое мнение", null, null, article.Id, null, ParagraphId: paragraph.Id, OpinionId: otherOpinion.Id));
+        await Intake().SubmitAsync(new FeedbackCreateDto(FeedbackType.SiteProblem, "Без статьи", null, null, null, null, ParagraphId: paragraph.Id, Quote: "  \n "));
+
+        var stored = await ReloadAllAsync();
+        stored.Select(m => m.ParagraphId).Should().Equal(null, paragraph.Id, null);
+        stored.Should().OnlyContain(m => m.OpinionId == null && m.Quote == null);
+    }
+
+    [Fact]
+    public async Task GivenDraftArticle_WhenParagraphMessageIsDelivered_ThenNoLinkToTheParagraphIsPublished()
+    {
+        var article = await AddArticleAsync("Тайный черновик", ArticleStatus.Draft);
+        var (paragraph, _) = await AddBlockAsync(article.Id);
+        await Intake().SubmitAsync(new FeedbackCreateDto(FeedbackType.ArticleError, "Ошибка", null, null, article.Id, null, ParagraphId: paragraph.Id, Quote: "цитата"));
+
+        await Delivery(new FeedbackOptions { SiteUrl = "https://mktba.ru" }).DeliverDueAsync();
+
+        var created = _tracker.Created.Should().ContainSingle().Subject;
+        created.Body.Should().NotContain(article.Slug).And.NotContain("**Абзац:**").And.Contain("цитата");
+        var detail = await new FeedbackAdminService(_context, new AuditLogRepository(_context), _clock).GetAsync((await ReloadSingleAsync()).Id);
+        detail.Place.Should().Be(new FeedbackPlaceDto(paragraph.Id, null, null, null));
+    }
+
+    [Fact]
+    public void GivenArticleInAnotherLanguage_WhenParagraphLinkIsBuilt_ThenItHasTheLanguagePrefixAndIsRelativeWithoutSiteUrl()
+    {
+        FeedbackIssueFormatter.ParagraphLink("en", "wudu", 7, null).Should().Be("/en/wudu#p-7");
+        FeedbackIssueFormatter.ParagraphLink("ru", "wudu", 7, "not a url").Should().Be("/wudu#p-7");
+        FeedbackIssueFormatter.ParagraphLink("ru", "wudu", 7, "https://mktba.ru/sub/").Should().Be("https://mktba.ru/wudu#p-7");
+    }
+
+    [Fact]
+    public void GivenQuoteWithAnAstralCharacterAtTheCut_WhenCut_ThenNoHalfOfThePairIsLeft()
+    {
+        var value = new string('a', 8) + "😀" + "bbb";
+        FeedbackService.Cut(value, 10).Should().Be(new string('a', 8) + "…");
+        FeedbackService.Cut("short", 10).Should().Be("short");
+    }
+
     private FeedbackService Intake(FeedbackOptions? options = null) => new(
         new FeedbackRepository(_context),
         Options.Create(options ?? new FeedbackOptions()),
         _clock,
         NullLogger<FeedbackService>.Instance);
 
-    private FeedbackDeliveryService Delivery() => new(
+    private FeedbackDeliveryService Delivery(FeedbackOptions? options = null) => new(
         new FeedbackRepository(_context),
         _tracker,
-        Options.Create(new FeedbackOptions()),
+        Options.Create(options ?? new FeedbackOptions()),
         _clock,
         NullLogger<FeedbackDeliveryService>.Instance);
 
@@ -303,6 +381,18 @@ public class FeedbackTests
         _context.Articles.Add(article);
         await _context.SaveChangesAsync();
         return article;
+    }
+
+    /// <summary>A block of two opinions; the first one is held by two schools.</summary>
+    private async Task<(Paragraph Paragraph, Opinion Opinion)> AddBlockAsync(int articleId)
+    {
+        var shafii = new School { Slug = $"s-{Guid.NewGuid():N}", Name = "Шафиитский мазхаб", ShortName = "Шаф" };
+        var hanafi = new School { Slug = $"h-{Guid.NewGuid():N}", Name = "Ханафитский мазхаб", ShortName = "Хан" };
+        var opinion = new Opinion { Content = "Первое мнение", OpinionSchools = [new OpinionSchool { School = shafii }, new OpinionSchool { School = hanafi }] };
+        var paragraph = new Paragraph { ArticleId = articleId, Order = 1, Opinions = [opinion, new Opinion { Content = "Второе мнение" }] };
+        _context.Paragraphs.Add(paragraph);
+        await _context.SaveChangesAsync();
+        return (paragraph, opinion);
     }
 
     private async Task AddHanafiAsync()

@@ -98,6 +98,17 @@ public class FeedbackService
             articleId = null;
         }
 
+        // F-05 (#164): the place inside the article; a block or opinion that is not there is dropped.
+        var paragraphId = articleId is int article && dto.ParagraphId is int paragraph
+            && await _feedback.ParagraphBelongsToArticleAsync(paragraph, article, cancellationToken)
+                ? dto.ParagraphId
+                : null;
+        var opinionId = paragraphId is int block && dto.OpinionId is int opinion
+            && await _feedback.OpinionBelongsToParagraphAsync(opinion, block, cancellationToken)
+                ? dto.OpinionId
+                : null;
+        var quote = Cut(Clean(dto.Quote, keepLineBreaks: false), FeedbackMessage.QuoteMaxLength);
+
         var now = _timeProvider.GetUtcNow().UtcDateTime;
         var cap = _options.Intake.MaxPerHour;
         if (cap > 0
@@ -116,6 +127,9 @@ public class FeedbackService
             PageUrl = pageUrl,
             ArticleId = articleId,
             Mazhab = mazhab,
+            ParagraphId = paragraphId,
+            OpinionId = opinionId,
+            Quote = quote,
             CreatedAtUtc = now,
             DeliveryState = FeedbackDeliveryState.Pending,
             NextAttemptAtUtc = now,
@@ -140,6 +154,26 @@ public class FeedbackService
         return Uri.TryCreate(_options.SiteUrl.Trim(), UriKind.Absolute, out var site)
             && Uri.TryCreate(pageUrl, UriKind.Absolute, out var page)
             && Uri.Compare(site, page, UriComponents.SchemeAndServer, UriFormat.Unescaped, StringComparison.OrdinalIgnoreCase) == 0;
+    }
+
+    /// <summary>
+    /// The value cut to <paramref name="maxLength"/> UTF-16 units with an ellipsis, never between the
+    /// two halves of a surrogate pair; spaces before the cut are trimmed.
+    /// </summary>
+    internal static string? Cut(string? value, int maxLength)
+    {
+        if (value is null || value.Length <= maxLength)
+        {
+            return value;
+        }
+
+        var end = maxLength - 1;
+        if (char.IsHighSurrogate(value[end - 1]))
+        {
+            end--;
+        }
+
+        return value[..end].TrimEnd() + "…";
     }
 
     /// <summary>

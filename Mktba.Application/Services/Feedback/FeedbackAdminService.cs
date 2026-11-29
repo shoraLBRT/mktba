@@ -131,6 +131,7 @@ public sealed class FeedbackAdminService
             .AsSplitQuery()
             .FirstOrDefaultAsync(f => f.Id == id, cancellationToken)
             ?? throw new NotFoundException(AppErrors.FeedbackNotFound);
+        var place = await PlaceAsync(message, cancellationToken);
         return new FeedbackDetailDto(
             message.Id,
             message.Type,
@@ -140,6 +141,8 @@ public sealed class FeedbackAdminService
             message.PageUrl,
             message.Article is { } article ? new FeedbackArticleDto(article.Id, article.Title, article.Status) : null,
             message.Mazhab,
+            place,
+            message.Quote,
             Utc(message.CreatedAtUtc),
             message.DeliveryState,
             message.Attempts,
@@ -151,6 +154,32 @@ public sealed class FeedbackAdminService
             message.IssueLabels?.Split('\n', StringSplitOptions.RemoveEmptyEntries) ?? [],
             UtcOrNull(message.IssueCheckedAtUtc),
             message.Replies.OrderBy(r => r.CreatedAtUtc).ThenBy(r => r.Id).Select(ToDto).ToList());
+    }
+
+    /// <summary>The F-05 block of the message; a dangling id (the block is gone) counts as none.</summary>
+    private async Task<FeedbackPlaceDto?> PlaceAsync(FeedbackMessage message, CancellationToken cancellationToken)
+    {
+        if (message.ParagraphId is not int paragraphId
+            || !await _db.Paragraphs.AnyAsync(p => p.Id == paragraphId && p.ArticleId == message.ArticleId, cancellationToken))
+        {
+            return null;
+        }
+
+        var opinionId = message.OpinionId is int id
+            && await _db.Opinions.AnyAsync(o => o.Id == id && o.ParagraphId == paragraphId, cancellationToken)
+                ? message.OpinionId
+                : null;
+        var schools = opinionId is int opinion
+            ? await _db.OpinionSchools.AsNoTracking()
+                .Where(os => os.OpinionId == opinion)
+                .OrderBy(os => os.School.Name)
+                .Select(os => os.School.Name)
+                .ToListAsync(cancellationToken)
+            : [];
+        var href = message.Article is { Status: ArticleStatus.Published } article
+            ? FeedbackIssueFormatter.ParagraphLink(article.Locale, article.Slug, paragraphId, siteUrl: null)
+            : null;
+        return new FeedbackPlaceDto(paragraphId, opinionId, schools.Count > 0 ? string.Join(", ", schools) : null, href);
     }
 
     /// <summary>Queues an answer to the message's contact and logs it (<see cref="AuditAction.FeedbackReplied"/>).</summary>

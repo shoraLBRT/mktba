@@ -11,6 +11,22 @@ public class FeedbackRepository : GenericRepository<FeedbackMessage>
     public Task<bool> ArticleExistsAsync(int articleId, CancellationToken cancellationToken = default)
         => _context.Articles.AnyAsync(a => a.Id == articleId, cancellationToken);
 
+    /// <summary>Whether the paragraph is one of the article's (F-05).</summary>
+    public Task<bool> ParagraphBelongsToArticleAsync(int paragraphId, int articleId, CancellationToken cancellationToken = default)
+        => _context.Paragraphs.AnyAsync(p => p.Id == paragraphId && p.ArticleId == articleId, cancellationToken);
+
+    /// <summary>Whether the opinion is one of the paragraph's (F-05).</summary>
+    public Task<bool> OpinionBelongsToParagraphAsync(int opinionId, int paragraphId, CancellationToken cancellationToken = default)
+        => _context.Opinions.AnyAsync(o => o.Id == opinionId && o.ParagraphId == paragraphId, cancellationToken);
+
+    /// <summary>Names of the opinion's schools in a stable order (F-05); empty when it has none or is gone.</summary>
+    public Task<List<string>> GetOpinionSchoolNamesAsync(int opinionId, CancellationToken cancellationToken = default)
+        => _context.OpinionSchools.AsNoTracking()
+            .Where(os => os.OpinionId == opinionId)
+            .OrderBy(os => os.School.Name)
+            .Select(os => os.School.Name)
+            .ToListAsync(cancellationToken);
+
     public Task<bool> SystemSchoolExistsAsync(string slug, CancellationToken cancellationToken = default)
         => _context.Schools.AnyAsync(s => s.IsSystem && s.Slug == slug, cancellationToken);
 
