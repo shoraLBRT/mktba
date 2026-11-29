@@ -29,7 +29,7 @@ test('a tree of more than 300 articles keeps only the rows in view in the DOM an
 
     await page.setViewportSize({ width: 1440, height: 900 });
     await page.goto('/');
-    const tree = page.getByRole('complementary').getByRole('navigation', { name: 'Статьи' });
+    const tree = page.getByRole('complementary').getByRole('navigation', { name: 'Статьи', exact: true });
     const link = (title: string) => tree.getByRole('link', { name: title, exact: true });
     const sectionLink = link(`Большой раздел ${stamp}`);
     const firstLink = link(titles[0]);

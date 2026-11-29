@@ -433,7 +433,7 @@ test('the navigation tree remembers collapsed sections, opens the path to the cu
 
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto('/');
-  const tree = page.getByRole('complementary').getByRole('navigation', { name: 'Статьи' });
+  const tree = page.getByRole('complementary').getByRole('navigation', { name: 'Статьи', exact: true });
   const link = (title: string) => tree.getByRole('link', { name: title, exact: true });
   const sectionLink = link(`Раздел дерева ${stamp}`);
   const chapterLink = link(`Глава дерева ${stamp}`);
