@@ -87,6 +87,15 @@ public enum AuditAction
     /// changed setting; the value before is the previous entry of the same key.
     /// </summary>
     SiteSettingChanged = 20,
+
+    /// <summary>
+    /// An admin exported content (A-09, #150): <see cref="AuditLogEntry.FromValue"/> is the format (<c>json</c>, <c>markdown</c>),
+    /// <see cref="AuditLogEntry.ToValue"/> the article count or the article's slug.
+    /// </summary>
+    ContentExported = 21,
+
+    /// <summary>An admin imported a content file (A-09, #150): <see cref="AuditLogEntry.FromValue"/> is the conflict mode, <see cref="AuditLogEntry.ToValue"/> the counts.</summary>
+    ContentImported = 22,
 }
 
 /// <summary>

@@ -146,5 +146,9 @@
   "comment_moderation_action_required": "Выберите: одобрить или скрыть комментарий.",
   "comment_ban_admin": "Администратору нельзя запретить комментировать.",
   "comment_ban_days_invalid": "Срок запрета — от 1 до {maxDays} дней или навсегда.",
-  "comment_ban_reason_too_long": "Причина — не длиннее {maxLength} символов."
+  "comment_ban_reason_too_long": "Причина — не длиннее {maxLength} символов.",
+  "content_import_format_invalid": "Это не файл экспорта mktba или его версия не поддерживается.",
+  "content_import_too_large": "В одном импорте — не больше {max} записей одного вида.",
+  "content_import_reference_invalid": "Файл ссылается на запись, которой в нём нет или которая повторяется: {reference}.",
+  "content_import_parent_missing": "Родительская статья или оригинал перевода не импортированы."
 }

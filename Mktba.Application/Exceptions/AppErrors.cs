@@ -540,6 +540,20 @@ public static class AppErrors
     public static AppError RobotsRulesTooMany(int max) =>
         new("robots_rules_too_many", $"At most {max} Disallow paths.", With(("max", max)));
 
+    // Content import and export (A-09, #150)
+    public static AppError ContentImportFormatInvalid =>
+        new("content_import_format_invalid", "The file is not a mktba content export of a supported version.");
+
+    public static AppError ContentImportTooLarge(int max) =>
+        new("content_import_too_large", $"At most {max} entries of one kind in one import.", With(("max", max)));
+
+    /// <summary>A key is repeated, refers to an entry the file does not have, or the parents form a loop.</summary>
+    public static AppError ContentImportReferenceInvalid(string reference) =>
+        new("content_import_reference_invalid", $"The file refers to a missing or repeated entry: {reference}.", With(("reference", reference)));
+
+    public static AppError ContentImportParentMissing =>
+        new("content_import_parent_missing", "The article's parent or original was not imported.");
+
     private static IReadOnlyDictionary<string, object?> With(params (string Key, object? Value)[] values) =>
         values.ToDictionary(value => value.Key, value => value.Value);
 }
