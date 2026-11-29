@@ -16,6 +16,7 @@ import type {
   SchoolDto,
   SearchResultsDto,
   SitemapArticleDto,
+  SiteSettingsDto,
   TagPageDto,
 } from '../shared/types/ApiTypes';
 
@@ -76,6 +77,8 @@ export const serverApi = {
     getJson<ArticleContentDto>(`/articles/by-slug/${encodeURIComponent(slug)}/content${articleLocaleQuery(language)}`),
   getSitemapArticles: () => getJson<SitemapArticleDto[]>('/articles/sitemap'),
   getIndexNowKey: () => getJson<IndexNowKeyDto>('/seo/indexnow-key'),
+  /** The admin's site settings (A-08, #149); read through `siteSettings.server.ts`, which caches them. */
+  getSiteSettings: () => getJson<SiteSettingsDto>('/seo/site-settings'),
   getRecentArticles: (language: Language) => getJson<RecentArticlesDto>(`/articles/recent${articleLocaleQuery(language)}`),
   getPopularArticles: (language: Language) => getJson<PopularArticlesDto>(`/articles/popular${articleLocaleQuery(language)}`),
   searchArticles: (request: SearchRequest, language: Language) =>

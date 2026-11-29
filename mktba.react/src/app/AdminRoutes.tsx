@@ -4,6 +4,7 @@ import ArticleEditorPage from '../pages/ArticleEditorPage';
 import ArticleHistoryPage from '../pages/ArticleHistoryPage';
 import NotFoundPage from '../pages/NotFoundPage';
 import AdminAiSettingsPage from '../pages/admin/AdminAiSettingsPage';
+import AdminSiteSettingsPage from '../pages/admin/AdminSiteSettingsPage';
 import AdminArticleAnalyticsPage from '../pages/admin/AdminArticleAnalyticsPage';
 import AdminArticleReviewPage from '../pages/admin/AdminArticleReviewPage';
 import AdminArticleReviewsPage from '../pages/admin/AdminArticleReviewsPage';
@@ -47,6 +48,7 @@ const SECTION_PAGES: Record<AdminSectionId, ReactElement> = {
   notifications: <AdminNotificationsPage />,
   profile: <AdminProfilePage />,
   scholar: <AdminScholarApplicationPage />,
+  siteSettings: <AdminSiteSettingsPage />,
   ai: <AdminAiSettingsPage />,
   trash: <AdminTrashPage />,
   audit: <AdminAuditLogPage />,

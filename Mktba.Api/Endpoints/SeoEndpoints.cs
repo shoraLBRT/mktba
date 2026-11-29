@@ -23,6 +23,16 @@ public static class SeoEndpoints
             .Produces<IndexNowKeyDto>()
             .ProducesApiProblem(StatusCodes.Status404NotFound);
 
+        builder.MapGet("/seo/site-settings", async (Mktba.Application.Services.SiteSettingsService service, CancellationToken cancellationToken) =>
+                Results.Ok(await service.GetAsync(cancellationToken)))
+            .WithTags("Seo")
+            .WithSummary("The site's settings the SSR server renders into every page and robots.txt (A-08, #149).")
+            .WithDescription(
+                "Public: every value ends up in the pages anyway. Null keeps the deployment's default (the dictionaries' "
+                + "name and description, VITE_METRIKA_ID, YANDEX_VERIFICATION / GOOGLE_SITE_VERIFICATION). The SSR server "
+                + "caches the answer, so pages do not query it on every request.")
+            .Produces<SiteSettingsDto>();
+
         return builder;
     }
 }

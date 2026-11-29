@@ -73,6 +73,7 @@ public abstract class EndpointAuthorizationMatrixTests
         ["GET /health/live"] = Public,
         ["GET /health/ready"] = Public,
         ["GET /seo/indexnow-key"] = Public,
+        ["GET /seo/site-settings"] = Public,
         ["GET /files/{name}"] = Public,
         ["POST /uploads/avatar"] = Policies.Authenticated,
         ["POST /uploads/images"] = Policies.CanEditArticles,
@@ -181,6 +182,8 @@ public abstract class EndpointAuthorizationMatrixTests
         ["GET /admin/ai-settings"] = Policies.CanConfigure,
         ["PUT /admin/ai-settings"] = Policies.CanConfigure,
         ["DELETE /admin/ai-settings"] = Policies.CanConfigure,
+        ["GET /admin/site-settings"] = Policies.CanConfigure,
+        ["PUT /admin/site-settings"] = Policies.CanConfigure,
         ["POST /admin/ai-style"] = Policies.CanConfigure,
         ["POST /admin/ai-check"] = Policies.CanConfigure,
 

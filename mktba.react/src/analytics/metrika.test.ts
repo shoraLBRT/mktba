@@ -51,4 +51,29 @@ describe('Metrika calls', () => {
     expect(window.ym).toBeUndefined();
     expect(document.querySelector('script[src*="mc.yandex.ru"]')).toBeNull();
   });
+
+  it('given a counter the server rendered (A-08), when read, then it wins over the build one', async () => {
+    const meta = document.createElement('meta');
+    meta.name = 'mktba-metrika-counter';
+    meta.content = '87654321';
+    document.head.appendChild(meta);
+    try {
+      const metrika = await loadMetrika('123');
+      expect(metrika.metrikaCounterId()).toBe(87654321);
+    } finally {
+      meta.remove();
+    }
+  });
+
+  it('given a rendered counter that is not a number, when read, then the build one is used', async () => {
+    const meta = document.createElement('meta');
+    meta.name = 'mktba-metrika-counter';
+    meta.content = '<script>';
+    document.head.appendChild(meta);
+    try {
+      expect((await loadMetrika('123')).metrikaCounterId()).toBe(123);
+    } finally {
+      meta.remove();
+    }
+  });
 });

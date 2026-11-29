@@ -193,12 +193,33 @@ export const sitemapChunkXml = (entries: readonly SitemapEntry[], page: number, 
   return chunk ? urlsetXml(chunk) : null;
 };
 
-/** `robots.txt`: everything but the admin panel, tracking parameters folded, the sitemap named. */
-export const robotsTxt = (siteUrl: string): string => [
-  'User-agent: *',
-  'Disallow: /admin',
-  `Clean-param: ${CLEAN_PARAMS.join('&')} /`,
-  '',
-  `Sitemap: ${siteUrlFor('/sitemap.xml', siteUrl)}`,
-  '',
-].join('\n');
+/** The admin's additions to robots.txt (A-08, #149). */
+export type RobotsSettings = {
+  /** Closes the whole site from indexing: `Disallow: /`. */
+  closeFromIndexing?: boolean;
+  /** Extra `Disallow` paths after the generated rules. */
+  robotsDisallow?: readonly string[];
+};
+
+/** A path the API accepts for `Disallow` (checked again here: nothing may start another directive). */
+const ROBOTS_PATH = /^\/[A-Za-z0-9/_\-.~*$%?=&]{0,199}$/;
+
+/**
+ * `robots.txt`: everything but the admin panel, tracking parameters folded, the sitemap named; then
+ * the admin's extra `Disallow` paths (A-08, #149). A site closed from indexing answers `Disallow: /`
+ * instead and names no sitemap.
+ */
+export const robotsTxt = (siteUrl: string, settings: RobotsSettings = {}): string => {
+  if (settings.closeFromIndexing) return ['User-agent: *', 'Disallow: /', ''].join('\n');
+
+  const extra = (settings.robotsDisallow ?? []).filter((path) => ROBOTS_PATH.test(path) && path !== '/admin');
+  return [
+    'User-agent: *',
+    'Disallow: /admin',
+    ...extra.map((path) => `Disallow: ${path}`),
+    `Clean-param: ${CLEAN_PARAMS.join('&')} /`,
+    '',
+    `Sitemap: ${siteUrlFor('/sitemap.xml', siteUrl)}`,
+    '',
+  ].join('\n');
+};

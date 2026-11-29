@@ -125,6 +125,78 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/admin/site-settings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The site's settings: name, description, Metrika counter, verification codes, robots.txt additions (A-08, #149). */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["SiteSettingsDto"];
+                    };
+                };
+            };
+        };
+        /**
+         * Replaces the site's settings; a blank value keeps the deployment's default (A-08, #149).
+         * @description Only plain validated values, never script or HTML. Answers 400 site_name_invalid, site_description_invalid, metrika_counter_invalid, site_verification_invalid, robots_rule_invalid or robots_rules_too_many. Every changed setting is an entry of the audit log (SiteSettingChanged). The SSR server caches the settings for up to a minute.
+         */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["SiteSettingsDto"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["SiteSettingsDto"];
+                    };
+                };
+                /** @description Bad Request */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ApiProblemDetails"];
+                    };
+                };
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/admin/ai-style": {
         parameters: {
             query?: never;
@@ -7023,6 +7095,45 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/seo/site-settings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The site's settings the SSR server renders into every page and robots.txt (A-08, #149).
+         * @description Public: every value ends up in the pages anyway. Null keeps the deployment's default (the dictionaries' name and description, VITE_METRIKA_ID, YANDEX_VERIFICATION / GOOGLE_SITE_VERIFICATION). The SSR server caches the answer, so pages do not query it on every request.
+         */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["SiteSettingsDto"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/sources": {
         parameters: {
             query?: never;
@@ -8785,7 +8896,7 @@ export interface components {
             isCurrent: boolean;
         };
         /** @enum {string} */
-        AuditAction: "ArticleStatusChanged" | "ArticleTrashed" | "ArticleRestored" | "ArticlePurged" | "UserRoleChanged" | "ScholarApplicationApproved" | "ScholarApplicationRejected" | "ScholarStatusRevoked" | "ArticleReviewed" | "ArticleRemarkCreated" | "ArticleRemarkClosed" | "ArticleRemarkReopened" | "UserBlocked" | "UserUnblocked" | "TagRenamed" | "TagMerged" | "TagDeleted" | "SchoolDeleted" | "SourceDeleted";
+        AuditAction: "ArticleStatusChanged" | "ArticleTrashed" | "ArticleRestored" | "ArticlePurged" | "UserRoleChanged" | "ScholarApplicationApproved" | "ScholarApplicationRejected" | "ScholarStatusRevoked" | "ArticleReviewed" | "ArticleRemarkCreated" | "ArticleRemarkClosed" | "ArticleRemarkReopened" | "UserBlocked" | "UserUnblocked" | "TagRenamed" | "TagMerged" | "TagDeleted" | "SchoolDeleted" | "SourceDeleted" | "SiteSettingChanged";
         AuditLogEntryDto: {
             /** Format: int64 */
             id: number;
@@ -9577,6 +9688,17 @@ export interface components {
             /** Format: date */
             to: string;
             totals: components["schemas"]["SiteAnalyticsTotalsDto"];
+        };
+        SiteSettingsDto: {
+            siteName?: string | null;
+            descriptionRu?: string | null;
+            descriptionEn?: string | null;
+            /** Format: int64 */
+            metrikaCounterId?: number | null;
+            yandexVerification?: string | null;
+            googleVerification?: string | null;
+            closeFromIndexing: boolean;
+            robotsDisallow: string[];
         };
         SiteWebVitalDto: {
             metric: components["schemas"]["AnalyticsEventType"];

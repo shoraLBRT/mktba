@@ -16,6 +16,25 @@ describe('resolveSiteVerification', () => {
     ]);
   });
 
+  it('given a token in the site settings (A-08), when resolved, then it wins over the environment, which stays the default', () => {
+    vi.stubEnv('YANDEX_VERIFICATION', 'env-yandex');
+    vi.stubEnv('GOOGLE_SITE_VERIFICATION', 'env-google');
+
+    expect(resolveSiteVerification({
+      siteName: null,
+      descriptionRu: null,
+      descriptionEn: null,
+      metrikaCounterId: null,
+      yandexVerification: 'fake-setting',
+      googleVerification: null,
+      closeFromIndexing: false,
+      robotsDisallow: [],
+    })).toEqual([
+      { name: 'yandex-verification', content: 'fake-setting' },
+      { name: 'google-site-verification', content: 'env-google' },
+    ]);
+  });
+
   it('given no tokens, when resolved, then gives no tags', () => {
     vi.stubEnv('YANDEX_VERIFICATION', '');
     vi.stubEnv('GOOGLE_SITE_VERIFICATION', '');

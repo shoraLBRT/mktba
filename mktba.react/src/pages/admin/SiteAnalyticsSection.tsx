@@ -9,6 +9,7 @@ import type { SiteAnalyticsDto } from '../../shared/types/ApiTypes';
 import { Card } from '../../shared/ui/Card';
 import { BarChart } from './BarChart';
 import { WebVitalsCard } from './WebVitalsCard';
+import { metrikaCounterId } from '../../analytics/metrika';
 import {
   CardHeading,
   ComparisonNote,
@@ -21,9 +22,6 @@ import {
 } from './analyticsParts';
 import { SECONDARY_COLOR, VIEWS_COLOR, dailyGeometry, formatDay, matchesFilter } from './analyticsFormat';
 import { DEFAULT_PERIOD, articleStatsHref, periodKey } from './analyticsPeriod';
-
-/** Yandex Metrika's own report, when this build has a counter (N-01): traffic sources and devices live there (D7). */
-const metrikaCounterId = Number(import.meta.env.VITE_METRIKA_ID ?? 0);
 
 const TEST_IDS = {
   views: 'site-analytics-views',
@@ -187,9 +185,9 @@ const AnalyticsBody: React.FC<{ data: SiteAnalyticsDto }> = ({ data }) => {
       <Card className="p-6" data-testid="site-analytics-metrika">
         <h3 className="text-base font-semibold text-[var(--color-ink-strong)]">{t.metrikaTitle}</h3>
         <p className="mt-1 text-sm text-[var(--color-ink-muted)]">{t.metrikaDescription}</p>
-        {metrikaCounterId ? (
+        {metrikaCounterId() ? (
           <a
-            href={`https://metrika.yandex.ru/dashboard?id=${metrikaCounterId}`}
+            href={`https://metrika.yandex.ru/dashboard?id=${metrikaCounterId()}`}
             target="_blank"
             rel="noreferrer"
             className="mt-2 inline-block text-sm text-[var(--color-brand-forest)] hover:underline"

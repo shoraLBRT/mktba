@@ -4,7 +4,26 @@ declare global {
   }
 }
 
-const COUNTER_ID = Number(import.meta.env.VITE_METRIKA_ID ?? 0);
+/**
+ * The `<meta name>` the root layout puts the counter number in (A-08, #149): the admin's setting, else
+ * `VITE_METRIKA_ID`. Only the number travels in the HTML; this module loads Metrika itself.
+ */
+export const METRIKA_COUNTER_META = 'mktba-metrika-counter';
+
+let resolvedCounterId: number | null = null;
+
+/** The counter of this page: the number the server rendered, else the build's `VITE_METRIKA_ID`; 0 is none. */
+export const metrikaCounterId = (): number => {
+  if (resolvedCounterId !== null) return resolvedCounterId;
+  const rendered = typeof document === 'undefined'
+    ? null
+    : document.querySelector(`meta[name="${METRIKA_COUNTER_META}"]`)?.getAttribute('content');
+  resolvedCounterId = rendered && /^\d{1,11}$/.test(rendered)
+    ? Number(rendered)
+    : Number(import.meta.env.VITE_METRIKA_ID ?? 0) || 0;
+  return resolvedCounterId;
+};
+
 const CONSENT_KEY = 'mktba.consent';
 
 export const getConsent = (): boolean | null => {
@@ -21,7 +40,8 @@ export const setConsent = (value: boolean): void => {
 type YmFn = (counterId: number, action: string, ...args: unknown[]) => void;
 
 export const initMetrika = (): void => {
-  if (!COUNTER_ID || getConsent() !== true || window.ym) return;
+  const counterId = metrikaCounterId();
+  if (!counterId || getConsent() !== true || window.ym) return;
 
   const stub: YmFn & { a?: unknown[]; l?: number } = function (...args: unknown[]) {
     (stub.a ??= []).push(args);
@@ -34,7 +54,7 @@ export const initMetrika = (): void => {
   script.async = true;
   document.head.appendChild(script);
 
-  window.ym(COUNTER_ID, 'init', {
+  window.ym(counterId, 'init', {
     clickmap: true,
     trackLinks: true,
     accurateTrackBounce: true,
@@ -56,10 +76,10 @@ export const METRIKA_GOALS = {
 export type MetrikaGoal = (typeof METRIKA_GOALS)[keyof typeof METRIKA_GOALS];
 
 /** No counter id, no consent or no `init` yet → every call below does nothing (tests, e2e, declined visitors). */
-const counter = (): YmFn | null => (COUNTER_ID && getConsent() === true && window.ym ? window.ym : null);
+const counter = (): YmFn | null => (metrikaCounterId() && getConsent() === true && window.ym ? window.ym : null);
 
 export const trackGoal = (goal: MetrikaGoal, params?: Record<string, unknown>): void => {
-  counter()?.(COUNTER_ID, 'reachGoal', goal, params);
+  counter()?.(metrikaCounterId(), 'reachGoal', goal, params);
 };
 
 /**
@@ -67,5 +87,5 @@ export const trackGoal = (goal: MetrikaGoal, params?: Record<string, unknown>): 
  * itself, so only later locations come here (`usePageViewTracking`).
  */
 export const trackPageView = (url: string, referer: string, title: string): void => {
-  counter()?.(COUNTER_ID, 'hit', url, { referer, title });
+  counter()?.(metrikaCounterId(), 'hit', url, { referer, title });
 };
