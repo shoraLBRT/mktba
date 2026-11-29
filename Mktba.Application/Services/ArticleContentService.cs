@@ -1,4 +1,5 @@
-﻿using Mktba.Application.DTOs;
+﻿using Microsoft.EntityFrameworkCore;
+using Mktba.Application.DTOs;
 using Mktba.Application.Exceptions;
 using Mktba.Domain.Entities;
 using Mktba.Infrastructure.Repositories;
@@ -320,20 +321,34 @@ namespace Mktba.Application.Services
         public async Task<(bool Success, AppError? Error)> UpdateContentAsync(
             int articleId, ArticleContentDto dto, int? authorId, bool dropMissingSources = false)
         {
-            if (!await ValidateArticleExistsAsync(articleId, dto.Id))
-                return (false, articleId != dto.Id ? AppErrors.ArticleIdMismatch : AppErrors.ArticleNotFound);
+            var (success, error, _) = await SaveContentAsync(articleId, dto, authorId, dropMissingSources);
+            return (success, error);
+        }
 
-            if (CheckEditComment(dto.EditComment) is { } commentError) return (false, commentError);
+        /// <summary>
+        /// Saves the content as a new revision. <see cref="ArticleContentDto.ExpectedVersion"/>, when
+        /// set, must be the article's current <see cref="Article.Version"/> (E-16, #146); a save also
+        /// fails when another one, based on the same version, is written first.
+        /// </summary>
+        /// <returns>On success, the article's new version.</returns>
+        /// <exception cref="ConflictException">article_version_conflict: the article was saved since that version.</exception>
+        public async Task<(bool Success, AppError? Error, int Version)> SaveContentAsync(
+            int articleId, ArticleContentDto dto, int? authorId, bool dropMissingSources = false)
+        {
+            if (!await ValidateArticleExistsAsync(articleId, dto.Id))
+                return (false, articleId != dto.Id ? AppErrors.ArticleIdMismatch : AppErrors.ArticleNotFound, 0);
+
+            if (CheckEditComment(dto.EditComment) is { } commentError) return (false, commentError, 0);
 
             var seo = ArticleSeo.Normalize(dto.Seo);
-            if (ArticleSeo.Check(seo) is { } seoError) return (false, seoError);
+            if (ArticleSeo.Check(seo) is { } seoError) return (false, seoError, 0);
 
             var incomingParagraphs = dto.Paragraphs ?? new List<ParagraphDto>();
             var (valid, orderError) = ValidateOrderDto(incomingParagraphs);
-            if (!valid) return (false, orderError);
+            if (!valid) return (false, orderError, 0);
 
             var schoolsError = CheckPlainParagraphSchools(incomingParagraphs.Select(p => p.Opinions.Select(o => o.SchoolIds).ToList()));
-            if (schoolsError is not null) return (false, schoolsError);
+            if (schoolsError is not null) return (false, schoolsError, 0);
 
             if (dropMissingSources)
             {
@@ -342,7 +357,7 @@ namespace Mktba.Application.Services
 
             var sourcesError = await OpinionCitations.CheckAsync(
                 incomingParagraphs.SelectMany(p => p.Opinions).Select(o => o.Sources), _paragraphRepo);
-            if (sourcesError is not null) return (false, sourcesError);
+            if (sourcesError is not null) return (false, sourcesError, 0);
 
             var normalizedInfobox = NormalizeInfobox(dto.Infobox is null
                 ? null
@@ -351,23 +366,28 @@ namespace Mktba.Application.Services
                     dto.Infobox.Subtitle,
                     dto.Infobox.Fields.Select(f => new ArticleInfoboxFieldCreateDto(f.Order, f.Key, f.Label, f.Value)).ToList()));
             var (infoboxValid, infoboxError) = ValidateInfobox(normalizedInfobox);
-            if (!infoboxValid) return (false, infoboxError);
+            if (!infoboxValid) return (false, infoboxError, 0);
 
             var existingParagraphs = (await _paragraphRepo.GetParagraphsByArticleAsync(articleId)).ToList();
             var existingIdsSet = existingParagraphs.Select(p => p.Id).ToHashSet();
             if (!ValidateIncomingIds(incomingParagraphs, existingIdsSet))
-                return (false, AppErrors.ArticleParagraphForeign);
+                return (false, AppErrors.ArticleParagraphForeign, 0);
 
             var incomingRelatedLinks = dto.RelatedLinks?
                 .Select(l => new ArticleRelatedLinkCreateDto(l.RelatedArticleId, l.Order))
                 .ToList();
             var (relatedLinksValid, relatedLinksError) = await ValidateRelatedLinksAsync(incomingRelatedLinks, articleId);
-            if (!relatedLinksValid) return (false, relatedLinksError);
+            if (!relatedLinksValid) return (false, relatedLinksError, 0);
 
             var article = await _articleRepo.GetByIdWithContentAsync(articleId);
             if (article is null)
             {
-                return (false, AppErrors.ArticleNotFound);
+                return (false, AppErrors.ArticleNotFound, 0);
+            }
+
+            if (dto.ExpectedVersion is int expected && expected != article.Version)
+            {
+                throw new ConflictException(AppErrors.ArticleVersionConflict);
             }
 
             int? matchedRevision = null;
@@ -377,7 +397,7 @@ namespace Mktba.Application.Services
             {
                 if (revision < 0 || revision > await _articleRepo.GetLatestRevisionNumberAsync(sourceId))
                 {
-                    return (false, AppErrors.ArticleTranslationRevisionInvalid);
+                    return (false, AppErrors.ArticleTranslationRevisionInvalid, 0);
                 }
 
                 matchedRevision = revision;
@@ -395,7 +415,7 @@ namespace Mktba.Application.Services
             }
             catch (ValidationException ex)
             {
-                return (false, ex.Error);
+                return (false, ex.Error, 0);
             }
 
             try
@@ -418,16 +438,23 @@ namespace Mktba.Application.Services
                     article.TranslatedFromRevision = matchedRevision;
                 }
 
+                article.Version++;
                 await _uow.SaveChangesAsync();
                 await WriteRevisionAsync(articleId, authorId, dto.EditComment);
                 await DropSavedDraftAsync(authorId, articleId);
                 await _uow.CommitAsync();
-                return (true, null);
+                return (true, null, article.Version);
+            }
+            catch (DbUpdateConcurrencyException)
+            {
+                // Another save of the same version was written first (Article.Version is a concurrency token).
+                await _uow.RollbackAsync();
+                throw new ConflictException(AppErrors.ArticleVersionConflict);
             }
             catch
             {
                 await _uow.RollbackAsync();
-                return (false, AppErrors.ArticleContentUpdateFailed);
+                return (false, AppErrors.ArticleContentUpdateFailed, 0);
             }
         }
 
@@ -710,7 +737,8 @@ namespace Mktba.Application.Services
                 Seo: ArticleSeo.From(article),
                 Meta: ArticleSeo.Resolve(article),
                 Sources: citedSources,
-                TagLinks: article.TagLinks.OrderBy(l => l.Order).Select(l => new ArticleTagDto(l.Tag.Name, l.Tag.Slug)).ToList());
+                TagLinks: article.TagLinks.OrderBy(l => l.Order).Select(l => new ArticleTagDto(l.Tag.Name, l.Tag.Slug)).ToList(),
+                Version: article.Version);
         }
 
         private static ArticleInfoboxDto? MapInfobox(Article article)

@@ -99,5 +99,6 @@
     public record ArticleRevisionComparisonDto(ArticleRevisionDto From, ArticleRevisionDto To);
 
     /// <param name="Comment">Optional note for the new revision; defaults to «Откат к ревизии N».</param>
-    public record ArticleRevisionRestoreDto(string? Comment);
+    /// <param name="ExpectedVersion">The article's version the rollback is based on (E-16, #146): a different current one answers 409 article_version_conflict. Null skips the check.</param>
+    public record ArticleRevisionRestoreDto(string? Comment, int? ExpectedVersion = null);
 }

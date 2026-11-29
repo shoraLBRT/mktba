@@ -91,4 +91,8 @@ public class UserRepository : GenericRepository<User>
     /// <summary>Which of <paramref name="ids"/> belong to existing users.</summary>
     public Task<List<int>> FindExistingIdsAsync(IReadOnlyCollection<int> ids, CancellationToken cancellationToken = default)
         => _dbSet.Where(user => ids.Contains(user.Id)).Select(user => user.Id).ToListAsync(cancellationToken);
+
+    /// <summary>The display name (null when not set) of each of <paramref name="ids"/> that exists.</summary>
+    public Task<Dictionary<int, string?>> GetDisplayNamesAsync(IReadOnlyCollection<int> ids, CancellationToken cancellationToken = default)
+        => _dbSet.Where(user => ids.Contains(user.Id)).ToDictionaryAsync(user => user.Id, user => user.DisplayName, cancellationToken);
 }

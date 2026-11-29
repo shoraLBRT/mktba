@@ -27,6 +27,8 @@ internal static class CorsSetup
             .SetIsOriginAllowed(origin => IsAllowed(origin, allowed))
             .AllowAnyMethod()
             .AllowAnyHeader()
+            // The content save answers the article's new version as its ETag (E-16, #146).
+            .WithExposedHeaders("ETag")
             .AllowCredentials()));
         return services;
     }

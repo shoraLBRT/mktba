@@ -14,6 +14,9 @@ import { Input } from '../shared/ui/Input';
 import type { ArticleRevisionSummaryDto, ArticleStatus, NavigationArticleDto } from '../shared/types/ApiTypes';
 import { ArticleDraftPreview } from './add-article/ArticleDraftPreview';
 import { EditorHistoryDialog } from './add-article/EditorHistoryDialog';
+import { EditingPresenceNotice, VersionConflictDialog } from './add-article/ConcurrentEditNotices';
+import { useEditingPresence } from './add-article/useEditingPresence';
+import { ApiError } from '../shared/api-client/apiError';
 import { ArticleAuthorsPanel } from '../components/article/ArticleAuthorsPanel';
 import { ArticleStatusPanel } from '../components/article/ArticleStatusPanel';
 import { DocumentBlockEditor } from './add-article/DocumentBlockEditor';
@@ -194,6 +197,11 @@ const ArticleEditor: React.FC<{ mode: ArticleEditorMode }> = ({ mode }) => {
     baseUpdatedAt,
   });
   const serverDraft = useServerDraft({ enabled: Boolean(user), articleId, draft, baseline, baseUpdatedAt });
+  // E-16 (#146): the version the edits are based on — as loaded, then as each save or reload left it.
+  const [version, setVersion] = useState<number | null>(mode.kind === 'edit' ? mode.article.version ?? null : null);
+  const [isVersionConflict, setIsVersionConflict] = useState(false);
+  const [isReloadingAfterConflict, setIsReloadingAfterConflict] = useState(false);
+  const otherEditors = useEditingPresence(articleId, Boolean(user));
   const draftOffer = chooseDraftOffer(localCopy.offer, serverDraft.offer);
   // Both keep the edits until a save, a delete or leaving on purpose: the server draft and, as the fallback, this browser's copy.
   const clearDraftCopies = () => {
@@ -318,8 +326,10 @@ const ArticleEditor: React.FC<{ mode: ArticleEditorMode }> = ({ mode }) => {
         return created.slug ?? String(created.id);
       }
 
-      const payload = buildArticleUpdateDto(saved, articleId);
-      await updateArticleContent(articleId, payload);
+      const payload = { ...buildArticleUpdateDto(saved, articleId), expectedVersion: version };
+      const next = await updateArticleContent(articleId, payload);
+      // A save adds one to the version; the answer's ETag says so, the fallback covers a proxy that drops it.
+      setVersion(next ?? (version === null ? null : version + 1));
       return payload.slug ?? String(articleId);
     },
     onSuccess: async (slug, { saved, stay }) => {
@@ -345,9 +355,42 @@ const ArticleEditor: React.FC<{ mode: ArticleEditorMode }> = ({ mode }) => {
       // A translation lives under its language's prefix (`/en/{slug}`, I-06 #110).
       navigate(localizedArticleHref(articleLocale, slug));
     },
-    onError: (error) =>
-      showNotice('error', `${mode.kind === 'edit' ? editT.saveError : t.saveError}: ${(error as Error).message}`),
+    onError: (error) => {
+      if (error instanceof ApiError && error.code === 'article_version_conflict') {
+        // The other save is a new revision: «Сравнить версии» must list it.
+        void queryClient.invalidateQueries({ queryKey: [APP_CONSTANTS.QUERY_KEYS.ARTICLE_REVISIONS, articleId] });
+        setIsVersionConflict(true);
+        return;
+      }
+      showNotice('error', `${mode.kind === 'edit' ? editT.saveError : t.saveError}: ${(error as Error).message}`);
+    },
   });
+
+  /**
+   * After a save refused as stale (E-16): loads the article as now saved and makes it the base of
+   * the edits — `keepEdits` leaves the author's text in the editor as unsaved edits over it,
+   * otherwise the text is replaced with the saved one and the edits' copies go.
+   */
+  const reloadAfterConflict = async (keepEdits: boolean) => {
+    setIsReloadingAfterConflict(true);
+    try {
+      const fresh = await getArticleContentById(articleId!);
+      queryClient.setQueryData([APP_CONSTANTS.QUERY_KEYS.ARTICLE_CONTENT, articleId], fresh);
+      const saved = articleDraftFromDto(fresh);
+      setBaseline(saved);
+      setVersion(fresh.version ?? null);
+      if (!keepEdits) {
+        clearDraftCopies();
+        setDraft(saved);
+      }
+      setIsVersionConflict(false);
+      showNotice(keepEdits ? 'warning' : 'success', keepEdits ? editT.versionConflict.rebased : editT.versionConflict.reloaded);
+    } catch (error) {
+      showNotice('error', `${editT.versionConflict.reloadError}: ${(error as Error).message}`);
+    } finally {
+      setIsReloadingAfterConflict(false);
+    }
+  };
 
   const deleteMutation = useMutation({
     mutationFn: () => deleteArticle(articleId!),
@@ -612,6 +655,7 @@ const ArticleEditor: React.FC<{ mode: ArticleEditorMode }> = ({ mode }) => {
     queryClient.setQueryData([APP_CONSTANTS.QUERY_KEYS.ARTICLE_CONTENT, articleId], fresh);
     const restored = articleDraftFromDto(fresh);
     clearDraftCopies();
+    setVersion(fresh.version ?? null);
     setBaseline(restored);
     setDraft(restored);
     setIsHistoryOpen(false);
@@ -819,6 +863,7 @@ const ArticleEditor: React.FC<{ mode: ArticleEditorMode }> = ({ mode }) => {
           ) : null}
           <div className="mx-auto max-w-[840px]">
             {notice ? <EditorNotice notice={notice} onDismiss={() => setNotice(null)} /> : null}
+            <EditingPresenceNotice others={otherEditors} />
             {draftOffer ? (
               <LocalDraftOffer
                 copy={draftOffer.copy}
@@ -887,6 +932,7 @@ const ArticleEditor: React.FC<{ mode: ArticleEditorMode }> = ({ mode }) => {
                     schools={schools.available}
                     onRestored={reloadAfterRestore}
                     onClose={() => setIsHistoryOpen(false)}
+                    expectedVersion={version}
                   />
                 ) : null}
                 <div className="mx-auto max-w-[720px]">
@@ -1165,6 +1211,19 @@ const ArticleEditor: React.FC<{ mode: ArticleEditorMode }> = ({ mode }) => {
 
       {leaveGuard.blocker.state === 'blocked' ? (
         <UnsavedChangesDialog onStay={leaveGuard.blocker.reset} onLeave={leaveAndDiscard} />
+      ) : null}
+
+      {isVersionConflict ? (
+        <VersionConflictDialog
+          isBusy={isReloadingAfterConflict}
+          onCompare={() => {
+            setIsVersionConflict(false);
+            setIsHistoryOpen(true);
+          }}
+          onKeepMine={() => void reloadAfterConflict(true)}
+          onTakeTheirs={() => void reloadAfterConflict(false)}
+          onClose={() => setIsVersionConflict(false)}
+        />
       ) : null}
 
       {isDeleteModalOpen ? (

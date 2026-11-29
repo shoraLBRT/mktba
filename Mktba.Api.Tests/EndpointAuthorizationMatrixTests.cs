@@ -144,6 +144,8 @@ public abstract class EndpointAuthorizationMatrixTests
         ["GET /articles/draft"] = Policies.CanEditArticles,
         ["PUT /articles/draft"] = Policies.CanEditArticles,
         ["DELETE /articles/draft"] = Policies.CanEditArticles,
+        ["PUT /articles/{id:int}/editing"] = Policies.CanEditArticles,
+        ["DELETE /articles/{id:int}/editing"] = Policies.CanEditArticles,
         ["GET /paragraph/"] = Policies.CanEditAnyArticle,
         ["GET /paragraph/{id}"] = Policies.CanEditAnyArticle,
         ["POST /paragraph/"] = Policies.CanEditAnyArticle,

@@ -27,6 +27,8 @@ type EditorHistoryDialogProps = {
   /** Runs once the server has written the restored revision; the editor reloads the article then. */
   onRestored: (from: number, created: ArticleRevisionSummaryDto) => Promise<void>;
   onClose: () => void;
+  /** The article version the editor holds (E-16, #146): a rollback based on an older one is refused. */
+  expectedVersion?: number | null;
 };
 
 const selectClass = 'min-h-8 rounded-lg border border-[var(--color-border-soft)] bg-surface px-2 text-xs text-[var(--color-ink-strong)]';
@@ -36,7 +38,7 @@ const selectClass = 'min-h-8 rounded-lg border border-[var(--color-border-soft)]
  * the draft in the editor or with another revision, and rollback. A rollback writes a new revision
  * on the server and replaces the draft; with unsaved edits the confirmation says they will be lost.
  */
-export const EditorHistoryDialog = ({ articleId, draft, hasUnsavedChanges, schools, onRestored, onClose }: EditorHistoryDialogProps) => {
+export const EditorHistoryDialog = ({ articleId, draft, hasUnsavedChanges, schools, onRestored, onClose, expectedVersion }: EditorHistoryDialogProps) => {
   const t = useLocale().articleHistoryPage;
   const labels = useSnapshotLabels();
   const fromId = useId();
@@ -76,7 +78,7 @@ export const EditorHistoryDialog = ({ articleId, draft, hasUnsavedChanges, schoo
 
   const restoreMutation = useMutation({
     mutationFn: async ({ number, comment }: { number: number; comment: string }) => {
-      const created = await restoreArticleRevision(articleId, number, comment);
+      const created = await restoreArticleRevision(articleId, number, comment, expectedVersion);
       await onRestored(number, created);
     },
     onError: (failure) => setError(`${t.restoreError}: ${(failure as Error).message}`),

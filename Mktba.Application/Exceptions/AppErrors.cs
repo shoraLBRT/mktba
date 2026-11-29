@@ -110,6 +110,8 @@ public static class AppErrors
     public static AppError ArticleGone => new("article_gone", "The article has been removed.");
     public static AppError ArticleTitleRequired => new("article_title_required", "Title is required.");
     public static AppError ArticleIdMismatch => new("article_id_mismatch", "Article id in the body does not match the route.");
+    public static AppError ArticleVersionConflict =>
+        new("article_version_conflict", "The article was saved by someone else after this version was loaded.");
     public static AppError ArticleContentUpdateFailed => new("article_content_update_failed", "Error occurred while updating content.");
     public static AppError ArticleParagraphsRequired => new("article_paragraphs_required", "At least one paragraph is required.");
     public static AppError ArticleParagraphOrderInvalid => new("article_paragraph_order_invalid", "Paragraph order must be >= 1.");

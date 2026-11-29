@@ -1643,7 +1643,7 @@ export interface paths {
         };
         /**
          * Saves the article's content as a new revision.
-         * @description Admins may save any article, authors only those they wrote or co-author (403 forbidden for a Published article of someone else, 404 article_not_found for their other drafts). A save of a Published article is live at once; review of such edits is D4 (#20).
+         * @description Admins may save any article, authors only those they wrote or co-author (403 forbidden for a Published article of someone else, 404 article_not_found for their other drafts). A save of a Published article is live at once; review of such edits is D4 (#20). E-16 (#146): expectedVersion is the version the edits are based on; when the article was saved since, the answer is 409 article_version_conflict and nothing changes. The 204 carries the new version as its ETag header ("7"), the base of the next save.
          */
         put: {
             parameters: {
@@ -1687,6 +1687,15 @@ export interface paths {
                 };
                 /** @description Not Found */
                 404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ApiProblemDetails"];
+                    };
+                };
+                /** @description Conflict */
+                409: {
                     headers: {
                         [name: string]: unknown;
                     };
@@ -2011,7 +2020,7 @@ export interface paths {
         put?: never;
         /**
          * Rolls the article back to a revision by saving it as a new revision.
-         * @description The working copy is replaced with the revision's snapshot and a new revision is written; no revision is changed or deleted. Answers 400 when the snapshot no longer fits, e.g. its slug now belongs to another article or a related article was deleted.
+         * @description The working copy is replaced with the revision's snapshot and a new revision is written; no revision is changed or deleted. Answers 400 when the snapshot no longer fits, e.g. its slug now belongs to another article or a related article was deleted, and 409 article_version_conflict when expectedVersion is set and the article was saved since.
          */
         post: {
             parameters: {
@@ -2058,6 +2067,15 @@ export interface paths {
                 };
                 /** @description Not Found */
                 404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ApiProblemDetails"];
+                    };
+                };
+                /** @description Conflict */
+                409: {
                     headers: {
                         [name: string]: unknown;
                     };
@@ -2325,6 +2343,106 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content?: never;
+                };
+            };
+        };
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/articles/{id}/editing": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Reports that the caller has the article open in the editor; answers who else has it open.
+         * @description An open editor sends PUT every heartbeatSeconds (30 s) and DELETE when it closes; a report older than 90 s counts as gone. Kept in the API's memory: a restart forgets everyone until their next report.
+         */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ArticleEditingDto"];
+                    };
+                };
+                /** @description Forbidden */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ApiProblemDetails"];
+                    };
+                };
+                /** @description Not Found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ApiProblemDetails"];
+                    };
+                };
+            };
+        };
+        post?: never;
+        /**
+         * Reports that the caller closed the article's editor; 204 also when there was no report.
+         * @description An open editor sends PUT every heartbeatSeconds (30 s) and DELETE when it closes; a report older than 90 s counts as gone. Kept in the API's memory: a restart forgets everyone until their next report.
+         */
+        delete: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description No Content */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Forbidden */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ApiProblemDetails"];
+                    };
+                };
+                /** @description Not Found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ApiProblemDetails"];
+                    };
                 };
             };
         };
@@ -3429,7 +3547,7 @@ export interface paths {
         };
         /**
          * Renames an article and sets its parent.
-         * @description Sets the title (trimmed; an empty one answers 400 article_title_required) and the parent: send the current parent to only rename. A changed parent is checked like POST /articles/{id}/move (article_parent_not_found, article_move_cycle) and places the article last under it. The slug is kept; no revision is written, UpdatedAt is set.
+         * @description Sets the title (trimmed; an empty one answers 400 article_title_required) and the parent: send the current parent to only rename. A changed parent is checked like POST /articles/{id}/move (article_parent_not_found, article_move_cycle) and places the article last under it. The slug is kept; no revision is written, UpdatedAt is set. expectedVersion (E-16, #146), when set, must be the article's version, or 409 article_version_conflict.
          */
         put: {
             parameters: {
@@ -3464,6 +3582,15 @@ export interface paths {
                 };
                 /** @description Not Found */
                 404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ApiProblemDetails"];
+                    };
+                };
+                /** @description Conflict */
+                409: {
                     headers: {
                         [name: string]: unknown;
                     };
@@ -8092,6 +8219,10 @@ export interface components {
             translatedFrom?: components["schemas"]["ArticleTranslationSourceDto"];
             /** Format: int32 */
             translatedFromRevision?: number | null;
+            /** Format: int32 */
+            version?: number | null;
+            /** Format: int32 */
+            expectedVersion?: number | null;
         };
         ArticleCreateDto: {
             title: string;
@@ -8109,6 +8240,18 @@ export interface components {
             snapshot: unknown;
             /** Format: date-time */
             baseUpdatedAt?: string | null;
+        };
+        ArticleEditingDto: {
+            otherEditors: components["schemas"]["ArticleEditorPresenceDto"][];
+            /** Format: int32 */
+            heartbeatSeconds: number;
+        };
+        ArticleEditorPresenceDto: {
+            /** Format: int32 */
+            userId: number;
+            displayName?: string | null;
+            /** Format: date-time */
+            lastSeenAt: string;
         };
         ArticleInfoboxCreateDto: {
             title?: string | null;
@@ -8381,6 +8524,8 @@ export interface components {
         };
         ArticleRevisionRestoreDto: {
             comment?: string | null;
+            /** Format: int32 */
+            expectedVersion?: number | null;
         };
         ArticleRevisionSummaryDto: {
             /** Format: int32 */
@@ -8536,6 +8681,8 @@ export interface components {
             title: string;
             /** Format: int32 */
             parentArticleId?: number | null;
+            /** Format: int32 */
+            expectedVersion?: number | null;
         };
         ArticleVerificationDto: {
             /** Format: int32 */

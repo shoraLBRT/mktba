@@ -16,6 +16,8 @@ import { articleDraftFromDto } from './add-article/articleDraft';
 import { fromServerSnapshot, toServerSnapshot } from './add-article/useServerDraft';
 import ArticleEditorPage from './ArticleEditorPage';
 import { getArticleRemarks } from '../services/articleRemarkService';
+import { leaveArticleEditing, reportArticleEditing } from '../services/Article/editingService';
+import { ApiError } from '../shared/api-client/apiError';
 
 vi.mock('../services/Article/articleService', () => ({
   createArticleContent: vi.fn(),
@@ -38,6 +40,10 @@ vi.mock('../services/Article/draftService', () => ({
   deleteArticleDraft: vi.fn(),
   getArticleDraft: vi.fn(),
   saveArticleDraft: vi.fn(),
+}));
+vi.mock('../services/Article/editingService', () => ({
+  leaveArticleEditing: vi.fn(async () => undefined),
+  reportArticleEditing: vi.fn(async () => ({ otherEditors: [], heartbeatSeconds: 30 })),
 }));
 vi.mock('../services/articleRemarkService', async (importOriginal) => ({
   ...(await importOriginal<typeof import('../services/articleRemarkService')>()),
@@ -167,7 +173,7 @@ describe('ArticleEditorPage', () => {
 
   it('given an edited article, when saved, then the whole content is sent with the comment and the reader page opens', async () => {
     vi.mocked(getArticleContentById).mockResolvedValue(article);
-    vi.mocked(updateArticleContent).mockResolvedValue();
+    vi.mocked(updateArticleContent).mockResolvedValue(null);
     renderAt('/admin/articles/7/edit');
     fireEvent.change(await screen.findByDisplayValue('Намаз'), { target: { value: 'Намаз путника' } });
     fireEvent.change(screen.getByLabelText('Комментарий к правке'), { target: { value: 'Заголовок' } });
@@ -248,7 +254,7 @@ describe('ArticleEditorPage', () => {
 
   it('given formatted text, when saved, then the opinion is sent as Markdown', async () => {
     vi.mocked(getArticleContentById).mockResolvedValue(article);
-    vi.mocked(updateArticleContent).mockResolvedValue();
+    vi.mocked(updateArticleContent).mockResolvedValue(null);
     renderAt('/admin/articles/7/edit');
     await screen.findByDisplayValue('Намаз');
     act(() => {
@@ -377,7 +383,7 @@ describe('ArticleEditorPage', () => {
 
   it('given an edit, when the article is saved, then no copy and no server draft is left behind', async () => {
     vi.mocked(getArticleContentById).mockResolvedValue(article);
-    vi.mocked(updateArticleContent).mockResolvedValue();
+    vi.mocked(updateArticleContent).mockResolvedValue(null);
     renderAt('/admin/articles/7/edit');
     fireEvent.change(await screen.findByDisplayValue('Намаз'), { target: { value: 'Намаз путника' } });
 
@@ -488,7 +494,7 @@ describe('ArticleEditorPage', () => {
 
   it('given a paragraph, when duplicated, then the copy is saved as a new paragraph after it', async () => {
     vi.mocked(getArticleContentById).mockResolvedValue(article);
-    vi.mocked(updateArticleContent).mockResolvedValue();
+    vi.mocked(updateArticleContent).mockResolvedValue(null);
     renderAt('/admin/articles/7/edit');
     await screen.findByDisplayValue('Намаз');
 
@@ -511,7 +517,7 @@ describe('ArticleEditorPage', () => {
         { id: 12, order: 2, opinions: [{ id: 22, content: 'Второй абзац', isDefault: true, schoolIds: [], sources: [] }] },
       ],
     });
-    vi.mocked(updateArticleContent).mockResolvedValue();
+    vi.mocked(updateArticleContent).mockResolvedValue(null);
     renderAt('/admin/articles/7/edit');
     await screen.findByDisplayValue('Намаз');
     const handle = screen.getByRole('button', { name: /^Блок 1 из 2\./ });
@@ -558,7 +564,7 @@ describe('ArticleEditorPage', () => {
         ],
       }],
     });
-    vi.mocked(updateArticleContent).mockResolvedValue();
+    vi.mocked(updateArticleContent).mockResolvedValue(null);
     renderAt('/admin/articles/7/edit');
     await screen.findByDisplayValue('Намаз');
     const convert = () => fireEvent.click(screen.getByRole('button', { name: 'Преобразовать в обычный параграф' }));
@@ -669,7 +675,7 @@ describe('ArticleEditorPage', () => {
     });
 
     it('given a school of another opinion, when it is picked on the opinion on screen, then it moves there and the save sends it once', async () => {
-      vi.mocked(updateArticleContent).mockResolvedValue();
+      vi.mocked(updateArticleContent).mockResolvedValue(null);
       renderAt('/admin/articles/7/edit');
       fireEvent.click(await screen.findByRole('tab', { name: 'Шаф' }));
 
@@ -769,7 +775,7 @@ describe('ArticleEditorPage', () => {
   it('given unsaved edits, when the article is submitted for review, then the edits are saved first and the editor stays open', async () => {
     vi.mocked(getArticleContentById).mockResolvedValue(article);
     vi.mocked(getArticleById).mockResolvedValue(draftArticle(['InReview']));
-    vi.mocked(updateArticleContent).mockResolvedValue();
+    vi.mocked(updateArticleContent).mockResolvedValue(null);
     vi.mocked(changeArticleStatus).mockResolvedValue({ ...draftArticle(['Draft']), status: 'InReview' });
     renderAt('/admin/articles/7/edit');
     fireEvent.change(await screen.findByDisplayValue('Намаз'), { target: { value: 'Намаз путника' } });
@@ -859,7 +865,7 @@ describe('ArticleEditorPage', () => {
   it('given remarks and unsaved edits, when the move is confirmed, then the edits are saved and the status moves', async () => {
     vi.mocked(getArticleContentById).mockResolvedValue(article);
     vi.mocked(getArticleById).mockResolvedValue(draftArticle(['InReview']));
-    vi.mocked(updateArticleContent).mockResolvedValue();
+    vi.mocked(updateArticleContent).mockResolvedValue(null);
     vi.mocked(changeArticleStatus).mockResolvedValue({ ...draftArticle(['Draft']), status: 'InReview' });
     renderAt('/admin/articles/7/edit');
     const longTitle = 'Намаз путника: сокращение и объединение молитв в дороге по всем четырём мазхабам';
@@ -953,7 +959,7 @@ describe('ArticleEditorPage', () => {
       fireEvent.click(within(row).getByRole('button', { name: 'Подтвердить откат' }));
 
       expect(await screen.findByText('Статья откачена к ревизии 1; сохранена как ревизия 3')).toBeTruthy();
-      expect(restoreArticleRevision).toHaveBeenCalledWith(7, 1, 'Назад');
+      expect(restoreArticleRevision).toHaveBeenCalledWith(7, 1, 'Назад', null);
       expect(screen.queryByRole('dialog')).toBeNull();
       expect(titleField().value).toBe('Старый намаз');
       expect(readLocalDraftCopy(localDraftCopyKey(1, 7))).toBeNull();
@@ -974,6 +980,86 @@ describe('ArticleEditorPage', () => {
 
       expect((await within(dialog).findByRole('alert')).textContent).toBe('Не удалось откатить статью: Адрес занят');
       fireEvent.click(within(dialog).getByRole('button', { name: 'Закрыть историю' }));
+      expect(titleField().value).toBe('Намаз путника');
+    });
+  });
+
+  // E-16 (#146): a warning while someone else has the article open, and a stale save refused without losing the text.
+  describe('concurrent edits', () => {
+    const versioned = { ...article, version: 3 };
+    const conflict = () => new ApiError('Статью сохранил кто-то другой', 409, 'article_version_conflict');
+
+    it('given another editor has the article open, when the editor reports itself, then it names them and says leaving', async () => {
+      vi.mocked(getArticleContentById).mockResolvedValue(versioned);
+      vi.mocked(reportArticleEditing).mockResolvedValueOnce({
+        otherEditors: [{ userId: 2, displayName: 'Айша', lastSeenAt: '2026-11-29T10:00:00Z' }],
+        heartbeatSeconds: 30,
+      });
+      const router = renderAt('/admin/articles/7/edit');
+
+      expect((await screen.findByTestId('editing-presence')).textContent).toContain('Эту статью сейчас тоже редактирует Айша.');
+      expect(reportArticleEditing).toHaveBeenCalledWith(7);
+
+      await act(() => router.navigate('/namaz'));
+      expect(leaveArticleEditing).toHaveBeenCalledWith(7);
+    });
+
+    it('given nobody else, when the editor reports itself, then there is no warning', async () => {
+      vi.mocked(getArticleContentById).mockResolvedValue(versioned);
+      renderAt('/admin/articles/7/edit');
+
+      await screen.findByDisplayValue('Намаз');
+      await waitFor(() => expect(reportArticleEditing).toHaveBeenCalled());
+      expect(screen.queryByTestId('editing-presence')).toBeNull();
+    });
+
+    it('given the article was saved by someone else, when saved, then the save is refused and keeping the edits makes the new version their base', async () => {
+      vi.mocked(getArticleContentById).mockResolvedValue(versioned);
+      vi.mocked(updateArticleContent).mockRejectedValueOnce(conflict()).mockResolvedValueOnce(5);
+      renderAt('/admin/articles/7/edit');
+      fireEvent.change(await screen.findByDisplayValue('Намаз'), { target: { value: 'Намаз путника' } });
+
+      save();
+      const dialog = await screen.findByRole('alertdialog', { name: 'Статью уже сохранили' });
+      expect(updateArticleContent).toHaveBeenCalledWith(7, expect.objectContaining({ expectedVersion: 3 }));
+      expect(titleField().value).toBe('Намаз путника');
+
+      vi.mocked(getArticleContentById).mockResolvedValue({ ...versioned, title: 'Их заголовок', version: 4 });
+      fireEvent.click(within(dialog).getByRole('button', { name: 'Взять новую версию за основу, оставив мои правки' }));
+      expect(await screen.findByText(/Новая версия загружена как основа/)).toBeTruthy();
+      expect(screen.queryByRole('alertdialog')).toBeNull();
+      expect(titleField().value).toBe('Намаз путника');
+
+      save();
+      expect(await screen.findByText('article-page')).toBeTruthy();
+      expect(updateArticleContent).toHaveBeenLastCalledWith(7, expect.objectContaining({ title: 'Намаз путника', expectedVersion: 4 }));
+    });
+
+    it('given a refused save, when the author drops their edits, then the editor holds the version saved by the other', async () => {
+      vi.mocked(getArticleContentById).mockResolvedValue(versioned);
+      vi.mocked(updateArticleContent).mockRejectedValueOnce(conflict());
+      renderAt('/admin/articles/7/edit');
+      fireEvent.change(await screen.findByDisplayValue('Намаз'), { target: { value: 'Намаз путника' } });
+      save();
+      const dialog = await screen.findByRole('alertdialog', { name: 'Статью уже сохранили' });
+
+      vi.mocked(getArticleContentById).mockResolvedValue({ ...versioned, title: 'Их заголовок', version: 4 });
+      fireEvent.click(within(dialog).getByRole('button', { name: 'Отбросить мои правки и загрузить новую версию' }));
+
+      expect(await screen.findByDisplayValue('Их заголовок')).toBeTruthy();
+      expect(screen.getByText('Загружена новая версия статьи, ваши правки отброшены.')).toBeTruthy();
+    });
+
+    it('given a refused save, when the author compares, then the history opens over the edits', async () => {
+      vi.mocked(getArticleContentById).mockResolvedValue(versioned);
+      vi.mocked(updateArticleContent).mockRejectedValueOnce(conflict());
+      renderAt('/admin/articles/7/edit');
+      fireEvent.change(await screen.findByDisplayValue('Намаз'), { target: { value: 'Намаз путника' } });
+      save();
+
+      fireEvent.click(within(await screen.findByRole('alertdialog')).getByRole('button', { name: 'Сравнить версии' }));
+
+      expect(await screen.findByRole('button', { name: 'Закрыть историю' })).toBeTruthy();
       expect(titleField().value).toBe('Намаз путника');
     });
   });

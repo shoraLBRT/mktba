@@ -39,7 +39,7 @@ public sealed class PostgresDatabaseFixture : IAsyncLifetime
         => new(new DbContextOptionsBuilder<MktbaDbContext>().UseNpgsql(ConnectionTo(_databaseName)).Options);
 
     /// <summary>
-    /// A context whose model has no trash columns (M-11, #133) nor translation-source columns (I-06, #110), for tests that write articles into the
+    /// A context whose model has no trash columns (M-11, #133), translation-source columns (I-06, #110) nor version (E-16, #146), for tests that write articles into the
     /// schema of an older migration before migrating it further.
     /// </summary>
     public MktbaDbContext CreatePreTrashContext()
@@ -59,6 +59,8 @@ public sealed class PostgresDatabaseFixture : IAsyncLifetime
             article.Ignore(a => a.TranslatedFrom);
             article.Ignore(a => a.TranslatedFromId);
             article.Ignore(a => a.TranslatedFromRevision);
+            // Nor the version (E-16, #146).
+            article.Ignore(a => a.Version);
         }
     }
 

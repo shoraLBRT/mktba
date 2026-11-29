@@ -99,6 +99,11 @@ namespace Mktba.Application.DTOs
         public string Title { get; set; } = string.Empty;
         /// <summary>A changed parent is validated like a move and places the article last under it.</summary>
         public int? ParentArticleId { get; set; }
+        /// <summary>
+        /// The article's <c>version</c> this rename is based on (E-16, #146): a different current
+        /// version answers 409 article_version_conflict. Null skips the check.
+        /// </summary>
+        public int? ExpectedVersion { get; set; }
     }
 
     /// <summary>An article as the admin list (A-02, #34) shows it: metadata only, no content.</summary>

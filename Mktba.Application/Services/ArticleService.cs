@@ -1,4 +1,5 @@
 ﻿using AutoMapper;
+using Microsoft.EntityFrameworkCore;
 using Mktba.Application.DTOs;
 using Mktba.Application.Exceptions;
 using Mktba.Application.Services.IndexNow;
@@ -278,6 +279,7 @@ namespace Mktba.Application.Services
         /// </summary>
         /// <exception cref="NotFoundException">The article does not exist.</exception>
         /// <exception cref="ValidationException">The title is empty, or the parent is unknown or inside the article's own subtree.</exception>
+        /// <exception cref="ConflictException">The article's version is not <see cref="ArticleUpdateDto.ExpectedVersion"/>, or another save won the race (E-16).</exception>
         public async Task UpdateAsync(int id, ArticleUpdateDto updateDto)
         {
             var title = RequiredTitle(updateDto.Title);
@@ -285,6 +287,11 @@ namespace Mktba.Application.Services
             if (article is null)
             {
                 throw new NotFoundException(AppErrors.ArticleNotFound);
+            }
+
+            if (updateDto.ExpectedVersion is int expected && expected != article.Version)
+            {
+                throw new ConflictException(AppErrors.ArticleVersionConflict);
             }
 
             _mapper.Map(updateDto, article);
@@ -295,8 +302,16 @@ namespace Mktba.Application.Services
             }
 
             article.UpdatedAt = _clock.GetUtcNow().UtcDateTime;
+            article.Version++;
             await _articleRepository.UpdateAsync(article);
-            await _articleRepository.SaveChangesAsync();
+            try
+            {
+                await _articleRepository.SaveChangesAsync();
+            }
+            catch (DbUpdateConcurrencyException)
+            {
+                throw new ConflictException(AppErrors.ArticleVersionConflict);
+            }
         }
 
         /// <summary>

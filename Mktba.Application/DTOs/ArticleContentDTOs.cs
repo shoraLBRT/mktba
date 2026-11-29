@@ -159,6 +159,16 @@
     /// update null keeps it, a number records it (a translator brings the translation up to date): it
     /// must be a revision of the source (article_translation_revision_invalid). Ignored for an original.
     /// </param>
+    /// <param name="Version">
+    /// Read only (E-16, #146): the article's current version, +1 on every save of its content. The
+    /// editor sends it back as <paramref name="ExpectedVersion"/>. Ignored on update.
+    /// </param>
+    /// <param name="ExpectedVersion">
+    /// On update: the version the edits are based on (the <paramref name="Version"/> the editor
+    /// loaded or got from its last save). A different current version — someone saved the article
+    /// since — answers 409 article_version_conflict and changes nothing. Null skips the check; null
+    /// on read.
+    /// </param>
     public record ArticleContentDto(
         int Id,
         string Title,
@@ -180,7 +190,9 @@
         List<ArticleTagDto>? TagLinks = null,
         List<ArticleTranslationDto>? Translations = null,
         ArticleTranslationSourceDto? TranslatedFrom = null,
-        int? TranslatedFromRevision = null
+        int? TranslatedFromRevision = null,
+        int? Version = null,
+        int? ExpectedVersion = null
     );
 
     /// <summary>Another language version of an article (I-06, #110).</summary>

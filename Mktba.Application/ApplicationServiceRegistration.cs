@@ -33,6 +33,8 @@ namespace Mktba.Application
             services.AddScoped<ArticleContentService>();
             services.AddScoped<ArticleRevisionService>();
             services.AddScoped<ArticleDraftService>();
+            services.AddSingleton<ArticleEditingPresence>();
+            services.AddScoped<ArticleEditingService>();
             services.AddScoped<ArticleAuthorshipService>();
             services.TryAddSingleton(TimeProvider.System);
             services.AddScoped<AdminService>();
