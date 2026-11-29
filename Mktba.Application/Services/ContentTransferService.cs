@@ -126,7 +126,7 @@ public class ContentTransferService
             .Select(s => new ExportSchoolDto(s.Slug, s.Name, s.ShortName, s.ScholarName, s.ScholarYears, s.Description))
             .ToList();
 
-        await AuditAsync(AuditAction.ContentExported, actorId, null, null, "json", $"{articles.Count} articles");
+        await AuditAsync(AuditAction.ContentExported, actorId, null, null, "json", articles.Count.ToString(System.Globalization.CultureInfo.InvariantCulture));
         return new ContentExportDto(FormatName, FormatVersion, _clock.GetUtcNow().UtcDateTime, custom, sources.Values.ToList(), articles);
     }
 
@@ -395,7 +395,7 @@ public class ContentTransferService
         {
             await AuditAsync(AuditAction.ContentImported, actorId, null, null,
                 mode == ContentImportConflictMode.Skip ? "skip" : "copy",
-                $"{created} created, {failures.Count} failed");
+                $"{created}/{failures.Count}");
         }
 
         return new ContentImportResultDto(

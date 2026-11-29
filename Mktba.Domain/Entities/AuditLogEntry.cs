@@ -90,11 +90,11 @@ public enum AuditAction
 
     /// <summary>
     /// An admin exported content (A-09, #150): <see cref="AuditLogEntry.FromValue"/> is the format (<c>json</c>, <c>markdown</c>),
-    /// <see cref="AuditLogEntry.ToValue"/> the article count or the article's slug.
+    /// <see cref="AuditLogEntry.ToValue"/> the number of articles (JSON) or the article's slug (Markdown).
     /// </summary>
     ContentExported = 21,
 
-    /// <summary>An admin imported a content file (A-09, #150): <see cref="AuditLogEntry.FromValue"/> is the conflict mode, <see cref="AuditLogEntry.ToValue"/> the counts.</summary>
+    /// <summary>An admin imported a content file (A-09, #150): <see cref="AuditLogEntry.FromValue"/> is the conflict mode, <see cref="AuditLogEntry.ToValue"/> the counts as <c>{created}/{failed}</c>.</summary>
     ContentImported = 22,
 }
 

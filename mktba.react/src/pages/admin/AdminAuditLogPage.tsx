@@ -38,6 +38,8 @@ const AUDIT_ACTIONS: readonly AuditAction[] = [
   'SchoolDeleted',
   'SourceDeleted',
   'SiteSettingChanged',
+  'ContentExported',
+  'ContentImported',
 ];
 
 const PAGE_SIZE = 50;
@@ -48,6 +50,22 @@ const DIRECTORY_ACTIONS: ReadonlySet<AuditAction> = new Set<AuditAction>(['TagRe
 /** The name of a site setting (A-08, #149) by its key; an unknown key as it is. */
 const siteSettingLabel = (labels: Record<string, string>, key: string | null | undefined): string =>
   key ? labels[key] ?? key : '';
+
+/**
+ * A-09 (#150): an export stores its format and the article count (or the article's slug), an import
+ * its conflict mode and `{created}/{failed}`.
+ */
+const contentTransferValue = (
+  t: { contentExportJson: string; contentExportMarkdown: string; contentImport: string; contentImportModes: Record<string, string> },
+  entry: AuditLogEntryDto,
+): string => {
+  if (entry.action === 'ContentExported') {
+    return entry.fromValue === 'json' ? formatMessage(t.contentExportJson, { count: entry.toValue ?? '' }) : t.contentExportMarkdown;
+  }
+  const [created = '0', failed = '0'] = (entry.toValue ?? '').split('/');
+  const mode = t.contentImportModes[entry.fromValue ?? ''] ?? entry.fromValue ?? '';
+  return formatMessage(t.contentImport, { mode, created, failed });
+};
 
 const isAuditAction =(value: string): value is AuditAction => (AUDIT_ACTIONS as readonly string[]).includes(value);
 
@@ -158,6 +176,8 @@ const AdminAuditLogPage = () => {
                     <td className="px-3 py-2 whitespace-nowrap text-[var(--color-ink-muted)]">
                       {entry.action === 'SiteSettingChanged'
                         ? entry.toValue ?? t.siteSettingDefault
+                        : entry.action === 'ContentExported' || entry.action === 'ContentImported'
+                        ? contentTransferValue(t, entry)
                         : entry.fromValue && entry.toValue
                         ? formatMessage(t.change, { from: valueLabel(entry, entry.fromValue), to: valueLabel(entry, entry.toValue) })
                         : valueLabel(entry, DIRECTORY_ACTIONS.has(entry.action) ? entry.toValue ?? entry.fromValue : entry.toValue)}
