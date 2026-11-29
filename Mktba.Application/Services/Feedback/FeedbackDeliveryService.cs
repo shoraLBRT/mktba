@@ -33,6 +33,7 @@ public class FeedbackDeliveryService
     private readonly FeedbackRepository _feedback;
     private readonly IFeedbackIssueTracker _tracker;
     private readonly FeedbackDeliveryOptions _options;
+    private readonly string? _siteUrl;
     private readonly TimeProvider _timeProvider;
     private readonly ILogger<FeedbackDeliveryService> _logger;
 
@@ -46,6 +47,7 @@ public class FeedbackDeliveryService
         _feedback = feedback;
         _tracker = tracker;
         _options = options.Value.Delivery;
+        _siteUrl = options.Value.SiteUrl;
         _timeProvider = timeProvider;
         _logger = logger;
     }
@@ -201,11 +203,29 @@ public class FeedbackDeliveryService
         // The repository is public: only a published article is named.
         var articleTitle = message.Article is { Status: ArticleStatus.Published } article ? article.Title : null;
         var mazhabName = message.Mazhab is null ? null : await _feedback.FindSystemSchoolNameAsync(message.Mazhab, cancellationToken);
+        var place = await PlaceAsync(message, cancellationToken);
         return await _tracker.CreateAsync(
             FeedbackIssueFormatter.Title(message, articleTitle),
-            FeedbackIssueFormatter.Body(message, articleTitle, mazhabName),
+            FeedbackIssueFormatter.Body(message, articleTitle, mazhabName, place),
             FeedbackIssueFormatter.Labels,
             cancellationToken);
+    }
+
+    /// <summary>The paragraph link and opinion of an F-05 message; a link only for a published article.</summary>
+    private async Task<FeedbackIssuePlace?> PlaceAsync(FeedbackMessage message, CancellationToken cancellationToken)
+    {
+        if (message.ParagraphId is not int paragraphId)
+        {
+            return null;
+        }
+
+        var link = message.Article is { Status: ArticleStatus.Published } article
+            ? FeedbackIssueFormatter.ParagraphLink(article.Locale, article.Slug, paragraphId, _siteUrl)
+            : null;
+        var schools = message.OpinionId is int opinionId
+            ? string.Join(", ", await _feedback.GetOpinionSchoolNamesAsync(opinionId, cancellationToken))
+            : null;
+        return new FeedbackIssuePlace(link, string.IsNullOrEmpty(schools) ? null : schools);
     }
 
     private static string Truncate(string value, int maxLength) => value.Length > maxLength ? value[..maxLength] : value;

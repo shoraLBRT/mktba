@@ -47,10 +47,22 @@ namespace Mktba.Application.DTOs
         DateTime? SentAt,
         string? LastError);
 
+    /// <summary>The block a message points to (F-05, #164).</summary>
+    /// <param name="ParagraphId">The paragraph (block) of the article.</param>
+    /// <param name="OpinionId">The opinion of the block the reader was reading, when the block has several.</param>
+    /// <param name="OpinionSchools">Names of that opinion's schools, joined by ", "; null without an opinion.</param>
+    /// <param name="Href">
+    /// The paragraph on the public site (<c>/{slug}#p-{id}</c>, with the language prefix), while the
+    /// article is published; otherwise null.
+    /// </param>
+    public record FeedbackPlaceDto(int ParagraphId, int? OpinionId, string? OpinionSchools, string? Href);
+
     /// <summary>
     /// A message as the admin sees it (F-04, #163). <paramref name="Contact"/> is personal data: it is
     /// returned only here, to admins, and never leaves the site.
     /// </summary>
+    /// <param name="Place">The block of the article the message points to (F-05, #164), or null.</param>
+    /// <param name="Quote">The text the reader had selected in the article (F-05), or null.</param>
     /// <param name="ContactIsEmail">The contact is one plain email address, so the admin can answer through the site.</param>
     /// <param name="IssueLabels">The issue's labels at the last check.</param>
     /// <param name="IssueCheckedAt">When GitHub was last asked; null before the first check.</param>
@@ -63,6 +75,8 @@ namespace Mktba.Application.DTOs
         string? PageUrl,
         FeedbackArticleDto? Article,
         string? Mazhab,
+        FeedbackPlaceDto? Place,
+        string? Quote,
         DateTime CreatedAt,
         FeedbackDeliveryState DeliveryState,
         int Attempts,

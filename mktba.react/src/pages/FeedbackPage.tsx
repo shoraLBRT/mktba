@@ -152,6 +152,9 @@ const FeedbackPage = () => {
       pageUrl: request.from,
       articleId: request.articleId,
       mazhab: school?.slug ?? null,
+      paragraphId: request.paragraphId,
+      opinionId: request.opinionId,
+      quote: request.quote,
       website: websiteRef.current?.value ?? '',
     });
   };
@@ -330,6 +333,22 @@ const FeedbackPage = () => {
                 {t.attachedArticle}
                 {' '}
                 <span className="font-medium text-[var(--color-ink-strong)]">{articleTitle}</span>
+              </li>
+            )}
+            {request.paragraphId !== null && (
+              <li data-testid="feedback-paragraph">
+                {request.opinionId !== null ? t.attachedOpinion : t.attachedParagraph}
+              </li>
+            )}
+            {request.quote !== null && (
+              <li className="[overflow-wrap:anywhere]">
+                {t.attachedQuote}
+                <blockquote
+                  className="mx-0 mb-0 mt-1 border-s-2 border-[var(--color-border-soft)] ps-3 italic text-[var(--color-ink-strong)]"
+                  data-testid="feedback-quote"
+                >
+                  {request.quote}
+                </blockquote>
               </li>
             )}
             <li>

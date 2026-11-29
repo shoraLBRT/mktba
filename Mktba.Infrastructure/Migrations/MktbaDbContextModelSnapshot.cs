@@ -1272,9 +1272,19 @@ namespace Mktba.Infrastructure.Migrations
                     b.Property<DateTime>("NextAttemptAtUtc")
                         .HasColumnType("timestamp with time zone");
 
+                    b.Property<int?>("OpinionId")
+                        .HasColumnType("integer");
+
                     b.Property<string>("PageUrl")
                         .HasMaxLength(2048)
                         .HasColumnType("character varying(2048)");
+
+                    b.Property<int?>("ParagraphId")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("Quote")
+                        .HasMaxLength(300)
+                        .HasColumnType("character varying(300)");
 
                     b.Property<string>("Text")
                         .IsRequired()
@@ -1294,6 +1304,10 @@ namespace Mktba.Infrastructure.Migrations
 
                     b.HasIndex("DeliveryKey")
                         .IsUnique();
+
+                    b.HasIndex("OpinionId");
+
+                    b.HasIndex("ParagraphId");
 
                     b.HasIndex("DeliveryState", "IssueCheckedAtUtc");
 
@@ -2643,7 +2657,21 @@ namespace Mktba.Infrastructure.Migrations
                         .HasForeignKey("ArticleId")
                         .OnDelete(DeleteBehavior.SetNull);
 
+                    b.HasOne("Mktba.Domain.Entities.Opinion", "Opinion")
+                        .WithMany()
+                        .HasForeignKey("OpinionId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
+                    b.HasOne("Mktba.Domain.Entities.Paragraph", "Paragraph")
+                        .WithMany()
+                        .HasForeignKey("ParagraphId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
                     b.Navigation("Article");
+
+                    b.Navigation("Opinion");
+
+                    b.Navigation("Paragraph");
                 });
 
             modelBuilder.Entity("Mktba.Domain.Entities.FeedbackReply", b =>

@@ -9790,6 +9790,11 @@ export interface components {
             articleId?: number | null;
             mazhab?: string | null;
             website?: string | null;
+            /** Format: int32 */
+            paragraphId?: number | null;
+            /** Format: int32 */
+            opinionId?: number | null;
+            quote?: string | null;
         };
         /** @enum {string} */
         FeedbackDeliveryState: "Pending" | "Delivered" | "Failed";
@@ -9803,6 +9808,8 @@ export interface components {
             pageUrl?: string | null;
             article?: components["schemas"]["FeedbackArticleDto"];
             mazhab?: string | null;
+            place?: components["schemas"]["FeedbackPlaceDto"];
+            quote?: string | null;
             /** Format: date-time */
             createdAt: string;
             deliveryState: components["schemas"]["FeedbackDeliveryState"];
@@ -9846,6 +9853,14 @@ export interface components {
             /** Format: int32 */
             pageSize: number;
             items: components["schemas"]["FeedbackListItemDto"][];
+        };
+        FeedbackPlaceDto: {
+            /** Format: int32 */
+            paragraphId: number;
+            /** Format: int32 */
+            opinionId?: number | null;
+            opinionSchools?: string | null;
+            href?: string | null;
         };
         FeedbackReplyCreateDto: {
             text: string;

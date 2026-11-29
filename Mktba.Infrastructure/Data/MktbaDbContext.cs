@@ -719,6 +719,16 @@ namespace Mktba.Infrastructure.Data
                     .WithMany()
                     .HasForeignKey(f => f.ArticleId)
                     .OnDelete(DeleteBehavior.SetNull);
+                // F-05 (#164): the block and opinion the message is about; deleting them keeps the message.
+                feedback.Property(f => f.Quote).HasMaxLength(FeedbackMessage.QuoteMaxLength);
+                feedback.HasOne(f => f.Paragraph)
+                    .WithMany()
+                    .HasForeignKey(f => f.ParagraphId)
+                    .OnDelete(DeleteBehavior.SetNull);
+                feedback.HasOne(f => f.Opinion)
+                    .WithMany()
+                    .HasForeignKey(f => f.OpinionId)
+                    .OnDelete(DeleteBehavior.SetNull);
             });
 
             // FeedbackReply (F-04): an admin's answer by email, and its outbox row.

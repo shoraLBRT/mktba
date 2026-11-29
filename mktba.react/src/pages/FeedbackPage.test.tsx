@@ -75,9 +75,24 @@ describe('FeedbackPage', () => {
       pageUrl: '/taharat',
       articleId: 12,
       mazhab: 'shafii',
+      paragraphId: null, opinionId: null, quote: null,
       website: '',
     });
     expect(screen.getByRole('link', { name: 'Вернуться на страницу' }).getAttribute('href')).toBe('/taharat');
+  });
+
+  it('given a link from a paragraph with a selection, when sent, then the place and the quote are shown and attached', async () => {
+    sendFeedbackMock.mockResolvedValue({ id: 42 });
+    renderPage('/feedback?type=article-error&article=12&from=%2Ftaharat%23p-5&paragraph=5&opinion=9&quote=%D0%BE%D0%BF%D0%B5%D1%87%D0%B0%D1%82%D0%BA%D0%B0');
+
+    expect(screen.getByTestId('feedback-paragraph').textContent).toContain('мнение');
+    expect(screen.getByTestId('feedback-quote').textContent).toBe('опечатка');
+    fireEvent.change(textField(), { target: { value: 'Здесь опечатка' } });
+    submit();
+
+    await screen.findByRole('heading', { name: 'Сообщение № 42 отправлено' });
+    expect(sendFeedbackMock.mock.calls[0][0]).toMatchObject({ articleId: 12, pageUrl: '/taharat#p-5', paragraphId: 5, opinionId: 9, quote: 'опечатка' });
+    expect(screen.getByRole('link', { name: 'Вернуться на страницу' }).getAttribute('href')).toBe('/taharat#p-5');
   });
 
   it('given the bare form, when sent, then nothing is attached and an unchosen mazhab is said so', async () => {
@@ -97,6 +112,7 @@ describe('FeedbackPage', () => {
       pageUrl: null,
       articleId: null,
       mazhab: null,
+      paragraphId: null, opinionId: null, quote: null,
       website: '',
     });
     expect(screen.getByRole('link', { name: 'На главную' }).getAttribute('href')).toBe('/');

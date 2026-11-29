@@ -85,6 +85,30 @@ const MessageView = ({ message }: { message: FeedbackDetailDto }) => {
               </Link>
             </Field>
           )}
+          {message.place && (
+            <Field label={t.fields.place}>
+              {/* F-05 (#164): the paragraph on the public page while the article is published. */}
+              {message.place.href ? (
+                <Link to={message.place.href} className={LINK} data-testid="feedback-place-link">
+                  {formatMessage(t.placeParagraph, { id: message.place.paragraphId })}
+                </Link>
+              ) : (
+                formatMessage(t.placeParagraph, { id: message.place.paragraphId })
+              )}
+              {message.place.opinionSchools && (
+                <span className="mt-1 block text-[var(--color-ink-muted)]">
+                  {formatMessage(t.placeOpinion, { schools: message.place.opinionSchools })}
+                </span>
+              )}
+            </Field>
+          )}
+          {message.quote && (
+            <Field label={t.fields.quote}>
+              <blockquote className="m-0 border-s-2 border-[var(--color-border-soft)] ps-3 italic [overflow-wrap:anywhere]" data-testid="feedback-quote">
+                {message.quote}
+              </blockquote>
+            </Field>
+          )}
           {message.mazhab && <Field label={t.fields.mazhab}>{message.mazhab}</Field>}
           <Field label={t.fields.contact}>
             {message.contact ? (

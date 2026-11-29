@@ -27,6 +27,15 @@ namespace Mktba.Application.DTOs
     /// it empty. A request with anything but white space in it is answered exactly like an accepted
     /// one — 202 with a number — and nothing is stored or sent anywhere.
     /// </param>
+    /// <param name="ParagraphId">
+    /// The block of the article the message is about (F-05, #164): kept only when it is one of
+    /// <paramref name="ArticleId"/>'s paragraphs, otherwise dropped, never an error.
+    /// </param>
+    /// <param name="OpinionId">The opinion of that block the reader was reading; kept only when it is one of the block's.</param>
+    /// <param name="Quote">
+    /// The text the reader selected, as plain text; line breaks become spaces and anything past
+    /// 300 characters is cut off, never an error. It goes into the public GitHub issue.
+    /// </param>
     public record FeedbackCreateDto(
         FeedbackType Type,
         string Text,
@@ -34,7 +43,10 @@ namespace Mktba.Application.DTOs
         string? PageUrl,
         int? ArticleId,
         string? Mazhab,
-        string? Website = null
+        string? Website = null,
+        int? ParagraphId = null,
+        int? OpinionId = null,
+        string? Quote = null
     );
 
     /// <summary>The message is stored; it reaches the maintainers in the background.</summary>

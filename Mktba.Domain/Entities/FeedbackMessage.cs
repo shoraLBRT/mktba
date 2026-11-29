@@ -13,6 +13,9 @@ public class FeedbackMessage
     public const int ContactMaxLength = 200;
     public const int PageUrlMaxLength = 2048;
     public const int MazhabMaxLength = 64;
+
+    /// <summary>Longest stored quote (F-05): a longer selection is cut, not refused.</summary>
+    public const int QuoteMaxLength = 300;
     public const int LastErrorMaxLength = 1000;
     public const int IssueUrlMaxLength = 512;
     public const int IssueLabelsMaxLength = 1000;
@@ -43,6 +46,25 @@ public class FeedbackMessage
 
     /// <summary>Slug of the canonical school the visitor had chosen, if any.</summary>
     public string? Mazhab { get; set; }
+
+    /// <summary>
+    /// The paragraph (block) of <see cref="ArticleId"/> the message is about (F-05, #164); null when
+    /// the message is about the article as a whole, or once the block is deleted (SetNull).
+    /// </summary>
+    public int? ParagraphId { get; set; }
+
+    public Paragraph? Paragraph { get; set; }
+
+    /// <summary>
+    /// The opinion of that block the reader was reading, when the block has several; null for a
+    /// plain paragraph, a message about the whole block, or once the opinion is deleted (SetNull).
+    /// </summary>
+    public int? OpinionId { get; set; }
+
+    public Opinion? Opinion { get; set; }
+
+    /// <summary>The text the reader had selected in the article, as plain text (≤ <see cref="QuoteMaxLength"/>).</summary>
+    public string? Quote { get; set; }
 
     public DateTime CreatedAtUtc { get; set; }
 
