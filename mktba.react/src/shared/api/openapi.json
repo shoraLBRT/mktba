@@ -205,6 +205,50 @@
         }
       }
     },
+    "/admin/ai-style/stream": {
+      "post": {
+        "tags": [
+          "Admin"
+        ],
+        "summary": "Streams the AI's styled version of one text as server-sent events (E-17, #147).",
+        "description": "Events: delta {text} for each piece, then done {} or error {code, params}. The provider's settings are checked before anything is sent: 400 ai_text_required, ai_provider_not_configured, ai_disabled or ai_provider_request_failed. A provider that stops mid-answer ends the stream with error ai_provider_stream_interrupted; an answer without text with error ai_provider_empty_response.",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AiStyleRequestDto"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK"
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiProblemDetails"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too Many Requests",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/admin/ai-check": {
       "post": {
         "tags": [

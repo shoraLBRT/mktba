@@ -8,7 +8,7 @@ import { isLanguage } from '../localization/language';
 import { createArticleContent, getArticleContentById, updateArticleContent } from '../services/Article/articleService';
 import { useNavigationTree } from '../hooks/useNavigationTree';
 import { invalidateArticleQueries } from '../app/queryClient';
-import { deleteArticle, getAiProviderSettings, styleMarkdownWithAi } from '../services/adminService';
+import { deleteArticle, getAiProviderSettings } from '../services/adminService';
 import { Card } from '../shared/ui/Card';
 import { Input } from '../shared/ui/Input';
 import type { ArticleRevisionSummaryDto, ArticleStatus, NavigationArticleDto } from '../shared/types/ApiTypes';
@@ -28,7 +28,6 @@ import { InfoboxEditor } from './add-article/InfoboxEditor';
 import { EditorOutlineRail } from './add-article/EditorOutlineRail';
 import { EditorToolbar } from './add-article/EditorToolbar';
 import {
-  AiRunningOverlay,
   ConvertToParagraphDialog,
   DeleteArticleDialog,
   EditorNotice,
@@ -70,6 +69,7 @@ import {
 import { addInfoboxField, moveInfoboxField, removeInfoboxField, updateInfoboxField } from './add-article/infoboxHelpers';
 import { addRelatedLink, moveRelatedLink, removeRelatedLink } from './add-article/metadataHelpers';
 import type { EditorBlock } from './add-article/types';
+import { AiAssistantDialog, type AiTarget } from './add-article/AiAssistantDialog';
 import {
   applyAiStyledTexts,
   articleDraftFromDto,
@@ -109,7 +109,9 @@ import { PrepublishChecklist } from './add-article/PrepublishChecklist';
 import { useSiteUrl } from '../app/siteUrl';
 import { useBlockDragAndDrop } from './add-article/useBlockDragAndDrop';
 import type { SlashMenuKind } from './add-article/slashMenuKinds';
+import { Undo2 } from 'lucide-react';
 import { formatMessage } from '../localization';
+import { Button } from '../shared/ui/Button';
 import { articleRemarksQueryKey, getArticleRemarks } from '../services/articleRemarkService';
 import { openRemarksByParagraph, remarkElementId } from '../shared/articleRemarks';
 import { EditorRemarksPanel } from './add-article/EditorRemarksPanel';
@@ -236,7 +238,10 @@ const ArticleEditor: React.FC<{ mode: ArticleEditorMode }> = ({ mode }) => {
   const imageFileInput = useRef<HTMLInputElement | null>(null);
   /** The rich text the external-link dialog edits a link in, with the address it opened with. */
   const [externalLink, setExternalLink] = useState<{ target: EditorTarget; href: string } | null>(null);
-  const [isAiRunning, setIsAiRunning] = useState(false);
+  // E-17 (#147): the texts the AI assistant works on while its dialog is open, and the undo of its last changes.
+  const [aiTargets, setAiTargets] = useState<AiTarget[] | null>(null);
+  const [aiUndo, setAiUndo] = useState<{ before: EditorBlock[]; after: EditorBlock[] } | null>(null);
+  const isAiRunning = aiTargets !== null;
   const [isParentDropdownOpen, setIsParentDropdownOpen] = useState(false);
   const [parentSearch, setParentSearch] = useState('');
   const [isDeleteModalOpen, setIsDeleteModalOpen] = useState(false);
@@ -764,7 +769,7 @@ const ArticleEditor: React.FC<{ mode: ArticleEditorMode }> = ({ mode }) => {
     })),
   };
 
-  const improveWholeArticleWithAi = async () => {
+  const improveWholeArticleWithAi = () => {
     if (isLocked || !canUseAi) {
       return;
     }
@@ -775,25 +780,26 @@ const ArticleEditor: React.FC<{ mode: ArticleEditorMode }> = ({ mode }) => {
       return;
     }
 
-    setIsAiRunning(true);
+    setAiTargets(targets);
+  };
 
-    try {
-      const results: AiStyledText[] = [];
-      for (const target of targets) {
-        const result = await styleMarkdownWithAi({ text: target.content });
-        results.push({ blockId: target.blockId, localId: target.localId, original: target.content, styled: result.styledText });
-      }
+  const applyAiChanges = (accepted: AiStyledText[]) => {
+    const applied = applyAiStyledTexts(blocks, accepted, mode.kind);
+    setAiTargets(null);
+    setBlocks(applied.blocks);
+    // The undo stays offered until the next edit: then it would throw that edit away too.
+    setAiUndo({ before: blocks, after: applied.blocks });
+    showNotice('success', formatMessage(t.aiAssistant.applied, { count: applied.styledCount }));
+  };
 
-      const applied = applyAiStyledTexts(blocks, results, mode.kind);
-      setBlocks(applied.blocks);
-      if (applied.styledCount > 0) {
-        showNotice('success', `${t.styledVersions}: ${applied.styledCount}`);
-      }
-    } catch (error) {
-      showNotice('error', `${t.aiStyleFailed}: ${(error as Error).message}`);
-    } finally {
-      setIsAiRunning(false);
+  const undoAiChanges = () => {
+    if (!aiUndo || aiUndo.after !== blocks) {
+      return;
     }
+
+    setBlocks(aiUndo.before);
+    setAiUndo(null);
+    showNotice('success', t.aiAssistant.undone);
   };
 
   const importMarkdownAsBlocks = () => {
@@ -863,6 +869,14 @@ const ArticleEditor: React.FC<{ mode: ArticleEditorMode }> = ({ mode }) => {
           ) : null}
           <div className="mx-auto max-w-[840px]">
             {notice ? <EditorNotice notice={notice} onDismiss={() => setNotice(null)} /> : null}
+            {aiUndo && aiUndo.after === blocks ? (
+              <div className="mb-5 flex justify-end">
+                <Button variant="ghost" onClick={undoAiChanges}>
+                  <Undo2 size={14} />
+                  {t.aiAssistant.undo}
+                </Button>
+              </div>
+            ) : null}
             <EditingPresenceNotice others={otherEditors} />
             {draftOffer ? (
               <LocalDraftOffer
@@ -1184,7 +1198,9 @@ const ArticleEditor: React.FC<{ mode: ArticleEditorMode }> = ({ mode }) => {
         />
       ) : null}
 
-      {isAiRunning ? <AiRunningOverlay /> : null}
+      {aiTargets ? (
+        <AiAssistantDialog targets={aiTargets} onApply={applyAiChanges} onClose={() => setAiTargets(null)} />
+      ) : null}
 
       {convertToParagraph ? (
         <ConvertToParagraphDialog

@@ -79,25 +79,6 @@ export const ImportMarkdownDialog = ({ value, onChange, onImport, onClose }: Imp
   );
 };
 
-/** Covers the editor while the AI restyles the article, so nothing is edited under it. */
-export const AiRunningOverlay = () => {
-  const t = useLocale().addArticlePage;
-
-  return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-[rgba(20,20,18,0.18)] backdrop-blur-[2px]">
-      <Card className="border border-[var(--color-border-soft)] bg-surface px-6 py-5 shadow-[0_24px_80px_rgba(28,27,24,0.14)]">
-        <div className="flex items-center gap-3">
-          <div className="h-8 w-8 animate-spin rounded-full border-2 border-[var(--color-border-soft)] border-t-[var(--color-brand-forest)]" />
-          <div>
-            <p className="m-0 text-sm font-semibold text-[var(--color-ink-strong)]">{t.aiOverlayTitle}</p>
-            <p className="mb-0 mt-1 text-sm text-[var(--color-ink-muted)]">{t.aiOverlayDescription}</p>
-          </div>
-        </div>
-      </Card>
-    </div>
-  );
-};
-
 /** Asks before a navigation drops the editor's unsaved edits; staying is the default. */
 export const UnsavedChangesDialog = ({ onStay, onLeave }: { onStay: () => void; onLeave: () => void }) => {
   const t = useLocale().addArticlePage.unsavedChanges;

@@ -6,6 +6,7 @@ using Mktba.Application.Configuration;
 using Mktba.Application.DTOs;
 using Mktba.Application.Exceptions;
 using Mktba.Application.Services;
+using Mktba.Application.Services.Ai;
 using Mktba.Domain.Entities;
 using Mktba.Infrastructure.Repositories;
 using Mktba.Infrastructure.UnitOfWork;
@@ -27,7 +28,7 @@ public class AiProviderNotConfiguredTests : IDisposable
             new ParagraphRepository(_context),
             new AiProviderSettingsRepository(_context),
             new UnitOfWork(_context),
-            _httpClientFactory,
+            new OpenAiCompatibleChatClient(_httpClientFactory, NullLogger<OpenAiCompatibleChatClient>.Instance),
             Options.Create(new AdminOptions()),
             NullLogger<AdminService>.Instance);
     }

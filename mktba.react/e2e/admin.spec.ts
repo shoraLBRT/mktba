@@ -123,6 +123,42 @@ test('without a configured AI provider the editor explains where to set it up', 
   await expect(baseUrl).toHaveAttribute('placeholder', 'https://api.openai.com/v1');
 });
 
+test('the AI assistant shows its changes before applying them, and they can be undone', async ({ page, request }) => {
+  const login = await request.post(`${API_URL}/auth/login`, { data: adminCredentials() });
+  const { accessToken } = await login.json() as { accessToken: string };
+  const headers = { Authorization: `Bearer ${accessToken}` };
+  // Admin__Ai__UseFake (playwright.config.ts): the fake bolds the first word and never calls out.
+  const configured = await request.put(`${API_URL}/admin/ai-settings`, {
+    headers,
+    data: { baseUrl: 'https://ai.example.test/v1', model: 'fake', apiKey: 'e2e-key', isEnabled: true },
+  });
+  expect(configured.ok()).toBe(true);
+
+  try {
+    await logIn(page);
+    await page.getByRole('button', { name: 'Добавить статью' }).click();
+    const paragraph = page.getByRole('textbox', { name: 'Введите текст параграфа...' });
+    await paragraph.fill('Абзац для ИИ-помощника.');
+    await page.getByRole('button', { name: 'Улучшить с ИИ' }).click();
+
+    const dialog = page.getByRole('dialog', { name: 'ИИ-помощник' });
+    const change = dialog.getByRole('article', { name: 'Правка 1' });
+    await expect(change.locator('del')).toHaveText('Абзац');
+    await expect(change.locator('ins')).toHaveText('**Абзац**');
+    // Nothing reaches the article before the change is applied.
+    await expect(paragraph.locator('strong')).toHaveCount(0);
+    await dialog.getByRole('button', { name: 'Применить (1)' }).click();
+
+    await expect(dialog).toBeHidden();
+    await expect(paragraph.locator('strong')).toHaveText('Абзац');
+    await page.getByRole('button', { name: 'Отменить правки ИИ' }).click();
+    await expect(paragraph.locator('strong')).toHaveCount(0);
+    await expect(paragraph).toHaveText('Абзац для ИИ-помощника.');
+  } finally {
+    await request.delete(`${API_URL}/admin/ai-settings`, { headers });
+  }
+});
+
 test('a new article is a draft hidden from readers until it is published', async ({ page, browser }) => {
   const stamp = Date.now();
   const title = `E2E черновик ${stamp}`;

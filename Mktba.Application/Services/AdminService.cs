@@ -1,14 +1,10 @@
 ﻿using Mktba.Application.Exceptions;
-using System.Diagnostics.CodeAnalysis;
-using System.Net.Http;
-using System.Net.Http.Headers;
-using System.Net.Http.Json;
-using System.Text.Json;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using Mktba.Application.Configuration;
 using Mktba.Application.DTOs;
 using Mktba.Application.Resources;
+using Mktba.Application.Services.Ai;
 using Mktba.Domain.Entities;
 using Mktba.Infrastructure.Repositories;
 using Mktba.Infrastructure.UnitOfWork;
@@ -21,7 +17,7 @@ namespace Mktba.Application.Services
         private readonly ParagraphRepository _paragraphRepository;
         private readonly AiProviderSettingsRepository _aiProviderSettingsRepository;
         private readonly IUnitOfWork _unitOfWork;
-        private readonly IHttpClientFactory _httpClientFactory;
+        private readonly IAiChatClient _aiChatClient;
         private readonly ILogger<AdminService> _logger;
         private readonly AdminAiOptions _aiOptions;
 
@@ -30,7 +26,7 @@ namespace Mktba.Application.Services
             ParagraphRepository paragraphRepository,
             AiProviderSettingsRepository aiProviderSettingsRepository,
             IUnitOfWork unitOfWork,
-            IHttpClientFactory httpClientFactory,
+            IAiChatClient aiChatClient,
             IOptions<AdminOptions> adminOptions,
             ILogger<AdminService> logger)
         {
@@ -38,7 +34,7 @@ namespace Mktba.Application.Services
             _paragraphRepository = paragraphRepository;
             _aiProviderSettingsRepository = aiProviderSettingsRepository;
             _unitOfWork = unitOfWork;
-            _httpClientFactory = httpClientFactory;
+            _aiChatClient = aiChatClient;
             _logger = logger;
             _aiOptions = adminOptions.Value.Ai;
         }
@@ -142,7 +138,7 @@ namespace Mktba.Application.Services
 
             return ServiceResult<AiStyleResponseDto>.Success(new AiStyleResponseDto
             {
-                StyledText = styleResult.StyledText
+                StyledText = styleResult.Text
             });
         }
 
@@ -159,63 +155,62 @@ namespace Mktba.Application.Services
             return ServiceResult<AiConnectionCheckResultDto>.Success(new AiConnectionCheckResultDto
             {
                 Message = AdminMessages.ConnectionSuccessMessage,
-                StyledText = styleResult.StyledText
+                StyledText = styleResult.Text
             });
         }
 
-        private async Task<AiStyleResult> TryStyleTextWithProviderAsync(
+        /// <summary>
+        /// E-17 (#147): opens the AI's streamed answer for one text. The provider's settings are
+        /// checked first, so a missing or disabled provider is refused before anything is sent.
+        /// </summary>
+        public async Task<ServiceResult<IAsyncEnumerable<string>>> OpenStyleStreamAsync(string text, CancellationToken cancellationToken = default)
+        {
+            if (string.IsNullOrWhiteSpace(text))
+            {
+                return ServiceResult<IAsyncEnumerable<string>>.Failure(AppErrors.AiTextRequired);
+            }
+
+            var settings = await GetOrCreateAiSettingsAsync(cancellationToken);
+            var refusal = RefuseUnusableProvider(settings);
+            if (refusal is not null)
+            {
+                return ServiceResult<IAsyncEnumerable<string>>.Failure(refusal);
+            }
+
+            var stream = await _aiChatClient.OpenStreamAsync(BuildChatRequest(settings, text), cancellationToken);
+            return stream.IsSuccess
+                ? ServiceResult<IAsyncEnumerable<string>>.Success(stream.Chunks)
+                : ServiceResult<IAsyncEnumerable<string>>.Failure(stream.Error);
+        }
+
+        private async Task<AiChatCompletion> TryStyleTextWithProviderAsync(
             string text,
             AiProviderSettings settings,
             CancellationToken cancellationToken)
         {
+            var refusal = RefuseUnusableProvider(settings);
+            return refusal is not null
+                ? AiChatCompletion.Failure(refusal)
+                : await _aiChatClient.CompleteAsync(BuildChatRequest(settings, text), cancellationToken);
+        }
+
+        private static AppError? RefuseUnusableProvider(AiProviderSettings settings)
+        {
             if (!IsProviderConfigured(settings))
             {
-                return AiStyleResult.Failure(AppErrors.AiProviderNotConfigured);
+                return AppErrors.AiProviderNotConfigured;
             }
 
-            if (!settings.IsEnabled)
-            {
-                return AiStyleResult.Failure(AppErrors.AiDisabled);
-            }
-
-            var payload = new
-            {
-                model = settings.Model,
-                temperature = _aiOptions.Temperature,
-                messages = new object[]
-                {
-                    new { role = "system", content = ResolveMarkdownPrompt(settings) },
-                    new { role = "user", content = text }
-                }
-            };
-
-            var client = _httpClientFactory.CreateClient();
-            client.Timeout = TimeSpan.FromSeconds(110);
-            client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", settings.ApiKey);
-
-            var endpoint = BuildChatCompletionsEndpoint(settings.BaseUrl);
-            using var response = await client.PostAsJsonAsync(endpoint, payload, cancellationToken);
-            if (!response.IsSuccessStatusCode)
-            {
-                var error = await response.Content.ReadAsStringAsync(cancellationToken);
-                _logger.LogWarning(
-                    "AI provider request failed. StatusCode: {StatusCode}, Response: {Response}",
-                    (int)response.StatusCode,
-                    error);
-
-                return AiStyleResult.Failure(
-                    AppErrors.AiProviderRequestFailed((int)response.StatusCode, ExtractProviderErrorMessage(error)));
-            }
-
-            using var json = JsonDocument.Parse(await response.Content.ReadAsStringAsync(cancellationToken));
-            var styledText = TryExtractContent(json.RootElement);
-            if (string.IsNullOrWhiteSpace(styledText))
-            {
-                return AiStyleResult.Failure(AppErrors.AiProviderEmptyResponse);
-            }
-
-            return AiStyleResult.Success(styledText);
+            return settings.IsEnabled ? null : AppErrors.AiDisabled;
         }
+
+        private AiChatRequest BuildChatRequest(AiProviderSettings settings, string text) => new(
+            settings.BaseUrl,
+            settings.ApiKey ?? string.Empty,
+            settings.Model,
+            _aiOptions.Temperature,
+            ResolveMarkdownPrompt(settings),
+            text);
 
         private string ResolveMarkdownPrompt(AiProviderSettings settings)
         {
@@ -268,108 +263,10 @@ namespace Mktba.Application.Services
             && !string.IsNullOrWhiteSpace(settings.Model)
             && !string.IsNullOrWhiteSpace(settings.ApiKey);
 
-        internal static string BuildChatCompletionsEndpoint(string baseUrl)
-        {
-            var trimmed = baseUrl.Trim().TrimEnd('/');
-            return trimmed.EndsWith("/v1", StringComparison.OrdinalIgnoreCase)
-                ? $"{trimmed}/chat/completions"
-                : $"{trimmed}/v1/chat/completions";
-        }
-
-        internal static string ExtractProviderErrorMessage(string rawError)
-        {
-            if (string.IsNullOrWhiteSpace(rawError))
-            {
-                return "empty provider response";
-            }
-
-            try
-            {
-                using var document = JsonDocument.Parse(rawError);
-                var root = document.RootElement;
-
-                if (root.TryGetProperty("error", out var errorElement))
-                {
-                    if (errorElement.ValueKind == JsonValueKind.String)
-                    {
-                        return errorElement.GetString() ?? "provider error";
-                    }
-
-                    if (errorElement.TryGetProperty("message", out var messageElement) && messageElement.ValueKind == JsonValueKind.String)
-                    {
-                        return messageElement.GetString() ?? "provider error";
-                    }
-                }
-
-                if (root.TryGetProperty("message", out var rootMessage) && rootMessage.ValueKind == JsonValueKind.String)
-                {
-                    return rootMessage.GetString() ?? "provider error";
-                }
-            }
-            catch (JsonException)
-            {
-                // Fallback to plain text below.
-            }
-
-            const int maxLength = 400;
-            return rawError.Length <= maxLength ? rawError : rawError[..maxLength];
-        }
-
-        internal static string? TryExtractContent(JsonElement root)
-        {
-            if (!root.TryGetProperty("choices", out var choices) || choices.ValueKind != JsonValueKind.Array || choices.GetArrayLength() == 0)
-            {
-                return null;
-            }
-
-            var firstChoice = choices[0];
-            if (!firstChoice.TryGetProperty("message", out var message) || !message.TryGetProperty("content", out var content))
-            {
-                return null;
-            }
-
-            if (content.ValueKind == JsonValueKind.String)
-            {
-                return content.GetString();
-            }
-
-            if (content.ValueKind != JsonValueKind.Array)
-            {
-                return null;
-            }
-
-            var parts = new List<string>();
-            foreach (var item in content.EnumerateArray())
-            {
-                if (item.TryGetProperty("type", out var type) && type.ValueKind == JsonValueKind.String && type.GetString() != "text")
-                {
-                    continue;
-                }
-
-                if (item.TryGetProperty("text", out var textElement) && textElement.ValueKind == JsonValueKind.String)
-                {
-                    parts.Add(textElement.GetString() ?? string.Empty);
-                }
-            }
-
-            return string.Concat(parts);
-        }
-
         public sealed record ServiceResult<T>(bool IsSuccess, T? Value, AppError? Error)
         {
             public static ServiceResult<T> Success(T value) => new(true, value, null);
             public static ServiceResult<T> Failure(AppError error) => new(false, default, error);
-        }
-
-        private sealed record AiStyleResult(
-            [property: MemberNotNullWhen(true, "StyledText")]
-            [property: MemberNotNullWhen(false, "Error")]
-            bool IsSuccess,
-            string? StyledText,
-            AppError? Error)
-        {
-            public static AiStyleResult Success(string styledText) => new(true, styledText, null);
-            public static AiStyleResult Failure(AppError error) => new(false, null, error);
         }
     }
 }

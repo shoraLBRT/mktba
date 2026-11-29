@@ -192,6 +192,7 @@ public abstract class EndpointAuthorizationMatrixTests
         ["GET /admin/feedback/{id:int}"] = Policies.CanConfigure,
         ["POST /admin/feedback/{id:int}/replies"] = Policies.CanConfigure,
         ["POST /admin/ai-style"] = Policies.CanConfigure,
+        ["POST /admin/ai-style/stream"] = Policies.CanConfigure,
         ["POST /admin/ai-check"] = Policies.CanConfigure,
 
         // N-05 (#99): the admin dashboard's site-wide statistics.

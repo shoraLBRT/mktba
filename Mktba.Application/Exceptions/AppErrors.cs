@@ -99,6 +99,8 @@ public static class AppErrors
     public static AppError AiProviderNotConfigured => new("ai_provider_not_configured", "AI provider is not configured: base URL, model and API key are required.");
     public static AppError AiProviderEmptyResponse => new("ai_provider_empty_response", "AI provider returned empty content.");
 
+    public static AppError AiProviderStreamInterrupted => new("ai_provider_stream_interrupted", "AI provider stopped answering mid-stream.");
+
     public static AppError AiProviderRequestFailed(int status, string providerMessage) =>
         new("ai_provider_request_failed", $"AI provider request failed ({status}): {providerMessage}", With(("status", status)));
 

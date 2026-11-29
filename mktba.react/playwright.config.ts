@@ -48,6 +48,8 @@ export default defineConfig({
         Feedback__GitHub__Enabled: 'false',
         // Nor does it ping IndexNow, whatever the local settings hold.
         IndexNow__Enabled: 'false',
+        // Nor does it ask an AI provider: the AI assistant (E-17, #147) answers with its fake.
+        Admin__Ai__UseFake: 'true',
         // Nor does it send email: notifications (V-09, #125) go to the log.
         Email__Smtp__Enabled: 'false',
         // Sign-up and reset requests (U-05, #126) come from 127.0.0.1 too.

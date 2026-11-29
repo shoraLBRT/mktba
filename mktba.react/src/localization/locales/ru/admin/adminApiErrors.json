@@ -6,6 +6,7 @@
   "ai_disabled": "ИИ отключён. Включите «Использовать ИИ стилизацию» в настройках.",
   "ai_provider_not_configured": "ИИ-провайдер не настроен. Укажите адрес, модель и API-ключ в настройках ИИ.",
   "ai_provider_empty_response": "Провайдер ИИ вернул пустой ответ.",
+  "ai_provider_stream_interrupted": "Провайдер ИИ оборвал ответ. Попробуйте ещё раз.",
   "ai_provider_request_failed": "Провайдер ИИ вернул ошибку (код {status}).",
   "indexnow_not_configured": "IndexNow на сайте не настроен.",
   "site_name_invalid": "Название сайта — обычный текст не длиннее {maxLength} символов.",
