@@ -15,6 +15,7 @@ using Mktba.Infrastructure.Storage;
 using Mktba.Infrastructure.UnitOfWork;
 using Mktba.Api.Endpoints;
 using Mktba.Api.Infrastructure;
+using Mktba.Api.Infrastructure.BackgroundJobs;
 using Mktba.Api.Middleware;
 using Mktba.Api.Observability;
 
@@ -130,14 +131,17 @@ builder.Services.AddMktbaAlerts(builder.Configuration);
 // The OpenApi environment has no database to deliver from.
 if (!builder.Environment.IsEnvironment(OpenApiEnvironmentName))
 {
-    builder.Services.AddHostedService<FeedbackDeliveryWorker>();
-    builder.Services.AddHostedService<NotificationEmailWorker>();
+    // Background jobs (X-08, #162): one host per recurring job; the work itself waits in PostgreSQL.
+    builder.Services.AddPeriodicJob<FeedbackDeliveryJob>();
+    builder.Services.AddPeriodicJob<NotificationEmailJob>();
+    builder.Services.AddPeriodicJob<ArticleDraftCleanupJob>();
+    builder.Services.AddPeriodicJob<UploadCleanupJob>();
+    builder.Services.AddPeriodicJob<ArticleTrashPurgeJob>();
+    builder.Services.AddPeriodicJob<AnalyticsAggregationJob>();
+    builder.Services.AddPeriodicJob<SearchVisibilityImportJob>();
+
+    // IndexNow is driven by its in-memory queue, not by a clock.
     builder.Services.AddHostedService<IndexNowWorker>();
-    builder.Services.AddHostedService<ArticleDraftCleanupWorker>();
-    builder.Services.AddHostedService<UploadCleanupWorker>();
-    builder.Services.AddHostedService<ArticleTrashPurgeWorker>();
-    builder.Services.AddHostedService<AnalyticsAggregationWorker>();
-    builder.Services.AddHostedService<SearchVisibilityImportWorker>();
 }
 
 var app = builder.Build();
