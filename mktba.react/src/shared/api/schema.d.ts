@@ -3799,6 +3799,56 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/articles/feed": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The articles of a language's Atom feed: the newest and the most recently updated.
+         * @description Up to 20 articles a reader can open (the rule of /articles/recent: Published, not under a non-Published parent, not empty stubs), ordered by their latest change (updatedAt, or publishedAt when later), latest first; with the description (SEO description, summary or an excerpt of the first paragraph) and the display names of the people credited. The same list for every caller. locale defaults to ru (an unsupported one answers 400 locale_unsupported).
+         */
+        get: {
+            parameters: {
+                query?: {
+                    locale?: string;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ArticleFeedEntryDto"][];
+                    };
+                };
+                /** @description Bad Request */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ApiProblemDetails"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/articles/popular": {
         parameters: {
             query?: never;
@@ -8719,6 +8769,18 @@ export interface components {
             displayName?: string | null;
             /** Format: date-time */
             lastSeenAt: string;
+        };
+        ArticleFeedEntryDto: {
+            /** Format: int32 */
+            id: number;
+            title: string;
+            slug: string;
+            summary?: string | null;
+            /** Format: date-time */
+            publishedAt: string;
+            /** Format: date-time */
+            updatedAt: string;
+            authors: string[];
         };
         ArticleInfoboxCreateDto: {
             title?: string | null;

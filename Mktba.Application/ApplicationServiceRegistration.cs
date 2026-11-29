@@ -27,6 +27,7 @@ namespace Mktba.Application
             services.AddScoped<NavigationTreeService>();
             services.AddScoped<SitemapService>();
             services.AddScoped<RecentArticlesService>();
+            services.AddScoped<ArticleFeedService>();
             services.AddScoped<PopularArticlesService>();
             services.AddScoped<AuthorArticlesService>();
             services.AddScoped<ArticleSearchService>();

@@ -65,6 +65,7 @@ public abstract class EndpointAuthorizationMatrixTests
         ["GET /articles/"] = Public,
         ["GET /articles/sitemap"] = Public,
         ["GET /articles/recent"] = Public,
+        ["GET /articles/feed"] = Public,
         ["GET /articles/popular"] = Public,
         ["GET /search/"] = Public,
         ["POST /feedback"] = Public,

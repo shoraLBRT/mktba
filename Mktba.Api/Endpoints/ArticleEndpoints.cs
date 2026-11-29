@@ -105,6 +105,18 @@ namespace Mktba.Api.Endpoints
             .Produces<RecentArticlesDto>()
             .ProducesApiProblem(StatusCodes.Status400BadRequest);
 
+            group.MapGet("/feed", async (string? locale, ArticleFeedService service, CancellationToken cancellationToken) =>
+                Results.Ok(await service.GetAsync(locale, cancellationToken)))
+            .WithSummary("The articles of a language's Atom feed: the newest and the most recently updated.")
+            .WithDescription(
+                "Up to 20 articles a reader can open (the rule of /articles/recent: Published, not under a "
+                + "non-Published parent, not empty stubs), ordered by their latest change (updatedAt, or "
+                + "publishedAt when later), latest first; with the description (SEO description, summary or "
+                + "an excerpt of the first paragraph) and the display names of the people credited. The same "
+                + "list for every caller. locale defaults to ru (an unsupported one answers 400 locale_unsupported).")
+            .Produces<List<ArticleFeedEntryDto>>()
+            .ProducesApiProblem(StatusCodes.Status400BadRequest);
+
             group.MapGet("/popular", async (string? locale, int? limit, PopularArticlesService service, CancellationToken cancellationToken) =>
                 Results.Ok(await service.GetAsync(locale, limit ?? PopularArticlesService.DefaultLimit, cancellationToken)))
             .WithSummary("The most viewed articles of the last 30 days, for the home page.")

@@ -149,6 +149,7 @@ export type IndexNowKeyDto = Schemas['IndexNowKeyDto'];
 export type SiteSettingsDto = Schemas['SiteSettingsDto'];
 export type RecentArticleDto = Schemas['RecentArticleDto'];
 export type RecentArticlesDto = Schemas['RecentArticlesDto'];
+export type ArticleFeedEntryDto = Schemas['ArticleFeedEntryDto'];
 export type PopularArticleDto = Schemas['PopularArticleDto'];
 export type PopularArticlesDto = Schemas['PopularArticlesDto'];
 export type SearchTextSegmentDto = Schemas['SearchTextSegmentDto'];
