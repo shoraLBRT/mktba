@@ -1,13 +1,13 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
-import { API_URL, declineAnalytics, publishArticle } from './helpers';
+import { API_URL, declineAnalytics, gotoHydrated, publishArticle } from './helpers';
 
 test.beforeEach(async ({ page }) => {
   await declineAnalytics(page);
 });
 
 test('a reader opens an article from the navigation tree', async ({ page }) => {
-  await page.goto('/');
+  await gotoHydrated(page, '/');
   await page.getByRole('complementary').getByRole('link', { name: 'Салат', exact: true }).click();
 
   await expect(page).toHaveURL(/^https?:\/\/[^/]+\/salat$/);
@@ -24,7 +24,7 @@ test('an article page sets its own document title and canonical link', async ({ 
 });
 
 test('choosing a mazhab switches the shown opinions and is remembered', async ({ page }) => {
-  await page.goto('/');
+  await gotoHydrated(page, '/');
   await page.getByRole('complementary').getByRole('link', { name: 'Салат', exact: true }).click();
   const firstSlot = page.getByRole('tablist', { name: 'Мазхабы:' }).first();
   await expect(firstSlot.getByRole('tab', { name: 'Ханафиты' })).toHaveAttribute('aria-selected', 'true');
@@ -57,7 +57,7 @@ test('the mazhab picker sits in the header and explains itself once on the first
 
 test('a link with a mazhab opens the article with it and leaves the reader their own choice (R-03)', async ({ page, context }) => {
   await context.grantPermissions(['clipboard-read', 'clipboard-write']);
-  await page.goto('/salat');
+  await gotoHydrated(page, '/salat');
   await page.getByRole('button', { name: 'Мазхаб не выбран' }).click();
   await page.getByRole('button', { name: /Шафиитский мазхаб/ }).click();
   await page.getByRole('button', { name: 'Шафиитский мазхаб' }).click();
@@ -237,7 +237,7 @@ test('the infobox never overlaps the text or overflows, and collapses on a phone
   }
 
   await page.setViewportSize({ width: 390, height: 900 });
-  await page.goto(url);
+  await gotoHydrated(page, url);
   await infobox.getByRole('button', { name: 'Показать сведения' }).click();
   await expect(body).toBeVisible();
   await expect(body).toContainText('Столп ислама');
@@ -250,7 +250,7 @@ test('an unknown page and a missing article show the 404 page', async ({ page })
   await page.goto('/no/such/page');
   await expect(page.getByRole('heading', { name: 'Страница не найдена' })).toBeVisible();
 
-  await page.goto('/article/999999999');
+  await gotoHydrated(page, '/article/999999999');
   await expect(page.getByRole('heading', { name: 'Страница не найдена' })).toBeVisible();
   await page.getByRole('link', { name: 'На главную' }).click();
   await expect(page).toHaveURL(/\/$/);
@@ -400,7 +400,7 @@ test('the bottom of an article leads to its children and neighbours and stays ac
   });
 
   await page.setViewportSize({ width: 390, height: 844 });
-  await page.goto(`/${section.slug}`);
+  await gotoHydrated(page, `/${section.slug}`);
   await page.getByRole('navigation', { name: 'В этом разделе' }).getByRole('link', { name: `Глава перехода ${stamp}` }).click();
   await expect(page).toHaveURL(new RegExp(`^[^/]+//[^/]+/${child.slug}$`));
   await expect(page.getByRole('heading', { name: `Глава перехода ${stamp}`, level: 1 })).toBeVisible();

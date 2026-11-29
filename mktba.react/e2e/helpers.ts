@@ -13,6 +13,16 @@ export const declineAnalytics = async (page: Page) => {
   await page.addInitScript(() => localStorage.setItem('mktba.consent', 'false'));
 };
 
+/**
+ * Opens a server-rendered page and waits until React has hydrated it (`data-hydrated` on <html>, set
+ * in `root.tsx`). The server HTML shows links and buttons at once, but a click that lands while the
+ * page hydrates can be lost: the URL stays put and a client-side navigation never starts.
+ */
+export const gotoHydrated = async (page: Page, url: string) => {
+  await page.goto(url);
+  await expect(page.locator('html')).toHaveAttribute('data-hydrated', 'true');
+};
+
 export const logIn = async (page: Page) => {
   const { email, password } = adminCredentials();
   await page.goto('/admin/login');
