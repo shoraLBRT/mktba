@@ -1,6 +1,6 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
-import { declineAnalytics } from './helpers';
+import { declineAnalytics, gotoHydrated } from './helpers';
 
 test.beforeEach(async ({ page }) => {
   await declineAnalytics(page);
@@ -16,7 +16,7 @@ const seriousViolations = async (page: Page): Promise<string[]> => {
 
 // The e2e API runs with Feedback:GitHub:Enabled=false: a message is stored and nothing is filed.
 test('a reader reports an error from the article and gets the message number (F-01)', async ({ page }) => {
-  await page.goto('/salat?mazhab=shafii');
+  await gotoHydrated(page, '/salat?mazhab=shafii');
   await expect(page.getByRole('contentinfo')).toHaveCount(1);
   await page.getByTestId('article-report-error').getByRole('link', { name: 'Сообщить об ошибке' }).click();
 

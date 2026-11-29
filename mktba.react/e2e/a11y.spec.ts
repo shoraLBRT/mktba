@@ -1,6 +1,6 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
-import { API_URL, declineAnalytics, publishArticle } from './helpers';
+import { API_URL, declineAnalytics, gotoHydrated, publishArticle } from './helpers';
 
 // WCAG 2.1 AA (R-17, #141): axe with every WCAG A/AA rule, colour contrast included, over the key
 // public pages, at the desktop and the phone width, in the light and the dark theme. Serious and
@@ -56,7 +56,7 @@ test('an article with opinion tabs meets WCAG 2.1 AA in both themes and widths',
   // The compare mode of the opinions block too.
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.emulateMedia({ colorScheme: 'light' });
-  await page.goto('/salat');
+  await gotoHydrated(page, '/salat');
   await page.getByRole('button', { name: /Сравнить/ }).first().click();
   await expect(page.getByTestId('opinion-compare').first()).toBeVisible();
   expect(await seriousViolations(page)).toEqual([]);
@@ -128,7 +128,7 @@ test('the privacy policy is in the server HTML, indexable, and linked from the f
   expect(html).toContain('Политика конфиденциальности');
   expect(html).not.toMatch(/<meta name="robots" content="noindex/);
 
-  await page.goto('/');
+  await gotoHydrated(page, '/');
   await page.getByTestId('site-footer').getByRole('link', { name: 'Конфиденциальность' }).click();
   await expect(page).toHaveURL(/\/privacy$/);
   await expect(page.getByRole('heading', { level: 1, name: 'Политика конфиденциальности' })).toBeVisible();

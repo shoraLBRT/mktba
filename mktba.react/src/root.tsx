@@ -115,6 +115,11 @@ export function Layout({ children }: { children: ReactNode }) {
     }),
     [theme],
   );
+  // Marks the page as hydrated, so its links and buttons answer. Set in the browser only, so the
+  // server HTML (and its ETag) does not change; e2e tests wait for it (`gotoHydrated`).
+  useEffect(() => {
+    document.documentElement.dataset.hydrated = 'true';
+  }, []);
   return (
     <html lang={language} dir={DIRECTIONS[language]} data-theme={themeAttribute(theme)}>
       <head>

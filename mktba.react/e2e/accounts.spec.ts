@@ -1,6 +1,6 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
-import { declineAnalytics } from './helpers';
+import { declineAnalytics, gotoHydrated } from './helpers';
 
 test.beforeEach(async ({ page }) => {
   await declineAnalytics(page);
@@ -21,7 +21,7 @@ const PASSWORD = 'e2e reader passphrase';
 test('a reader signs up, signs in before confirming and is offered the confirmation email again', async ({ page }, testInfo) => {
   const email = `e2e-reader-${Date.now()}-${testInfo.project.name}@mktba.test`;
 
-  await page.goto('/');
+  await gotoHydrated(page, '/');
   await page.getByRole('contentinfo').getByRole('link', { name: 'Войти' }).click();
   await expect(page).toHaveURL(/\/login$/);
   await expect(page.getByRole('heading', { name: 'Вход', level: 1 })).toBeVisible();
@@ -65,7 +65,7 @@ test('a reader signs up, signs in before confirming and is offered the confirmat
 });
 
 test('a password reset answers the same for any address, and a broken link says so', async ({ page }) => {
-  await page.goto('/login');
+  await gotoHydrated(page, '/login');
   await page.getByRole('link', { name: 'Забыли пароль?' }).click();
   await expect(page).toHaveURL(/\/reset-password$/);
   await page.getByLabel('Email').fill('nobody-here@mktba.test');

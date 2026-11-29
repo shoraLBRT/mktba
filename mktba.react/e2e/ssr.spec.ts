@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { adminCredentials, API_URL, publishArticle } from './helpers';
+import { adminCredentials, API_URL, gotoHydrated, publishArticle } from './helpers';
 
 // Public pages are rendered on the server (O-01): their HTML carries the content before any script runs.
 
@@ -150,7 +150,7 @@ test('the favicon, the manifest and its icons are served with their content type
 });
 
 test('client-side navigation keeps one set of metadata tags in the head', async ({ page }) => {
-  await page.goto('/no/such/page');
+  await gotoHydrated(page, '/no/such/page');
   await page.getByRole('link', { name: 'На главную' }).click();
   await expect(page).toHaveTitle('mktba — исламская wiki');
   await page.getByRole('complementary').getByRole('link', { name: 'Салат', exact: true }).click();
@@ -505,14 +505,14 @@ test('the language switcher leads to the translation, else to the original shown
   expect(html).not.toMatch(/<link rel="alternate" hrefLang/i);
 
   // In the browser: the header's switcher on the Russian article.
-  await page.goto(`/${russian.slug}`);
+  await gotoHydrated(page, `/${russian.slug}`);
   await page.getByTestId('language-switcher').getByRole('link', { name: 'English' }).click();
   await expect(page).toHaveURL(new RegExp(`/en/${english.slug}$`));
   await expect(page.locator('h1')).toHaveText(englishTitle);
   await page.getByTestId('language-switcher').getByRole('link', { name: 'Русский' }).click();
   await expect(page).toHaveURL(new RegExp(`/${russian.slug}$`));
 
-  await page.goto('/salat');
+  await gotoHydrated(page, '/salat');
   await page.getByTestId('language-switcher').getByRole('link', { name: 'English' }).click();
   await expect(page).toHaveURL(/\/en\/salat$/);
   await expect(page.getByTestId('original-shown')).toBeVisible();
