@@ -31,6 +31,12 @@ const scanEverywhere = async (page: Page, path: string, ready: (page: Page) => P
   for (const [profile, viewport] of WIDTHS) {
     await page.setViewportSize(viewport);
     for (const theme of THEMES) {
+      // The dark theme is reached by its cookie: while it is hidden (`DARK_THEME_ENABLED`) the
+      // system's scheme alone does not switch the page, but the cookie still does.
+      await page.context().clearCookies({ name: 'mktba.theme' });
+      if (theme === 'dark') {
+        await page.context().addCookies([{ name: 'mktba.theme', value: 'dark', url: String(test.info().project.use.baseURL) }]);
+      }
       await page.emulateMedia({ colorScheme: theme, reducedMotion: 'reduce' });
       await page.goto(path);
       await ready(page);

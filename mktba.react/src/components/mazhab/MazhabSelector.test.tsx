@@ -48,6 +48,23 @@ afterEach(() => {
 });
 
 describe('MazhabSelector', () => {
+  it('given the open panel, when «О мазхабах» is pressed, then a short note unfolds inside the panel, not in a dialog', () => {
+    renderSelector();
+    fireEvent.click(screen.getByRole('button', { name: /Мазхаб не выбран/ }));
+    const about = screen.getByRole('button', { name: 'О мазхабах' });
+    expect(about.getAttribute('aria-expanded')).toBe('false');
+
+    fireEvent.click(about);
+
+    expect(about.getAttribute('aria-expanded')).toBe('true');
+    const note = document.getElementById(about.getAttribute('aria-controls') ?? '');
+    expect(note?.textContent).toContain('Абу Ханифа');
+    expect(screen.queryByRole('dialog')).toBeNull();
+
+    fireEvent.click(about);
+    expect(screen.queryByText(/Абу Ханифа/)).toBeNull();
+  });
+
   it('given a first visit, when rendered, then the hint explains the mazhab and closing it is remembered', () => {
     renderSelector();
     expect(screen.getByRole('note').textContent).toMatch(HINT);

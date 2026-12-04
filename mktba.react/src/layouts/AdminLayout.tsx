@@ -4,6 +4,7 @@ import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router';
 import { useCurrentUser } from '../auth/useCurrentUser';
 import { NotificationBell } from '../components/admin/NotificationBell';
 import { ThemeToggle } from '../components/ThemeToggle';
+import { DARK_THEME_ENABLED } from '../shared/theme';
 import { ErrorBoundary } from '../components/ErrorBoundary';
 import { APP_CONSTANTS } from '../constants/AppConstants';
 import { useLocale } from '../localization/hooks';
@@ -120,7 +121,7 @@ const AdminLayout: React.FC<{ withSections?: boolean }> = ({ withSections = true
             </div>
           ) : null}
 
-          <ThemeToggle />
+          {DARK_THEME_ENABLED ? <ThemeToggle /> : null}
 
           <NotificationBell />
 

@@ -215,7 +215,7 @@ const ImportCard = () => {
           className="block text-sm text-[var(--color-ink-default)] file:me-3 file:rounded-md file:border file:border-[var(--color-border-soft)] file:bg-[var(--color-surface)] file:px-3 file:py-1.5 file:text-sm file:text-[var(--color-ink-default)]"
         />
       </div>
-      <fieldset className="m-0 space-y-2 border-0 p-0">
+      <fieldset className="space-y-2 border-0 p-0">
         <legend className="mb-1 text-sm font-medium text-[var(--color-ink-default)]">{t.mode}</legend>
         {MODES.map((option) => (
           <label key={option} className="flex items-center gap-2 text-sm text-[var(--color-ink-default)]">

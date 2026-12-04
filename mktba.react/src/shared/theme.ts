@@ -13,9 +13,6 @@ export const THEME_COOKIE = 'mktba.theme';
 
 const THEME_COOKIE_MAX_AGE = 60 * 60 * 24 * 365;
 
-/** The order the header button walks through. */
-const THEME_CYCLE: readonly ThemePreference[] = ['system', 'light', 'dark'];
-
 /** The reader's choice from a `Cookie` header (or `document.cookie`); `system` when there is none. */
 export const parseThemeCookie = (cookieHeader: string | null | undefined): ThemePreference => {
   const value = (cookieHeader ?? '')
@@ -32,13 +29,44 @@ export const themeCookie = (theme: ThemePreference): string =>
     ? `${THEME_COOKIE}=; Path=/; Max-Age=0; SameSite=Lax`
     : `${THEME_COOKIE}=${theme}; Path=/; Max-Age=${THEME_COOKIE_MAX_AGE}; SameSite=Lax`;
 
-/** The next choice of the header button: system → light → dark → system. */
-export const nextTheme = (theme: ThemePreference): ThemePreference =>
-  THEME_CYCLE[(THEME_CYCLE.indexOf(theme) + 1) % THEME_CYCLE.length];
+/** The theme the reader sees: the choice, or the system's scheme while there is none. */
+export const effectiveTheme = (theme: ThemePreference, systemPrefersDark: boolean): 'light' | 'dark' =>
+  theme === 'system' ? (systemPrefersDark ? 'dark' : 'light') : theme;
 
-/** The `data-theme` attribute of <html>: none for `system`, so the CSS media query decides. */
-export const themeAttribute = (theme: ThemePreference): 'light' | 'dark' | undefined =>
-  theme === 'system' ? undefined : theme;
+/**
+ * The next choice of the header button: always the opposite of what the reader sees. The system
+ * theme is only the starting point; once the button is pressed the choice is light or dark.
+ */
+export const nextTheme = (theme: ThemePreference, systemPrefersDark: boolean): ThemePreference =>
+  effectiveTheme(theme, systemPrefersDark) === 'dark' ? 'light' : 'dark';
+
+/**
+ * Whether readers get the dark theme at all. Off until the owner approves the dark design: the header
+ * button is hidden and a page without a choice is light whatever the system's scheme. The cookie
+ * still works, so `mktba.theme=dark` set by hand shows the dark theme for a review. Turning it on
+ * brings back the button and the system's scheme as the default.
+ */
+export const DARK_THEME_ENABLED = false;
+
+/**
+ * The `data-theme` attribute of <html>: none for `system`, so the CSS media query decides — or
+ * `light` while the dark theme is off.
+ */
+export const themeAttribute = (
+  theme: ThemePreference,
+  darkThemeEnabled: boolean = DARK_THEME_ENABLED,
+): 'light' | 'dark' | undefined => (theme === 'system' ? (darkThemeEnabled ? undefined : 'light') : theme);
+
+/**
+ * Switches the theme in one paint: while `theme-switching` is on <html> no transition runs, so the
+ * blocks with `transition-colors` do not fade one after another (`index.css`).
+ */
+export const switchThemeAtOnce = (apply: () => void) => {
+  const root = document.documentElement;
+  root.classList.add('theme-switching');
+  apply();
+  requestAnimationFrame(() => requestAnimationFrame(() => root.classList.remove('theme-switching')));
+};
 
 export type ThemeContextValue = {
   theme: ThemePreference;

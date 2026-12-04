@@ -19,19 +19,17 @@ const Harness = ({ initial }: { initial: ThemePreference }) => {
 afterEach(cleanup);
 
 describe('ThemeToggle', () => {
-  it('given no choice yet, when clicked three times, then it walks light, dark and back to the system theme (R-16)', () => {
+  it('given no choice and a light system, when clicked twice, then it switches to dark and back to light, never to the system theme (R-16)', () => {
     render(<Harness initial="system" />);
     const button = screen.getByTestId('theme-toggle');
-    expect(button.getAttribute('aria-label')).toBe('Тема оформления: как в системе');
+    expect(button.getAttribute('aria-label')).toBe('Тема оформления: светлая');
+
+    fireEvent.click(button);
+    expect(button.getAttribute('data-theme-choice')).toBe('dark');
+    expect(button.getAttribute('aria-label')).toBe('Тема оформления: тёмная');
 
     fireEvent.click(button);
     expect(button.getAttribute('data-theme-choice')).toBe('light');
     expect(button.getAttribute('aria-label')).toBe('Тема оформления: светлая');
-
-    fireEvent.click(button);
-    expect(button.getAttribute('aria-label')).toBe('Тема оформления: тёмная');
-
-    fireEvent.click(button);
-    expect(button.getAttribute('data-theme-choice')).toBe('system');
   });
 });

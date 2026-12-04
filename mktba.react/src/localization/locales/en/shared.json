@@ -12,7 +12,6 @@
     },
     "theme": {
       "toggle": "Colour theme",
-      "system": "system",
       "light": "light",
       "dark": "dark"
     },
@@ -67,18 +66,17 @@
     "placeholder": "No madhab selected",
     "noPreference": "No preference",
     "about": "About the madhabs",
-    "close": "Close",
     "hint": "A madhab is a school of Islamic law. Choose yours, and articles will show its opinions right away.",
     "hintClose": "Close the tip",
     "copyLink": "Copy a link with this madhab",
     "linkCopied": "Link copied",
     "linkCopyFailed": "Could not copy the link",
-    "aboutIntro": "A madhab is a school of Islamic law. The four Sunni schools agree on the foundations of the creed and differ on particular legal questions. The madhab you choose decides which opinion articles show by default.",
+    "aboutIntro": "A madhab is a school of Islamic law. The four Sunni schools agree on the foundations of the creed and differ on particular legal questions. The madhab you choose decides whose opinion articles show first.",
     "descriptions": {
-      "hanafi": "Goes back to Abu Hanifa (699–767) of Kufa. The most widespread school: it is followed by Muslims in Turkey, Central Asia, the Volga region, the Caucasus, India and Pakistan. Known for its broad use of independent reasoning and analogy (qiyas).",
-      "maliki": "Goes back to Malik ibn Anas (711–795), the imam of Medina. It gives a special place to the practice of the people of Medina as a living continuation of the Sunnah. Widespread in North and West Africa.",
-      "shafii": "Founded by al-Shafi'i (767–820), the first to set out the principles of fiqh systematically. It keeps a strict order of sources: the Quran, the Sunnah, ijma, qiyas. Widespread in Egypt, East Africa, Southeast Asia, Dagestan and Chechnya.",
-      "hanbali": "Goes back to Ahmad ibn Hanbal (780–855). It relies most consistently on the Quran and the hadith and limits the role of independent reasoning. Widespread in the Arabian Peninsula."
+      "hanafi": "Abu Hanifa (699–767), Kufa. The most widespread school: Turkey, Central Asia, the Volga region, the Caucasus, India.",
+      "maliki": "Malik ibn Anas (711–795), Medina. North and West Africa.",
+      "shafii": "Al-Shafi'i (767–820). Egypt, Southeast Asia, Dagestan, Chechnya.",
+      "hanbali": "Ahmad ibn Hanbal (780–855). The Arabian Peninsula."
     }
   },
   "sidebar": {

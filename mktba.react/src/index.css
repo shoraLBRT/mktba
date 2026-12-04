@@ -403,6 +403,14 @@
   }
 }
 
+/* A theme switch is one paint: no block fades after the others (`switchThemeAtOnce`). */
+.theme-switching,
+.theme-switching *,
+.theme-switching ::before,
+.theme-switching ::after {
+  transition: none !important;
+}
+
 /*
  * Reduced motion (R-16, #140): with `prefers-reduced-motion: reduce` animations and transitions end
  * at once, everywhere — Tailwind's `animate-*`, the drawers, the highlight fade, the skeleton pulse.

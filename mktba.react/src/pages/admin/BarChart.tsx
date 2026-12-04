@@ -85,29 +85,32 @@ export const BarChart: React.FC<BarChartProps> = ({ label, groupColumn, series, 
         ))}
       </svg>
 
-      <table className="sr-only">
-        <caption>{label}</caption>
-        <thead>
-          <tr>
-            <th scope="col">{groupColumn}</th>
-            {series.map((item) => (
-              <th key={item.label} scope="col">
-                {item.label}
-              </th>
-            ))}
-          </tr>
-        </thead>
-        <tbody>
-          {groups.map((group) => (
-            <tr key={group.key}>
-              <th scope="row">{group.label}</th>
-              {group.values.map((value, index) => (
-                <td key={series[index]?.label ?? index}>{value}</td>
+      {/* A table ignores the 1px height of sr-only and would stretch the page, so a div is the hidden box. */}
+      <div className="sr-only">
+        <table>
+          <caption>{label}</caption>
+          <thead>
+            <tr>
+              <th scope="col">{groupColumn}</th>
+              {series.map((item) => (
+                <th key={item.label} scope="col">
+                  {item.label}
+                </th>
               ))}
             </tr>
-          ))}
-        </tbody>
-      </table>
+          </thead>
+          <tbody>
+            {groups.map((group) => (
+              <tr key={group.key}>
+                <th scope="row">{group.label}</th>
+                {group.values.map((value, index) => (
+                  <td key={series[index]?.label ?? index}>{value}</td>
+                ))}
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
     </>
   );
 };
