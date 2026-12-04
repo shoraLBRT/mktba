@@ -385,3 +385,6 @@ deploy/.deploy-history
 # Backups and the off-site copy config of deploy/backup.sh (X-04, #158).
 deploy/backups/
 deploy/backup-offsite/
+
+# Test data for reviews: what scripts/review-seed/seed.mjs created, with the test users' password
+scripts/review-seed/.state.json
