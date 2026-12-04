@@ -23,6 +23,7 @@ import { Button } from '../shared/ui/Button';
 import { MazhabSelector } from '../components/mazhab/MazhabSelector';
 import { LanguageSwitcher } from '../components/LanguageSwitcher';
 import { ThemeToggle } from '../components/ThemeToggle';
+import { DARK_THEME_ENABLED } from '../shared/theme';
 import { SearchDialog } from '../components/search/SearchDialog';
 import { useSearchShortcut } from '../components/search/searchShortcut';
 
@@ -116,7 +117,7 @@ const MainLayout: React.FC = () => {
           <div className="ms-auto flex items-center gap-1 px-2 sm:gap-1.5 sm:px-4">
             <LanguageSwitcher />
 
-            <ThemeToggle />
+            {DARK_THEME_ENABLED ? <ThemeToggle /> : null}
 
             <button
               type="button"
@@ -202,7 +203,7 @@ const MainLayout: React.FC = () => {
           </main>
           <footer
             aria-label={locale.layout.footer.label}
-            className="print:hidden! flex flex-col items-start gap-x-6 gap-y-2 border-t border-[var(--color-border-soft)] px-4 py-5 text-[13px] text-[var(--color-ink-muted)] sm:flex-row sm:items-center sm:justify-between sm:px-6"
+            className="print:hidden! flex flex-col items-start gap-x-6 gap-y-2 border-t border-[var(--color-border-soft)] min-h-[var(--layout-footer-height)] px-4 py-5 text-[13px] text-[var(--color-ink-muted)] sm:flex-row sm:items-center sm:justify-between sm:px-6 sm:py-3"
             data-testid="site-footer"
           >
             <span>{locale.brand.sidebarCaption}</span>

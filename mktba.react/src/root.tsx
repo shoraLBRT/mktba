@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { flushSync } from 'react-dom';
 import { QueryClientProvider, useQueryClient } from '@tanstack/react-query';
 import {
   Links,
@@ -38,7 +39,14 @@ import { METRIKA_COUNTER_META } from './analytics/metrika';
 import { siteBrandFor, type SiteBrandSettings } from './localization/siteBrand';
 import { resolveMissingTranslation } from './server/missingTranslation.server';
 import { MissingTranslationContext, type MissingTranslationMode } from './shared/missingTranslation';
-import { ThemeContext, parseThemeCookie, themeAttribute, themeCookie, type ThemePreference } from './shared/theme';
+import {
+  ThemeContext,
+  parseThemeCookie,
+  switchThemeAtOnce,
+  themeAttribute,
+  themeCookie,
+  type ThemePreference,
+} from './shared/theme';
 import {
   APPLE_TOUCH_ICON_PATH,
   FAVICON_ICO_PATH,
@@ -110,7 +118,7 @@ export function Layout({ children }: { children: ReactNode }) {
       theme,
       setTheme: (next: ThemePreference) => {
         document.cookie = themeCookie(next);
-        setThemeState(next);
+        switchThemeAtOnce(() => flushSync(() => setThemeState(next)));
       },
     }),
     [theme],

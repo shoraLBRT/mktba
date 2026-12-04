@@ -129,7 +129,7 @@ const Sidebar: React.FC<SidebarProps> = ({
         )}
       </nav>
 
-        <div className="border-t border-[var(--color-border-soft)] px-4 py-3">
+        <div className="flex min-h-[var(--layout-footer-height)] items-center border-t border-[var(--color-border-soft)] px-4 py-3">
           <p className="m-0 text-[11px] text-[var(--color-ink-subtle)]">
             {locale.brand.sidebarCaption}
           </p>

@@ -1,4 +1,4 @@
-import { useState, useRef, useEffect } from 'react';
+import { useId, useState, useRef, useEffect } from 'react';
 import { Check, ChevronDown, ChevronUp, Info, Link2, X } from 'lucide-react';
 import { useQuery } from '@tanstack/react-query';
 import { getSystemSchools } from '../../services/schoolService';
@@ -43,6 +43,7 @@ export const MazhabSelector = () => {
   const [copyState, setCopyState] = useState<CopyState>('idle');
   const { selectedSchoolId, setSelectedSchoolId } = useMazhab();
   const ref = useRef<HTMLDivElement>(null);
+  const aboutId = useId();
 
   const { data: systemSchools = [] } = useQuery({
     queryKey: [APP_CONSTANTS.QUERY_KEYS.SYSTEM_SCHOOLS, language],
@@ -58,6 +59,7 @@ export const MazhabSelector = () => {
     const handleClickOutside = (event: MouseEvent) => {
       if (ref.current && !ref.current.contains(event.target as Node)) {
         setOpen(false);
+        setAboutOpen(false);
       }
     };
     if (open) document.addEventListener('mousedown', handleClickOutside);
@@ -91,11 +93,13 @@ export const MazhabSelector = () => {
   const toggleOpen = () => {
     dismissHint();
     setCopyState('idle');
+    setAboutOpen(false);
     setOpen((prev) => !prev);
   };
 
   const handleSelect = (id: number | null) => {
     setSelectedSchoolId(id);
+    setAboutOpen(false);
     setOpen(false);
   };
 
@@ -116,7 +120,7 @@ export const MazhabSelector = () => {
     <>
       <div ref={ref} className="flex items-center">
         {open && (
-          <div className={`${PANEL_POSITION} w-[min(17.5rem,calc(100vw-1.5rem))] rounded-2xl border border-[var(--color-border-soft)] bg-surface p-3 shadow-lg`}>
+          <div className={`${PANEL_POSITION} max-h-[calc(100dvh-var(--layout-header-height)-1rem)] w-[min(17.5rem,calc(100vw-1.5rem))] overflow-y-auto overscroll-contain rounded-2xl border border-[var(--color-border-soft)] bg-surface p-3 shadow-lg`}>
             <p className="mb-2 text-[11px] font-semibold text-[var(--color-ink-muted)]">{t.title}</p>
 
             <div className="grid grid-cols-2 gap-2">
@@ -195,12 +199,39 @@ export const MazhabSelector = () => {
 
             <button
               type="button"
-              onClick={() => setAboutOpen(true)}
-              className="mt-1 flex items-center gap-1.5 rounded-lg px-2 py-1 text-[11px] text-[var(--color-brand-forest)] transition-colors hover:underline"
+              onClick={() => setAboutOpen((prev) => !prev)}
+              aria-expanded={aboutOpen}
+              aria-controls={aboutId}
+              className="mt-1 flex w-full items-center gap-1.5 rounded-lg px-2 py-1 text-start text-[11px] text-[var(--color-brand-forest)] transition-colors hover:underline"
             >
-              <Info size={12} />
+              <Info size={12} className="shrink-0" />
               {t.about}
+              {aboutOpen ? (
+                <ChevronUp size={12} className="ms-auto shrink-0" />
+              ) : (
+                <ChevronDown size={12} className="ms-auto shrink-0" />
+              )}
             </button>
+
+            {aboutOpen && (
+              <div id={aboutId} className="mt-1 rounded-xl bg-[var(--color-page-panel)] px-2.5 py-2">
+                <p className="m-0 text-[11px] leading-4 text-[var(--color-ink-default)]">{t.aboutIntro}</p>
+                <ul className="m-0 mt-2 flex list-none flex-col gap-1.5 p-0">
+                  {systemSchools.map((school) => {
+                    const palette = getPaletteForSchool(school);
+
+                    return (
+                      <li key={school.id} className="border-s-2 ps-2 text-[11px] leading-4" style={{ borderColor: palette.accent }}>
+                        <span className="font-semibold" style={{ color: palette.accent }}>
+                          {school.shortName}
+                        </span>{' '}
+                        <span className="text-[var(--color-ink-muted)]">{schoolDescriptions[school.slug]}</span>
+                      </li>
+                    );
+                  })}
+                </ul>
+              </div>
+            )}
           </div>
         )}
 
@@ -241,51 +272,6 @@ export const MazhabSelector = () => {
         </button>
       </div>
 
-      {aboutOpen && (
-        <div
-          className="fixed inset-0 z-[60] flex items-end justify-center bg-black/30 p-4 sm:items-center"
-          onClick={() => setAboutOpen(false)}
-        >
-          <div
-            role="dialog"
-            aria-modal="true"
-            aria-label={t.about}
-            onClick={(event) => event.stopPropagation()}
-            className="max-h-[75vh] w-full max-w-sm overflow-y-auto rounded-2xl border border-[var(--color-border-soft)] bg-surface p-4 shadow-xl"
-          >
-            <div className="mb-2 flex items-start justify-between gap-3">
-              <h2 className="text-[14px] font-semibold text-[var(--color-ink-strong)]">{t.about}</h2>
-              <button
-                type="button"
-                onClick={() => setAboutOpen(false)}
-                aria-label={t.close}
-                className="rounded-lg p-1 text-[var(--color-ink-muted)] transition-colors hover:bg-[var(--color-surface-muted)]"
-              >
-                <X size={14} />
-              </button>
-            </div>
-
-            <p className="mb-3 text-[12px] leading-5 text-[var(--color-ink-muted)]">{t.aboutIntro}</p>
-
-            <ul className="m-0 flex list-none flex-col gap-3 p-0">
-              {systemSchools.map((school) => {
-                const palette = getPaletteForSchool(school);
-
-                return (
-                  <li key={school.id} className="border-s-2 ps-2.5" style={{ borderColor: palette.accent }}>
-                    <p className="m-0 text-[12px] font-semibold" style={{ color: palette.accent }}>
-                      {school.name} ({school.shortName})
-                    </p>
-                    <p className="m-0 mt-1 text-[12px] leading-5 text-[var(--color-ink-default)]">
-                      {schoolDescriptions[school.slug]}
-                    </p>
-                  </li>
-                );
-              })}
-            </ul>
-          </div>
-        </div>
-      )}
     </>
   );
 };

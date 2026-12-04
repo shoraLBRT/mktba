@@ -42,7 +42,7 @@ export const NotificationSettingsCard: React.FC = () => {
   };
 
   return (
-    <Card>
+    <Card className="p-6">
       <h2 className="text-lg font-semibold text-[var(--color-ink-strong)]">{t.title}</h2>
       <p className="mt-1 text-sm text-[var(--color-ink-muted)]">{t.hint}</p>
       <div className="mt-3">

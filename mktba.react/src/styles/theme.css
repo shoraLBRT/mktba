@@ -64,6 +64,8 @@
   --layout-header-height: 48px;
   /* The mobile bar with the mazhab picker (below `md`), not counting the safe area under it. */
   --layout-bottom-bar-height: 52px;
+  /* The site footer and the sidebar footer beside it, so their top borders line up. */
+  --layout-footer-height: 60px;
   --layout-sidebar-width: 240px;
   --layout-right-sidebar-width: 220px;
 }

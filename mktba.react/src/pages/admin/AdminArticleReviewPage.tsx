@@ -307,7 +307,7 @@ const ReviewFormCard = ({ context }: { context: ArticleReviewContextDto }) => {
           if (canSubmitReview(verdict, comment)) mutation.mutate(verdict);
         }}
       >
-        <fieldset className="m-0 space-y-2 border-0 p-0">
+        <fieldset className="space-y-2 border-0 p-0">
           <legend className="mb-1 text-sm font-medium text-[var(--color-ink-default)]">{t.verdictLegend}</legend>
           {ARTICLE_REVIEW_VERDICTS.map((option) => (
             <label key={option} className="flex items-center gap-2 text-sm text-[var(--color-ink-default)]">

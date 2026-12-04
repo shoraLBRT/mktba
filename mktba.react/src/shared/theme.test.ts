@@ -23,14 +23,20 @@ describe('theme preference (R-16)', () => {
     expect(parseThemeCookie(themeCookie('light').split(';')[0])).toBe('light');
   });
 
-  it('given the current choice, when toggled, then it goes system, light, dark and back', () => {
-    expect(nextTheme('system')).toBe('light');
-    expect(nextTheme('light')).toBe('dark');
-    expect(nextTheme('dark')).toBe('system');
+  it('given the theme on screen, when toggled, then it switches to the other one, never back to the system theme', () => {
+    expect(nextTheme('system', false)).toBe('dark');
+    expect(nextTheme('system', true)).toBe('light');
+    expect(nextTheme('light', true)).toBe('dark');
+    expect(nextTheme('dark', false)).toBe('light');
   });
 
-  it('given the system theme, then <html> carries no data-theme and the media query decides', () => {
-    expect(themeAttribute('system')).toBeUndefined();
-    expect(themeAttribute('dark')).toBe('dark');
+  it('given the system theme with the dark theme on, then <html> carries no data-theme and the media query decides', () => {
+    expect(themeAttribute('system', true)).toBeUndefined();
+    expect(themeAttribute('dark', true)).toBe('dark');
+  });
+
+  it('given the dark theme off, then a page without a choice is light and a chosen theme still applies', () => {
+    expect(themeAttribute('system', false)).toBe('light');
+    expect(themeAttribute('dark', false)).toBe('dark');
   });
 });
