@@ -3,9 +3,32 @@ import { renderToString } from 'react-dom/server';
 import { MemoryRouter } from 'react-router';
 import { afterEach, describe, expect, it } from 'vitest';
 import { LocalizationProvider } from '../localization/provider';
+import { sameMarkdownProps } from '../shared/sameMarkdownProps';
 import MarkdownContent from './MarkdownContent';
 
 afterEach(cleanup);
+
+describe('MarkdownContent re-renders', () => {
+  const anchors = () => [{ id: 'vudu', text: 'Вуду', linkLabel: 'Ссылка на раздел' }];
+  const markers = () => [{ text: '[1]', href: '#source-1', label: 'Источник 1' }];
+
+  it('given new arrays with the same anchors and markers, when compared, then the text is not rendered again', () => {
+    expect(sameMarkdownProps(
+      { content: 'text', headingAnchors: anchors(), sourceMarkers: markers() },
+      { content: 'text', headingAnchors: anchors(), sourceMarkers: markers() },
+    )).toBe(true);
+    expect(sameMarkdownProps({ content: 'text', headingAnchors: [] }, { content: 'text' })).toBe(true);
+  });
+
+  it('given another text, anchor or marker, when compared, then the text is rendered again', () => {
+    const base = { content: 'text', headingAnchors: anchors(), sourceMarkers: markers() };
+
+    expect(sameMarkdownProps(base, { ...base, content: 'other' })).toBe(false);
+    expect(sameMarkdownProps(base, { ...base, headingAnchors: [{ ...anchors()[0], id: 'vudu-2' }] })).toBe(false);
+    expect(sameMarkdownProps(base, { ...base, headingAnchors: undefined })).toBe(false);
+    expect(sameMarkdownProps(base, { ...base, sourceMarkers: [...markers(), ...markers()] })).toBe(false);
+  });
+});
 
 describe('MarkdownContent images and tables (E-07)', () => {
   it('given an image with a caption alone in its paragraph, when rendered, then it is a figure with the caption under it', () => {
