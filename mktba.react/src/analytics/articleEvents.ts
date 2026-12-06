@@ -4,9 +4,25 @@ import { useEffect, type RefObject } from 'react';
 export const SCROLL_DEPTHS = [25, 50, 75, 100] as const;
 
 /**
+ * How far above the viewport the observed band reaches: the part of the text the reader has
+ * scrolled past is inside it, however long the article.
+ */
+const BAND_ABOVE_VIEWPORT = 10_000_000;
+
+/** A ratio a hair under a threshold still counts: the browser's ratio is not always exact. */
+const RATIO_TOLERANCE = 0.001;
+
+/** The band from far above the viewport down to its bottom edge. */
+export const SCROLL_DEPTH_ROOT_MARGIN = `${BAND_ABOVE_VIEWPORT}px 0px 0px 0px`;
+
+/**
  * Calls `onDepth` once for each of {@link SCROLL_DEPTHS} the bottom of the window passes in the
  * text element, in order (a jump to the end reports every depth before it). A new `onDepth`
  * starts counting again, so pass one memoized on the article id. `enabled: false` measures nothing.
+ *
+ * The text is watched by an `IntersectionObserver` against {@link SCROLL_DEPTH_ROOT_MARGIN}, so the
+ * share of the text inside the band is the share passed. A scroll frame reads no position, which
+ * would force a style recalculation (#365).
  */
 export const useScrollDepth = (
   textRef: RefObject<Element | null>,
@@ -15,36 +31,26 @@ export const useScrollDepth = (
 ): void => {
   useEffect(() => {
     const target = textRef.current;
-    if (!enabled || !target) return;
+    if (!enabled || !target || typeof IntersectionObserver === 'undefined') return;
 
     let reached = 0;
-    let frame = 0;
-    let pending = false;
-    const measure = () => {
-      pending = false;
-      const rect = target.getBoundingClientRect();
-      if (rect.height <= 0) return;
-      const passed = ((window.innerHeight - rect.top) / rect.height) * 100;
-      for (const depth of SCROLL_DEPTHS) {
-        if (depth > reached && passed >= depth) {
-          reached = depth;
-          onDepth(depth);
+    const observer = new IntersectionObserver(
+      (entries) => {
+        const entry = entries[entries.length - 1];
+        if (!entry.isIntersecting) return;
+        const passed = (entry.intersectionRatio + RATIO_TOLERANCE) * 100;
+        for (const depth of SCROLL_DEPTHS) {
+          if (depth > reached && passed >= depth) {
+            reached = depth;
+            onDepth(depth);
+          }
         }
-      }
-      if (reached === 100) window.removeEventListener('scroll', onScroll);
-    };
-    const onScroll = () => {
-      if (pending) return;
-      pending = true;
-      frame = requestAnimationFrame(measure);
-    };
-
-    window.addEventListener('scroll', onScroll, { passive: true });
-    measure();
-    return () => {
-      window.removeEventListener('scroll', onScroll);
-      if (pending) cancelAnimationFrame(frame);
-    };
+        if (reached === 100) observer.disconnect();
+      },
+      { rootMargin: SCROLL_DEPTH_ROOT_MARGIN, threshold: SCROLL_DEPTHS.map((depth) => depth / 100) },
+    );
+    observer.observe(target);
+    return () => observer.disconnect();
   }, [textRef, enabled, onDepth]);
 };
 

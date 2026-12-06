@@ -18,6 +18,34 @@ export const scrolledPastMargin = (viewportHeight: number, offset = 0): string =
 export const beforePageEndMargin = (viewportHeight: number): string => `${-(viewportHeight + 2)}px 0px 3px 0px`;
 
 /**
+ * How long the page must stay still for a scroll to count as settled: longer than the pause between
+ * the notches of a wheel turned slowly, so a reader still moving down the page is not interrupted.
+ */
+export const SCROLL_SETTLE_MS = 500;
+
+/**
+ * Calls `callback` once the page has not scrolled for {@link SCROLL_SETTLE_MS}: heavy work (a lazy
+ * chunk, a render, the first layout of new text) then lands between scrolls, not in a scroll frame.
+ * A scroll event only restarts a timer; nothing is measured. Returns the function that cancels it.
+ */
+export const whenScrollSettles = (callback: () => void): (() => void) => {
+  let timer = window.setTimeout(done, SCROLL_SETTLE_MS);
+  function onScroll() {
+    window.clearTimeout(timer);
+    timer = window.setTimeout(done, SCROLL_SETTLE_MS);
+  }
+  function done() {
+    window.removeEventListener('scroll', onScroll);
+    callback();
+  }
+  window.addEventListener('scroll', onScroll, { passive: true });
+  return () => {
+    window.clearTimeout(timer);
+    window.removeEventListener('scroll', onScroll);
+  };
+};
+
+/**
  * Tells `onChange` whether the page's body reaches into the band that `marginFor` gives for the
  * viewport's height, now and whenever that changes; the band is set up again when the height does.
  * Returns the function that stops watching.

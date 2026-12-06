@@ -1,16 +1,18 @@
 import { act, fireEvent, render } from '@testing-library/react';
 import { useRef } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { useInternalLinkClicks, useOpinionImpressions, useScrollDepth } from './articleEvents';
+import { SCROLL_DEPTH_ROOT_MARGIN, useInternalLinkClicks, useOpinionImpressions, useScrollDepth } from './articleEvents';
 
 /** A stand-in for the browser's observer: the test decides which paragraphs are in view. */
 class FakeIntersectionObserver {
   static instances: FakeIntersectionObserver[] = [];
   readonly targets: Element[] = [];
+  readonly options: IntersectionObserverInit | undefined;
   private readonly callback: IntersectionObserverCallback;
 
-  constructor(callback: IntersectionObserverCallback) {
+  constructor(callback: IntersectionObserverCallback, options?: IntersectionObserverInit) {
     this.callback = callback;
+    this.options = options;
     FakeIntersectionObserver.instances.push(this);
   }
 
@@ -30,6 +32,14 @@ class FakeIntersectionObserver {
     const target = this.targets.find((element) => (element as HTMLElement).dataset.paragraphId === String(paragraphId));
     if (target) this.callback([{ target, isIntersecting: true } as IntersectionObserverEntry], this as unknown as IntersectionObserver);
   }
+
+  /** Reports the share of each target inside the band, as the browser does when a threshold is crossed. */
+  report(ratio: number) {
+    const entries = this.targets.map(
+      (target) => ({ target, isIntersecting: ratio > 0, intersectionRatio: ratio }) as IntersectionObserverEntry,
+    );
+    if (entries.length > 0) this.callback(entries, this as unknown as IntersectionObserver);
+  }
 }
 
 const lastObserver = () => FakeIntersectionObserver.instances.at(-1)!;
@@ -48,41 +58,52 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-const Text = ({ top, onDepth }: { top: { value: number }; onDepth: (depth: number) => void }) => {
+const Text = ({ onDepth }: { onDepth: (depth: number) => void }) => {
   const ref = useRef<HTMLDivElement>(null);
   useScrollDepth(ref, true, onDepth);
-  return (
-    <div
-      ref={(element) => {
-        ref.current = element;
-        if (element) {
-          element.getBoundingClientRect = () => ({ top: top.value, height: 1000 }) as DOMRect;
-        }
-      }}
-    />
-  );
+  return <div ref={ref} />;
 };
 
 describe('useScrollDepth', () => {
+  it('given the text, when watched, then the band reaches from far above the viewport to its bottom, with a threshold per depth', () => {
+    render(<Text onDepth={vi.fn()} />);
+
+    expect(lastObserver().options).toEqual({ rootMargin: SCROLL_DEPTH_ROOT_MARGIN, threshold: [0.25, 0.5, 0.75, 1] });
+  });
+
   it('given a reader scrolling through the text, when each depth is passed, then each is reported once and in order', () => {
-    // The window is 768 px high (jsdom); the text starts at 700 px, so nothing is passed yet.
-    const top = { value: 700 };
     const onDepth = vi.fn();
-    render(<Text top={top} onDepth={onDepth} />);
+    render(<Text onDepth={onDepth} />);
+
+    act(() => lastObserver().report(0.1));
     expect(onDepth).not.toHaveBeenCalled();
 
-    top.value = 400;
-    act(() => {
-      window.dispatchEvent(new Event('scroll'));
-    });
+    act(() => lastObserver().report(0.3));
+    act(() => lastObserver().report(0.3));
     expect(onDepth.mock.calls).toEqual([[25]]);
 
-    top.value = -300;
+    act(() => lastObserver().report(0.9999));
+    expect(onDepth.mock.calls).toEqual([[25], [50], [75], [100]]);
+  });
+
+  it('given every depth reached, when it is reported, then the text is no longer watched', () => {
+    render(<Text onDepth={vi.fn()} />);
+
+    act(() => lastObserver().report(1));
+
+    expect(lastObserver().targets).toEqual([]);
+  });
+
+  it('given scroll events, when the page scrolls, then no position is read', () => {
+    const rect = vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect');
+    render(<Text onDepth={vi.fn()} />);
+
     act(() => {
       window.dispatchEvent(new Event('scroll'));
-      window.dispatchEvent(new Event('scroll'));
     });
-    expect(onDepth.mock.calls).toEqual([[25], [50], [75], [100]]);
+
+    expect(rect).not.toHaveBeenCalled();
+    rect.mockRestore();
   });
 });
 

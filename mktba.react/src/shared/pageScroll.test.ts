@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { beforePageEndMargin, scrolledPastMargin, watchPageBody } from './pageScroll';
+import { beforePageEndMargin, SCROLL_SETTLE_MS, scrolledPastMargin, watchPageBody, whenScrollSettles } from './pageScroll';
 
 describe('page bands', () => {
   it('given a viewport, when the scrolled band is built, then it is 1px just above the viewport', () => {
@@ -90,5 +90,43 @@ describe('watchPageBody', () => {
 
     expect(observers).toHaveLength(1);
     expect(observers[0].live).toBe(false);
+  });
+});
+
+describe('whenScrollSettles', () => {
+  beforeEach(() => {
+    vi.useFakeTimers();
+  });
+
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  const scroll = () => window.dispatchEvent(new Event('scroll'));
+
+  it('given a page that keeps scrolling, when it stops, then the callback runs once the page has been still long enough', () => {
+    const callback = vi.fn();
+    whenScrollSettles(callback);
+
+    for (let i = 0; i < 10; i += 1) {
+      vi.advanceTimersByTime(SCROLL_SETTLE_MS / 2);
+      scroll();
+    }
+    expect(callback).not.toHaveBeenCalled();
+
+    vi.advanceTimersByTime(SCROLL_SETTLE_MS);
+    scroll();
+    vi.advanceTimersByTime(SCROLL_SETTLE_MS * 2);
+    expect(callback).toHaveBeenCalledTimes(1);
+  });
+
+  it('given a wait, when it is cancelled, then the callback never runs', () => {
+    const callback = vi.fn();
+    const cancel = whenScrollSettles(callback);
+
+    cancel();
+    vi.advanceTimersByTime(SCROLL_SETTLE_MS * 2);
+
+    expect(callback).not.toHaveBeenCalled();
   });
 });

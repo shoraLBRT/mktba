@@ -1,10 +1,11 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { renderToString } from 'react-dom/server';
 import { MemoryRouter } from 'react-router';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { LocalizationProvider } from '../../localization/provider';
 import { getArticleComments } from '../../services/commentService';
+import { SCROLL_SETTLE_MS } from '../../shared/pageScroll';
 import { ArticleCommentsSlot } from './ArticleCommentsSlot';
 
 vi.mock('../../services/commentService', async (importOriginal) => ({
@@ -75,6 +76,42 @@ describe('ArticleCommentsSlot', () => {
       await vi.waitFor(() => expect(getArticleComments).toHaveBeenCalledWith(12, 1), { timeout: 10_000 });
     } finally {
       window.location.hash = '';
+    }
+  });
+
+  it('given the reader scrolling towards the comments, when they come near, then they load only once the scroll settles (#365)', () => {
+    vi.mocked(getArticleComments).mockReturnValue(new Promise(() => {}));
+    let report: ((entries: Array<{ isIntersecting: boolean }>) => void) | null = null;
+    vi.stubGlobal(
+      'IntersectionObserver',
+      class {
+        constructor(callback: typeof report) {
+          report = callback;
+        }
+        observe() {}
+        disconnect() {}
+      },
+    );
+    vi.useFakeTimers();
+    try {
+      render(tree());
+      const show = () => screen.queryByRole('button', { name: 'Показать комментарии' });
+
+      act(() => report?.([{ isIntersecting: true }]));
+      act(() => {
+        vi.advanceTimersByTime(SCROLL_SETTLE_MS / 2);
+        window.dispatchEvent(new Event('scroll'));
+        vi.advanceTimersByTime(SCROLL_SETTLE_MS / 2);
+      });
+      expect(show()).not.toBeNull();
+
+      act(() => {
+        vi.advanceTimersByTime(SCROLL_SETTLE_MS);
+      });
+      expect(show()).toBeNull();
+    } finally {
+      vi.useRealTimers();
+      vi.unstubAllGlobals();
     }
   });
 });
