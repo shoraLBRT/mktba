@@ -2,6 +2,10 @@ import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type APIRequestContext, type Page } from '@playwright/test';
 import { API_URL, declineAnalytics, logIn, publishArticle } from './helpers';
 
+// Comments are hidden from readers for now (COMMENTS_ENABLED in src/shared/readerFeatures.ts, owner
+// 2026-12-06); turn these back on with it.
+test.fixme(true, 'comments are hidden from readers (COMMENTS_ENABLED = false)');
+
 test.beforeEach(async ({ page }) => {
   await declineAnalytics(page);
 });

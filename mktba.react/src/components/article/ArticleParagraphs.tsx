@@ -14,6 +14,12 @@ type OpinionSources = { refs: OpinionSourceRef[]; markers: SourceMarker[] };
 
 const NO_SOURCES: OpinionSources = { refs: [], markers: [] };
 
+/** The report link sits under the comment button, or in its place when comments are off. */
+const reportLinkTop = (hasAlternatives: boolean, belowComment: boolean): string => {
+  if (belowComment) return hasAlternatives ? 'top-11' : 'top-8';
+  return hasAlternatives ? 'top-4' : 'top-1';
+};
+
 /** The sources an opinion cites, listed under it in a block of opinions (E-09). */
 const OpinionSourceList = ({ refs, markers, label, divider }: OpinionSources & { label: string; divider: string }) => (
   <ul
@@ -137,7 +143,7 @@ export const ArticleParagraphList = ({ paragraphs, outline, onSelect, onComment,
         data-testid="paragraph-report"
         aria-label={formatMessage(t.paragraphReport, { number })}
         title={formatMessage(t.paragraphReport, { number })}
-        className={`absolute -inset-e-6 ${paragraph.hasAlternatives ? 'top-11' : 'top-8'} hidden h-6 w-6 items-center justify-center rounded text-[var(--color-ink-muted)] opacity-0 transition-opacity hover:text-[var(--color-brand-forest)] focus-visible:opacity-100 group-hover/paragraph:opacity-100 sm:flex print:hidden!`}
+        className={`absolute -inset-e-6 ${reportLinkTop(paragraph.hasAlternatives, commentButton !== null)} hidden h-6 w-6 items-center justify-center rounded text-[var(--color-ink-muted)] opacity-0 transition-opacity hover:text-[var(--color-brand-forest)] focus-visible:opacity-100 group-hover/paragraph:opacity-100 sm:flex print:hidden!`}
       >
         <Flag aria-hidden="true" className="h-3.5 w-3.5" />
       </Link>

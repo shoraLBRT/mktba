@@ -413,7 +413,9 @@ test('the bottom of an article leads to its children and neighbours and stays ac
     .filter((violation) => violation.impact === 'serious' || violation.impact === 'critical')
     .map((violation) => violation.id)).toEqual([]);
 
-  await page.getByRole('navigation', { name: 'Соседние статьи' }).getByRole('link', { name: /Предыдущая статья/ }).click();
+  // Previous / next are hidden for now (ADJACENT_ARTICLES_ENABLED, owner 2026-12-06).
+  await expect(page.getByRole('navigation', { name: 'Соседние статьи' })).toHaveCount(0);
+  await related.getByRole('link', { name: `Раздел перехода ${stamp}` }).click();
   await expect(page).toHaveURL(new RegExp(`^[^/]+//[^/]+/${section.slug}$`));
   await expect(page.getByRole('heading', { name: `Раздел перехода ${stamp}`, level: 1 })).toBeVisible();
 
