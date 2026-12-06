@@ -199,6 +199,7 @@
 - [#73](https://github.com/shoraLBRT/mktba/issues/73) — U-08. Загрузка файлов
 - [#135](https://github.com/shoraLBRT/mktba/issues/135) — U-09. Журнал действий
 - [#136](https://github.com/shoraLBRT/mktba/issues/136) — U-10. Управление пользователями в админке
+- [#374](https://github.com/shoraLBRT/mktba/issues/374) — U-11. Ссылка на свой профиль в шапке
 
 ### Эпик 3 — Чтение: UI и UX
 
@@ -221,6 +222,12 @@
 - [#141](https://github.com/shoraLBRT/mktba/issues/141) — R-17. Доступность (WCAG 2.1 AA)
 - [#50](https://github.com/shoraLBRT/mktba/issues/50) — R-18. Шрифты локально
 - [#142](https://github.com/shoraLBRT/mktba/issues/142) — R-19. Версия для печати
+- [#367](https://github.com/shoraLBRT/mktba/issues/367) — R-20. Блок аята под инфобоксом, цвет «Аят» (ревью владельца 2026-12-06)
+- [#369](https://github.com/shoraLBRT/mktba/issues/369) — R-21. Убрать ¶ на левом поле
+- [#370](https://github.com/shoraLBRT/mktba/issues/370) — R-22. Разделить блоки под статьёй
+- [#371](https://github.com/shoraLBRT/mktba/issues/371) — R-23. Выбор мазхаба: место по макету, короткая панель
+- [#372](https://github.com/shoraLBRT/mktba/issues/372) — R-24. Блок мнений: источник один раз, вид по макету
+- [#373](https://github.com/shoraLBRT/mktba/issues/373) — R-25. Правый сайдбар: блок «Информация»
 
 ### Эпик 4 — Редактор
 
@@ -323,6 +330,7 @@
 - [#123](https://github.com/shoraLBRT/mktba/issues/123) — V-07. Кабинет учёного
 - [#124](https://github.com/shoraLBRT/mktba/issues/124) — V-08. Отметка в поиске и списках
 - [#125](https://github.com/shoraLBRT/mktba/issues/125) — V-09. Уведомления
+- [#368](https://github.com/shoraLBRT/mktba/issues/368) — V-10. Проверка учёными внизу статьи, новый вид
 
 ### Эпик 11 — Комментарии
 
