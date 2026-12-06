@@ -1,28 +1,23 @@
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { LocalizationProvider } from '../../localization/provider';
+import { scrolledPastMargin } from '../../shared/pageScroll';
 import { BackToTopButton } from './BackToTopButton';
 
-/** Frames requested and not run yet: the button reads the scroll position once per frame. */
-let frames: FrameRequestCallback[] = [];
+type Callback = (entries: Array<{ target: Element; isIntersecting: boolean }>) => void;
+type FakeObserver = { callback: Callback; rootMargin: string | undefined; live: boolean };
+let observers: FakeObserver[] = [];
 
-const stubFrames = () => {
-  vi.stubGlobal('requestAnimationFrame', (callback: FrameRequestCallback) => frames.push(callback));
-  vi.stubGlobal('cancelAnimationFrame', () => undefined);
-};
-
-const runFrames = () => {
-  const pending = frames;
-  frames = [];
-  act(() => pending.forEach((callback) => callback(0)));
-};
-
+/**
+ * Scrolls the page as the browser's observer would report it: the body reaches into the band above
+ * the viewport once the page is more than 600px down.
+ */
 const scrollPageTo = (y: number) => {
-  Object.defineProperty(window, 'scrollY', { value: y, configurable: true });
   act(() => {
-    window.dispatchEvent(new Event('scroll'));
+    observers
+      .filter((observer) => observer.live)
+      .forEach((observer) => observer.callback([{ target: document.body, isIntersecting: y > 600 }]));
   });
-  runFrames();
 };
 
 const renderButton = () =>
@@ -36,7 +31,6 @@ const pressAfterScrolling = (reducedMotion: boolean) => {
   const scrollTo = vi.fn();
   vi.stubGlobal('scrollTo', scrollTo);
   vi.stubGlobal('matchMedia', () => ({ matches: reducedMotion }));
-  stubFrames();
   renderButton();
   scrollPageTo(900);
 
@@ -45,12 +39,24 @@ const pressAfterScrolling = (reducedMotion: boolean) => {
 };
 
 beforeEach(() => {
-  frames = [];
-  stubFrames();
+  observers = [];
+  vi.stubGlobal(
+    'IntersectionObserver',
+    class {
+      private readonly record: FakeObserver;
+      constructor(callback: Callback, options?: IntersectionObserverInit) {
+        this.record = { callback, rootMargin: options?.rootMargin, live: true };
+        observers.push(this.record);
+      }
+      observe() {}
+      disconnect() {
+        this.record.live = false;
+      }
+    },
+  );
 });
 
 afterEach(() => {
-  Object.defineProperty(window, 'scrollY', { value: 0, configurable: true });
   vi.unstubAllGlobals();
 });
 
@@ -59,6 +65,12 @@ describe('BackToTopButton', () => {
     renderButton();
 
     expect(screen.queryByRole('button', { name: 'Наверх' })).toBeNull();
+  });
+
+  it('given the body, when watched, then the band sits 600px above the viewport', () => {
+    renderButton();
+
+    expect(observers.map((observer) => observer.rootMargin)).toEqual([scrolledPastMargin(window.innerHeight, 600)]);
   });
 
   it('given the reader scrolled far down, when they scroll back up, then the button shows and goes away again', () => {
@@ -71,20 +83,27 @@ describe('BackToTopButton', () => {
     expect(screen.queryByRole('button', { name: 'Наверх' })).toBeNull();
   });
 
-  it('given many scroll events in one frame, when the frame runs, then the position is read once', () => {
-    renderButton();
+  it('given scroll events, when the page scrolls, then the position is never read', () => {
     const scrollY = vi.fn(() => 900);
     Object.defineProperty(window, 'scrollY', { get: scrollY, configurable: true });
+    renderButton();
 
     act(() => {
       for (let i = 0; i < 5; i += 1) window.dispatchEvent(new Event('scroll'));
     });
-    expect(scrollY).not.toHaveBeenCalled();
-    expect(frames).toHaveLength(1);
+    scrollPageTo(900);
 
-    runFrames();
-    expect(scrollY).toHaveBeenCalledTimes(1);
+    expect(scrollY).not.toHaveBeenCalled();
     expect(screen.getByRole('button', { name: 'Наверх' })).toBeTruthy();
+    Object.defineProperty(window, 'scrollY', { value: 0, configurable: true });
+  });
+
+  it('given the button, when the article page goes, then it stops watching', () => {
+    const { unmount } = renderButton();
+
+    unmount();
+
+    expect(observers.filter((observer) => observer.live)).toEqual([]);
   });
 
   it('given the button, when pressed, then the page scrolls smoothly to the top', () => {
