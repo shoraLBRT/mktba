@@ -24,7 +24,8 @@ export type ArticleCommentsProps = {
   onParagraphCounts?: (counts: ReadonlyMap<number, number>) => void;
 };
 
-const ArticleComments = lazy(() =>
+// Pure: with comments switched off (COMMENTS_ENABLED) nothing of this module stays in the article chunk.
+const ArticleComments = /* @__PURE__ */ lazy(() =>
   import('./ArticleComments').catch(() => ({ default: LoadFailed as React.FC<ArticleCommentsProps> })),
 );
 

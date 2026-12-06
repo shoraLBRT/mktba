@@ -403,11 +403,9 @@ test('the server sends the article footer: children, related, mentioned-in and n
   expect(sectionHtml).not.toContain(draftSlug);
   expect(sectionHtml).not.toContain(`Черновик низа ${stamp}`);
 
-  // Neighbours follow the tree and step over the stub and the draft.
-  expect(linkedSlugs(footerBlock(firstHtml, 'article-adjacent'))).toEqual([section.slug, last.slug]);
-  expect(footerBlock(firstHtml, 'article-adjacent')).toMatch(/rel="prev"[\s\S]*rel="next"/);
-  expect(linkedSlugs(footerBlock(lastHtml, 'article-adjacent')).at(0)).toBe(first.slug);
-  expect(linkedSlugs(footerBlock(stubHtml, 'article-adjacent')).slice(0, 2)).toEqual([first.slug, last.slug]);
+  // Previous / next are hidden for now (ADJACENT_ARTICLES_ENABLED, owner 2026-12-06); the tree walk
+  // itself is covered by `findAdjacentArticles`' unit tests.
+  for (const html of [firstHtml, lastHtml, stubHtml]) expect(html).not.toContain('data-testid="article-adjacent"');
   expect(firstHtml).not.toContain('data-testid="article-children"');
 
   expect(linkedSlugs(footerBlock(lastHtml, 'article-related'))).toEqual([first.slug]);

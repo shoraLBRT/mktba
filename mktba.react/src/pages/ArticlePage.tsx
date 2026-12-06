@@ -45,6 +45,7 @@ import { useHydrated } from '../shared/useHydrated';
 import { BackToTopButton } from '../components/article/BackToTopButton';
 import { ArticleCommentsSlot, type ParagraphCommentRequest } from '../components/comments/ArticleCommentsSlot';
 import { useHashAnchor } from '../components/article/useHashAnchor';
+import { ADJACENT_ARTICLES_ENABLED, COMMENTS_ENABLED } from '../shared/readerFeatures';
 
 /**
  * A section page's metadata (R-12, #138). A stub is noindex (O-07), but a section page has its list
@@ -444,7 +445,7 @@ const ArticlePage: React.FC = () => {
               paragraphs={renderedParagraphs}
               outline={outline}
               onSelect={selectAlternative}
-              onComment={commentOnParagraph}
+              onComment={COMMENTS_ENABLED ? commentOnParagraph : undefined}
               reportHref={(paragraphId, opinionId) => reportPlaceHref({ paragraphId, opinionId, quote: null })}
               commentCounts={paragraphCounts?.articleId === articleId ? paragraphCounts.counts : undefined}
               citedSources={citedSources}
@@ -459,8 +460,8 @@ const ArticlePage: React.FC = () => {
             childArticles={childArticles}
             relatedArticles={relatedArticles}
             mentionedIn={articleContent.mentionedIn ?? []}
-            previous={adjacentArticles.previous}
-            next={adjacentArticles.next}
+            previous={ADJACENT_ARTICLES_ENABLED ? adjacentArticles.previous : null}
+            next={ADJACENT_ARTICLES_ENABLED ? adjacentArticles.next : null}
             errorReportHref={localizedPath(language, feedbackHref({
               type: 'ArticleError',
               articleId: articleContent.id,
@@ -468,13 +469,15 @@ const ArticlePage: React.FC = () => {
             }))}
           />
 
-          <ArticleCommentsSlot
-            key={articleContent.id}
-            articleId={articleContent.id}
-            paragraphs={commentParagraphs}
-            request={paragraphComment?.articleId === articleContent.id ? paragraphComment.request : null}
-            onParagraphCounts={receiveParagraphCounts}
-          />
+          {COMMENTS_ENABLED ? (
+            <ArticleCommentsSlot
+              key={articleContent.id}
+              articleId={articleContent.id}
+              paragraphs={commentParagraphs}
+              request={paragraphComment?.articleId === articleContent.id ? paragraphComment.request : null}
+              onParagraphCounts={receiveParagraphCounts}
+            />
+          ) : null}
         </div>
       </article>
 
