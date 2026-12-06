@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import React, { startTransition, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useLocation, useNavigate, useParams } from 'react-router';
 import { useQuery } from '@tanstack/react-query';
 import { getArticleContentById, getArticleContentBySlug, getArticleVerification } from '../services/Article/articleService';
@@ -51,6 +51,10 @@ import { useHashAnchor } from '../components/article/useHashAnchor';
  * to show, so it is indexed unless the editor marked the article noindex or it is not Published (an
  * editor's tree holds drafts); with no description of its own it describes the list.
  */
+/** Whether two paragraph comment counts hold the same numbers. */
+const sameCounts = (a: ReadonlyMap<number, number>, b: ReadonlyMap<number, number>): boolean =>
+  a.size === b.size && [...a].every(([paragraphId, count]) => b.get(paragraphId) === count);
+
 const sectionMeta = (content: ArticleContentDto, published: boolean, descriptionTemplate: string): ArticleMetaDto => ({
   title: content.meta?.title ?? content.title,
   description: content.meta?.description ?? formatMessage(descriptionTemplate, { title: content.title }),
@@ -211,7 +215,13 @@ const ArticlePage: React.FC = () => {
     setParagraphComment((current) => ({ articleId, request: { paragraphId, nonce: (current?.request.nonce ?? 0) + 1 } }));
   }, [articleId]);
   const receiveParagraphCounts = useCallback((counts: ReadonlyMap<number, number>) => {
-    setParagraphCounts({ articleId, counts });
+    // The counts arrive while the reader scrolls towards the comments and re-render the whole page:
+    // a transition renders it in slices, so no scroll frame waits for it, and equal counts render nothing (#365).
+    startTransition(() => {
+      setParagraphCounts((current) =>
+        current?.articleId === articleId && sameCounts(current.counts, counts) ? current : { articleId, counts },
+      );
+    });
   }, [articleId]);
   const tocItems = useTocItems(outline, citedSources.length > 0);
 

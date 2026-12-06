@@ -16,17 +16,28 @@ const tocItems: TocItem[] = [
   { id: 'niyat', label: 'Ният', depth: 3 },
 ];
 
-/** Puts the page's sections at the given distances from the viewport's top. */
+type ObserverCallback = (entries: Array<{ target: Element; isIntersecting: boolean }>) => void;
+let observerCallbacks: ObserverCallback[] = [];
+let sectionTops: Record<string, number> = {};
+
+/** The observed band ends at the activation line (120px), as `useActiveSection` sets it up. */
+const intersects = (id: string) => (sectionTops[id] ?? Infinity) <= 120;
+
+/**
+ * Puts the page's sections at the given distances from the viewport's top and reports to the
+ * observers which of them are in the band above the activation line, as a browser would.
+ */
 const placeSections = (tops: Record<string, number>) => {
-  Object.entries(tops).forEach(([id, top]) => {
-    let section = document.getElementById(id);
-    if (!section) {
-      section = document.createElement('div');
+  sectionTops = { ...sectionTops, ...tops };
+  Object.keys(tops).forEach((id) => {
+    if (!document.getElementById(id)) {
+      const section = document.createElement('div');
       section.id = id;
       document.body.appendChild(section);
     }
-    section.getBoundingClientRect = () => ({ top }) as DOMRect;
   });
+  const entries = Object.keys(tops).map((id) => ({ target: document.getElementById(id)!, isIntersecting: intersects(id) }));
+  observerCallbacks.forEach((callback) => callback(entries));
 };
 
 const renderSidebar = () =>
@@ -50,10 +61,28 @@ beforeEach(() => {
     callback(0);
     return 0;
   });
+  vi.stubGlobal(
+    'IntersectionObserver',
+    class {
+      private readonly callback: ObserverCallback;
+      constructor(callback: ObserverCallback) {
+        this.callback = callback;
+        observerCallbacks.push(callback);
+      }
+      observe(target: Element) {
+        this.callback([{ target, isIntersecting: intersects(target.id) }]);
+      }
+      disconnect() {
+        observerCallbacks = observerCallbacks.filter((callback) => callback !== this.callback);
+      }
+    },
+  );
 });
 
 afterEach(() => {
   vi.unstubAllGlobals();
+  observerCallbacks = [];
+  sectionTops = {};
   trackGoal.mockClear();
   tocItems.forEach((item) => document.getElementById(item.id)?.remove());
 });
@@ -81,8 +110,8 @@ describe('ArticleRightSidebar table of contents', () => {
     placeSections({ 'article-overview': 0, usloviya: 600, niyat: 1200 });
     renderSidebar();
 
-    placeSections({ 'article-overview': -1100, usloviya: -500, niyat: 100 });
     act(() => {
+      placeSections({ 'article-overview': -1100, usloviya: -500, niyat: 100 });
       window.dispatchEvent(new Event('scroll'));
     });
 

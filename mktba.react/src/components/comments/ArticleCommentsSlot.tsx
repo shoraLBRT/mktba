@@ -1,5 +1,6 @@
 import React, { lazy, Suspense, useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { useLocale } from '../../localization/hooks';
+import { whenScrollSettles } from '../../shared/pageScroll';
 import { Button } from '../../shared/ui/Button';
 
 /** Shown when the comments' chunk does not load (offline, a new deploy): the article stays. */
@@ -41,8 +42,9 @@ const LOAD_MARGIN = '600px 0px';
 /**
  * The place of the comments under an article (C-01, #127). The server HTML holds only the heading
  * and a button: the comments themselves, their code and their requests come in the browser when
- * the reader scrolls near them or presses the button, so the article's first load stays as it was
- * and search engines never see comments as the article's text (C-06, #132).
+ * the reader scrolls near them (once the scroll settles, #365) or presses the button, so the
+ * article's first load stays as it was and search engines never see comments as the article's
+ * text (C-06, #132).
  */
 export const ArticleCommentsSlot: React.FC<ArticleCommentsProps> = ({ articleId, paragraphs, request, onParagraphCounts }) => {
   const t = useLocale().articleComments;
@@ -70,16 +72,22 @@ export const ArticleCommentsSlot: React.FC<ArticleCommentsProps> = ({ articleId,
       return undefined;
     }
 
+    // Loading them while the reader scrolls past would cost frames, so it waits for the scroll to settle (#365).
+    let cancelLoad: (() => void) | null = null;
     const observer = new IntersectionObserver(
       (entries) => {
         if (entries.some((entry) => entry.isIntersecting)) {
-          setOpen(true);
+          observer.disconnect();
+          cancelLoad = whenScrollSettles(() => setOpen(true));
         }
       },
       { rootMargin: LOAD_MARGIN },
     );
     observer.observe(node);
-    return () => observer.disconnect();
+    return () => {
+      observer.disconnect();
+      cancelLoad?.();
+    };
   }, [open]);
 
   return (

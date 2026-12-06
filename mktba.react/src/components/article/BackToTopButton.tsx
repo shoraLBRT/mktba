@@ -2,6 +2,7 @@ import { ArrowUp } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { useLocale } from '../../localization/hooks';
 import { scrollBehavior } from '../../shared/motion';
+import { scrolledPastMargin, watchPageBody } from '../../shared/pageScroll';
 
 /** The button appears once the reader is this many pixels down the page. */
 const SHOW_AFTER = 600;
@@ -15,21 +16,9 @@ export const BackToTopButton = () => {
   const [visible, setVisible] = useState(false);
 
   useEffect(() => {
-    // Read once per frame: reading `scrollY` in every scroll event can force a style recalculation.
-    let frame = 0;
-    const update = () => {
-      frame = 0;
-      setVisible(window.scrollY > SHOW_AFTER);
-    };
-    const schedule = () => {
-      if (frame === 0) frame = requestAnimationFrame(update);
-    };
-    update();
-    window.addEventListener('scroll', schedule, { passive: true });
-    return () => {
-      window.removeEventListener('scroll', schedule);
-      if (frame !== 0) cancelAnimationFrame(frame);
-    };
+    // An observer rather than `scrollY` per frame: reading the position forces a style recalculation (#365).
+    if (typeof IntersectionObserver === 'undefined') return;
+    return watchPageBody((height) => scrolledPastMargin(height, SHOW_AFTER), setVisible);
   }, []);
 
   if (!visible) return null;
