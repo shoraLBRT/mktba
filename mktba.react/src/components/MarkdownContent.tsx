@@ -8,6 +8,7 @@ import { rehypeArabic } from '../shared/rehypeArabic';
 import { rehypeFigure } from '../shared/rehypeFigure';
 import { rehypeSourceMarkers, type SourceMarker } from '../shared/rehypeSourceMarkers';
 import { remarkGfmSyntax } from '../shared/remarkGfmSyntax';
+import { sameMarkdownProps } from '../shared/sameMarkdownProps';
 
 /** The anchor of one heading. */
 export type HeadingAnchor = {
@@ -92,7 +93,7 @@ const anchoredHeadings = (anchors: HeadingAnchor[]): Components => {
   );
 };
 
-const MarkdownContent: React.FC<MarkdownContentProps> = ({ content, headingAnchors, sourceMarkers }) => {
+const MarkdownContentView = ({ content, headingAnchors, sourceMarkers }: MarkdownContentProps) => {
   const anchors = headingAnchors?.length ? headingAnchors : null;
   const remarkPlugins = useMemo(
     () => (anchors ? [...basePlugins, remarkHeadingIds(anchors)] : basePlugins),
@@ -139,5 +140,8 @@ const MarkdownContent: React.FC<MarkdownContentProps> = ({ content, headingAncho
     </ReactMarkdown>
   );
 };
+
+/** Memoized by value (`sameMarkdownProps`): an unchanged text is not parsed again. */
+const MarkdownContent = React.memo(MarkdownContentView, sameMarkdownProps);
 
 export default MarkdownContent;

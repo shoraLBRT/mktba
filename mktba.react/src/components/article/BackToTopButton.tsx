@@ -15,10 +15,21 @@ export const BackToTopButton = () => {
   const [visible, setVisible] = useState(false);
 
   useEffect(() => {
-    const update = () => setVisible(window.scrollY > SHOW_AFTER);
+    // Read once per frame: reading `scrollY` in every scroll event can force a style recalculation.
+    let frame = 0;
+    const update = () => {
+      frame = 0;
+      setVisible(window.scrollY > SHOW_AFTER);
+    };
+    const schedule = () => {
+      if (frame === 0) frame = requestAnimationFrame(update);
+    };
     update();
-    window.addEventListener('scroll', update, { passive: true });
-    return () => window.removeEventListener('scroll', update);
+    window.addEventListener('scroll', schedule, { passive: true });
+    return () => {
+      window.removeEventListener('scroll', schedule);
+      if (frame !== 0) cancelAnimationFrame(frame);
+    };
   }, []);
 
   if (!visible) return null;
