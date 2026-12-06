@@ -129,6 +129,8 @@
   }
 
   .article-markdown blockquote {
+    /* Next to the floated infobox the quote (and its edge) ends at the float, not under it. */
+    display: flow-root;
     margin: 0 0 12px;
     border-inline-start: 3px solid var(--color-border-soft);
     padding-inline: 12px;
@@ -196,6 +198,8 @@
    * translation muted, then the kind and the source.
    */
   .article-markdown figure.scripture {
+    /* A filled panel: next to the floated infobox it ends at the float instead of running under it. */
+    display: flow-root;
     margin: 4px 0 16px;
     border-inline-start: 3px solid var(--color-brand-forest);
     border-radius: 8px;
@@ -222,8 +226,9 @@
   }
 
   .article-markdown .scripture-kind {
+    /* Text colour, not the brand green: links are green, and the kind is not a link. */
     font-weight: 600;
-    color: var(--color-brand-forest);
+    color: var(--color-ink-strong);
   }
 
   .article-markdown figure.scripture cite {

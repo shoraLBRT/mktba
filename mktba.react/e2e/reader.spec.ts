@@ -155,21 +155,23 @@ test('the compare mode shows every opinion of a block side by side, and one unde
   }
 });
 
-test('the infobox never overlaps the text or overflows, and collapses on a phone (R-04)', async ({ page, request }) => {
+test('the infobox never overlaps the text, an ayah block or a quote, or overflows, and collapses on a phone (R-04, #367)', async ({ page, request }) => {
   const unbroken = `https://example.org/${'ochen-dlinnaya-ssylka-'.repeat(6)}`;
   const article = await publishArticle(
     request,
     `Инфобокс ${Date.now()}`,
     [
       { order: 1, opinions: [{ content: `Вступление. ${'Обычный текст абзаца. '.repeat(20)}`, isDefault: true, schoolIds: [] }] },
+      // Placeholder text only: the religious content of the articles is the owner's.
+      { order: 2, opinions: [{ content: '> [!ayah] Коран, 1:1\n>\n> نص عربي\n>\n> Перевод для проверки.\n\n> Обычная цитата.', isDefault: true, schoolIds: [] }] },
       {
-        order: 2,
+        order: 3,
         opinions: [
           { content: 'Первое мнение блока', isDefault: true, schoolIds: [] },
           { content: 'Второе мнение блока', isDefault: false, schoolIds: [] },
         ],
       },
-      { order: 3, opinions: [{ content: `## Раздел\n\n${'Ещё текст. '.repeat(40)}`, isDefault: true, schoolIds: [] }] },
+      { order: 4, opinions: [{ content: `## Раздел\n\n${'Ещё текст. '.repeat(40)}`, isDefault: true, schoolIds: [] }] },
     ],
     {
       infobox: {
@@ -207,6 +209,8 @@ test('the infobox never overlaps the text or overflows, and collapses on a phone
       blocks: [
         ...[...document.querySelectorAll('article [role="tablist"]')].map((tablist) => tablist.closest('section')),
         ...document.querySelectorAll('article .article-markdown h2'),
+        ...document.querySelectorAll('article .article-markdown figure.scripture'),
+        ...document.querySelectorAll('article .article-markdown blockquote:not(figure blockquote)'),
       ].map(box),
     };
   })()`);
