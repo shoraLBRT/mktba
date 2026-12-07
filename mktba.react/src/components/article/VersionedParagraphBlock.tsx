@@ -1,5 +1,5 @@
 import { BookOpen, Columns2, Info } from 'lucide-react';
-import { useId, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
+import { Fragment, useEffect, useId, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
 import { Link } from 'react-router';
 import { formatMessage } from '../../localization';
 import { useLocale } from '../../localization/hooks';
@@ -8,8 +8,10 @@ import { directionOf, tabKeyStep } from '../../shared/tabKeys';
 
 /** One switchable opinion inside a paragraph slot. */
 export type OpinionTab = {
-  /** Tab text naming the opinion's schools; it is also the tab's accessible name. */
+  /** The opinion's schools in full, for the accessible name. */
   label: string;
+  /** What the tab shows: a chip per school with its short name in its colour, joined into one tab. */
+  chips: OpinionTabChip[];
   /** Caption above the opinion's text while its tab is active. */
   heading: string;
   paletteKey: SchoolPaletteKey;
@@ -17,6 +19,12 @@ export type OpinionTab = {
   isReaderSchool: boolean;
   /** About the scholar when the opinion is one scholar's (M-08, #116): a note and the article about them. */
   scholar?: ScholarNote | null;
+};
+
+export type OpinionTabChip = {
+  text: string;
+  paletteKey: SchoolPaletteKey;
+  isReaderSchool: boolean;
 };
 
 export type ScholarNote = {
@@ -38,6 +46,15 @@ type VersionedParagraphBlockProps = {
   panels: ReactNode[];
 };
 
+/**
+ * The tab's accessible name: the short names on screen first, so that a reader can ask for the tab
+ * by what they see (WCAG 2.5.3), then the schools in full.
+ */
+const tabName = (tab: OpinionTab, readerSchool: string): string => {
+  const shown = tab.chips.map((chip) => chip.text).join(' ');
+  return `${shown === tab.label ? shown : `${shown}, ${tab.label}`}${tab.isReaderSchool ? readerSchool : ''}`;
+};
+
 export const VersionedParagraphBlock = ({
   activeIndex,
   tabs,
@@ -52,12 +69,26 @@ export const VersionedParagraphBlock = ({
   const tabId = (index: number) => `${idPrefix}-tab-${index}`;
   const panelId = (index: number) => `${idPrefix}-panel-${index}`;
 
+  // The tabs sit under the text, so a text of another height moves them: the page follows only when
+  // the tab just used would leave the screen.
+  const switchedByReader = useRef(false);
+  useEffect(() => {
+    if (!switchedByReader.current) return;
+    switchedByReader.current = false;
+    tabRefs.current[activeIndex]?.scrollIntoView({ block: 'nearest', behavior: 'instant' });
+  }, [activeIndex]);
+
+  const selectTab = (index: number) => {
+    switchedByReader.current = index !== activeIndex;
+    onSelect(index);
+  };
+
   const handleTabKeyDown = (event: KeyboardEvent<HTMLButtonElement>, index: number) => {
     const step = tabKeyStep(event.key, directionOf(event.currentTarget));
     if (!step) return;
     event.preventDefault();
     const nextIndex = step(index, tabs.length);
-    onSelect(nextIndex);
+    selectTab(nextIndex);
     tabRefs.current[nextIndex]?.focus();
   };
 
@@ -68,9 +99,9 @@ export const VersionedParagraphBlock = ({
 
   const caption = (tab: OpinionTab | undefined, accent: string) => (
     <>
-      <div className="mb-2 flex items-center gap-1.5">
-        <BookOpen size={11} aria-hidden="true" style={{ color: accent }} />
-        <span className="text-[10.5px] font-semibold tracking-[0.03em]" style={{ color: accent }}>
+      <div className="mb-2 flex items-start gap-1.5">
+        <BookOpen size={15} aria-hidden="true" className="mt-0.5 shrink-0" style={{ color: accent }} />
+        <span className="text-[12.5px] font-semibold leading-5" style={{ color: accent }}>
           {tab?.heading}
         </span>
       </div>
@@ -149,12 +180,12 @@ export const VersionedParagraphBlock = ({
         </div>
       )}
 
-      <div className="flex items-center justify-end gap-1.5 px-3 pb-3 pt-1 print:hidden">
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-2 px-4 pb-3 pt-1 print:hidden">
         <button
           type="button"
           aria-pressed={comparing}
           onClick={() => setComparing((value) => !value)}
-          className="me-auto flex shrink-0 items-center gap-1 whitespace-nowrap rounded border px-2 py-0.5 text-[11px] font-semibold transition-colors"
+          className="flex min-h-6 shrink-0 items-center gap-1 whitespace-nowrap rounded-md border px-2 text-[11.5px] font-semibold transition-colors"
           style={{
             backgroundColor: comparing ? palette.accent : 'var(--color-surface)',
             color: comparing ? 'var(--color-surface)' : palette.accent,
@@ -164,46 +195,60 @@ export const VersionedParagraphBlock = ({
           <Columns2 size={12} aria-hidden="true" />
           {t.compare}
         </button>
-        {comparing ? null : <span className="shrink-0 text-[10px] text-[var(--color-ink-subtle)]">{t.versions}</span>}
-        <div role="tablist" aria-label={t.versions} hidden={comparing} className="flex min-w-0 flex-1 gap-1.5 overflow-x-auto [contain:inline-size] [scrollbar-width:none]">
-          {tabs.map((tab, index) => {
-            const isActive = index === activeIndex;
-            const tabPalette = getSchoolPalette(tab.paletteKey);
+        <div hidden={comparing} className="ms-auto flex min-w-0 items-center gap-2">
+          <span className="shrink-0 text-[11.5px] text-[var(--color-ink-muted)]">{t.versions}</span>
+          <div role="tablist" aria-label={t.versions} className="flex min-w-0 flex-wrap justify-end gap-1.5">
+            {tabs.map((tab, index) => {
+              const isActive = index === activeIndex;
 
-            return (
-              <button
-                key={index}
-                ref={(element) => {
-                  tabRefs.current[index] = element;
-                }}
-                id={tabId(index)}
-                type="button"
-                role="tab"
-                aria-selected={isActive}
-                aria-controls={panelId(index)}
-                tabIndex={isActive ? 0 : -1}
-                onKeyDown={(event) => handleTabKeyDown(event, index)}
-                onClick={() => onSelect(index)}
-                className={`${index === 0 ? 'ms-auto ' : ''}flex shrink-0 items-center gap-1 whitespace-nowrap rounded border px-2 py-0.5 text-[11px] font-semibold transition-colors`}
-                style={{
-                  backgroundColor: isActive ? tabPalette.accent : 'var(--color-surface)',
-                  color: isActive ? 'var(--color-surface)' : tabPalette.accent,
-                  borderColor: isActive ? tabPalette.accent : tabPalette.border,
-                }}
-              >
-                {tab.isReaderSchool ? (
-                  <span
-                    aria-hidden="true"
-                    data-reader-school=""
-                    className="h-1.5 w-1.5 rounded-full"
-                    style={{ backgroundColor: isActive ? 'var(--color-surface)' : tabPalette.accent }}
-                  />
-                ) : null}
-                {tab.label}
-                {tab.isReaderSchool ? <span className="sr-only">{t.readerSchool}</span> : null}
-              </button>
-            );
-          })}
+              return (
+                <button
+                  key={index}
+                  ref={(element) => {
+                    tabRefs.current[index] = element;
+                  }}
+                  id={tabId(index)}
+                  type="button"
+                  role="tab"
+                  aria-label={tabName(tab, t.readerSchool)}
+                  aria-selected={isActive}
+                  aria-controls={panelId(index)}
+                  tabIndex={isActive ? 0 : -1}
+                  onKeyDown={(event) => handleTabKeyDown(event, index)}
+                  onClick={() => selectTab(index)}
+                  className="flex min-h-6 min-w-0 scroll-mt-24 scroll-mb-20 rounded-md text-[11.5px] font-semibold md:scroll-mb-4"
+                >
+                  {tab.chips.map((chip, chipIndex) => {
+                    const chipPalette = getSchoolPalette(chip.paletteKey);
+                    return (
+                      <Fragment key={chipIndex}>
+                        {/* Not drawn in a flex row: it keeps the short names apart as words, as in the tab's name. */}
+                        {chipIndex > 0 ? ' ' : null}
+                        <span
+                          className="relative flex items-center border px-2 transition-colors not-first:-ms-px first:rounded-s-md last:rounded-e-md"
+                          style={{
+                            backgroundColor: isActive ? chipPalette.accent : 'var(--color-surface)',
+                            color: isActive ? 'var(--color-surface)' : chipPalette.accent,
+                            borderColor: isActive ? chipPalette.accent : chipPalette.border,
+                          }}
+                        >
+                          {chip.text}
+                          {chip.isReaderSchool ? (
+                            // In the chip's padding: the reader's mazhab is known only after hydration and must not move the row.
+                            <span
+                              aria-hidden="true"
+                              data-reader-school=""
+                              className="absolute inset-e-0.5 top-0.5 h-[5px] w-[5px] rounded-full bg-current"
+                            />
+                          ) : null}
+                        </span>
+                      </Fragment>
+                    );
+                  })}
+                </button>
+              );
+            })}
+          </div>
         </div>
       </div>
     </section>

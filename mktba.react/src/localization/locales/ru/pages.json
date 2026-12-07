@@ -124,7 +124,6 @@
     "sourceCitedInText": "в тексте",
     "sourceMarker": "[{number}]",
     "sourceMarkerLabel": "Источник {number}: {source}",
-    "opinionSources": "Источники этого мнения",
     "scripture": { "ayah": "Аят", "hadith": "Хадис" },
     "backToTop": "Наверх",
     "reportError": "Сообщить об ошибке",

@@ -1,5 +1,6 @@
 import { formatMessage, type Locale } from '../../localization';
 import type { OpinionDto, SchoolDto } from '../../shared/types/ApiTypes';
+import { resolvePaletteKey, type SchoolPaletteKey } from './schoolPalette';
 
 type Captions = Locale['versionedParagraph'];
 type SystemSlug = keyof Captions['schoolTab'];
@@ -7,18 +8,30 @@ type SystemSlug = keyof Captions['schoolTab'];
 const systemSlugOf = (school: SchoolDto, t: Captions): SystemSlug | null =>
   school.isSystem && Object.hasOwn(t.schoolTab, school.slug) ? (school.slug as SystemSlug) : null;
 
-/** Tab name of one school: the plural for a canonical school, the stored name for a custom one. */
+/** Full tab name of one school: the plural for a canonical school, the stored name for a custom one. */
 const schoolTabName = (school: SchoolDto, t: Captions): string => {
   const slug = systemSlugOf(school, t);
   return slug ? t.schoolTab[slug] : school.name;
 };
 
+/** One piece of an opinion's tab: a school by its short name, or the words of an opinion no one school owns. */
+export type OpinionChip = {
+  text: string;
+  paletteKey: SchoolPaletteKey;
+  /** Null when the chip does not stand for one school. */
+  schoolId: number | null;
+};
+
 export type OpinionCaptions = {
-  /** Visible tab text, which is also the tab's accessible name. */
+  /** The opinion's schools in full: the tab's accessible name adds it to the short names on screen. */
   label: string;
+  /** What the tab shows, «Хан» or «Мал» «Шаф» «Ханб» (R-24, #372). */
+  chips: OpinionChip[];
   /** Caption above the active opinion's text. */
   heading: string;
 };
+
+const wordChip = (text: string): OpinionChip[] => [{ text, paletteKey: 'neutral', schoolId: null }];
 
 /**
  * Captions for one opinion, named after the schools it belongs to. An opinion with no school is the
@@ -31,7 +44,7 @@ export const buildOpinionCaptions = (
   t: Captions,
 ): OpinionCaptions => {
   if (schools.length === 0) {
-    return { label: t.tabCommon, heading: t.labelCommon };
+    return { label: t.tabCommon, chips: wordChip(t.tabCommon), heading: t.labelCommon };
   }
 
   const coversEverySystemSchool =
@@ -39,22 +52,28 @@ export const buildOpinionCaptions = (
     systemSchoolIds.every((schoolId) => schools.some((school) => school.id === schoolId));
 
   if (coversEverySystemSchool) {
-    return { label: t.tabConsensus, heading: t.labelConsensus };
+    return { label: t.tabConsensus, chips: wordChip(t.tabConsensus), heading: t.labelConsensus };
   }
 
   const label = schools.map((school) => schoolTabName(school, t)).join(', ');
+  const chips = schools.map<OpinionChip>((school) => ({
+    text: school.shortName || schoolTabName(school, t),
+    paletteKey: resolvePaletteKey([school]),
+    schoolId: school.id,
+  }));
 
   if (schools.length === 1) {
     const [school] = schools;
     if (!school.isSystem && school.scholarName) {
       const scholar = school.scholarYears ? `${school.scholarName} (${school.scholarYears})` : school.scholarName;
-      return { label, heading: formatMessage(t.labelScholar, { scholar }) };
+      return { label, chips, heading: formatMessage(t.labelScholar, { scholar }) };
     }
-    return { label, heading: formatMessage(t.label, { school: school.name }) };
+    return { label, chips, heading: formatMessage(t.label, { school: school.name }) };
   }
 
   return {
     label,
+    chips,
     heading: formatMessage(t.labelSeveral, { schools: schools.map((school) => school.name).join(', ') }),
   };
 };

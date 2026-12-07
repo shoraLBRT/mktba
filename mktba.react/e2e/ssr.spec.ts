@@ -190,7 +190,7 @@ test('a link with a mazhab parameter keeps the canonical on the clean article UR
 
   expect(html).toMatch(/<link rel="canonical" href="[^"?]*\/salat"/);
   // The schools still reach the server render: tabs are named after them, not left as common opinions.
-  expect(html).toMatch(/role="tab"[^>]*>Шафииты</);
+  expect(html).toMatch(/role="tab"[^>]*aria-label="Шаф, Шафииты"/);
 });
 
 test('a reader sees only one opinion of a block and switches it with the arrow keys', async ({ page }) => {

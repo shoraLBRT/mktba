@@ -130,7 +130,6 @@
     "sourceCitedInText": "in the text",
     "sourceMarker": "[{number}]",
     "sourceMarkerLabel": "Source {number}: {source}",
-    "opinionSources": "Sources of this opinion",
     "scripture": { "ayah": "Ayah", "hadith": "Hadith" },
     "backToTop": "Back to top",
     "reportError": "Report an error",

@@ -1,6 +1,6 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
-import { API_URL, declineAnalytics, gotoHydrated, publishArticle } from './helpers';
+import { adminCredentials, API_URL, declineAnalytics, gotoHydrated, publishArticle } from './helpers';
 
 test.beforeEach(async ({ page }) => {
   await declineAnalytics(page);
@@ -32,7 +32,7 @@ test('choosing a mazhab switches the shown opinions and is remembered', async ({
   await page.getByRole('button', { name: 'Мазхаб не выбран' }).click();
   await page.getByRole('button', { name: /Шафиитский мазхаб/ }).click();
 
-  await expect(firstSlot.getByRole('tab', { name: /^Шафииты.*ваш мазхаб$/ })).toHaveAttribute('aria-selected', 'true');
+  await expect(firstSlot.getByRole('tab', { name: /^Шаф, Шафииты.*ваш мазхаб$/ })).toHaveAttribute('aria-selected', 'true');
   expect(await page.evaluate(() => localStorage.getItem('mktba.mazhab'))).not.toBeNull();
 
   await page.reload();
@@ -72,7 +72,7 @@ test('a link with a mazhab opens the article with it and leaves the reader their
   await page.goto(link);
 
   const firstSlot = page.getByRole('tablist', { name: 'Мазхабы:' }).first();
-  await expect(firstSlot.getByRole('tab', { name: /^Шафииты.*ваш мазхаб$/ })).toHaveAttribute('aria-selected', 'true');
+  await expect(firstSlot.getByRole('tab', { name: /^Шаф, Шафииты.*ваш мазхаб$/ })).toHaveAttribute('aria-selected', 'true');
   await expect(page.getByRole('banner').getByRole('button', { name: 'Шафиитский мазхаб' })).toBeVisible();
   expect(await page.evaluate(() => localStorage.getItem('mktba.mazhab'))).toBe(saved);
 
@@ -80,7 +80,7 @@ test('a link with a mazhab opens the article with it and leaves the reader their
   await page.getByRole('button', { name: 'Шафиитский мазхаб' }).click();
   await page.getByRole('button', { name: /Маликитский мазхаб/ }).click();
   await expect(page).toHaveURL(/^https?:\/\/[^/]+\/salat$/);
-  await expect(firstSlot.getByRole('tab', { name: /^Маликиты.*ваш мазхаб$/ })).toHaveAttribute('aria-selected', 'true');
+  await expect(firstSlot.getByRole('tab', { name: /^Мал, Маликиты.*ваш мазхаб$/ })).toHaveAttribute('aria-selected', 'true');
 });
 
 test('a reader whose mazhab has no opinion of its own sees the common one with a note (R-01)', async ({ page, request }) => {
@@ -152,6 +152,69 @@ test('the compare mode shows every opinion of a block side by side, and one unde
     await expect(page.getByRole('tablist', { name: 'Мазхабы:' }).getByRole('tab', { name: 'Ханафиты' }), where)
       .toHaveAttribute('aria-selected', 'true');
     await expect(page.getByText('Сравниваемое мнение маликитов'), where).toBeHidden();
+  }
+});
+
+test('an opinion block names its source once and shows the schools as short chips beside «Мазхабы:» (R-24)', async ({ page, request }) => {
+  const schools = await (await request.get(`${API_URL}/schools/system`)).json() as { id: number; slug: string }[];
+  const schoolId = (slug: string) => schools.find((school) => school.slug === slug)!.id;
+  const login = await request.post(`${API_URL}/auth/login`, { data: adminCredentials() });
+  const { accessToken } = await login.json() as { accessToken: string };
+  const sourceTitle = `Аль-Хидая ${Date.now()}`;
+  const created = await request.post(`${API_URL}/sources`, {
+    headers: { Authorization: `Bearer ${accessToken}` },
+    data: { kind: 'Book', title: sourceTitle, author: 'аль-Маргинани' },
+  });
+  expect(created.ok()).toBe(true);
+  const source = await created.json() as { id: number };
+  const longText = Array.from({ length: 14 }, (_, index) => `Довод ${index + 1}: намерение относится к сердцу, и произносить его вслух не обязательно.`).join('\n\n');
+  const article = await publishArticle(request, `Намерение ${Date.now()}`, [
+    { order: 1, opinions: [{ content: 'Намерение отличает поклонение от привычки.', isDefault: true, schoolIds: [] }] },
+    {
+      order: 2,
+      opinions: [
+        { content: longText, isDefault: false, schoolIds: ['maliki', 'shafii', 'hanbali'].map(schoolId) },
+        {
+          content: 'Намерение — желательное действие, а не обязательное.',
+          isDefault: true,
+          schoolIds: [schoolId('hanafi')],
+          sources: [{ sourceId: source.id, locator: 'т. 1, с. 13' }],
+        },
+      ],
+    },
+    { order: 3, opinions: [{ content: longText, isDefault: true, schoolIds: [] }] },
+  ]);
+
+  for (const width of [1440, 390]) {
+    await page.setViewportSize({ width, height: 800 });
+    await gotoHydrated(page, `/${article.slug}`);
+    const where = `at ${width}`;
+    const tabs = page.getByRole('tablist', { name: 'Мазхабы:' });
+    const block = page.locator('article section').filter({ has: tabs });
+
+    // The marker is the only mention of the source in the block; the entry itself is in «Источники».
+    await expect(block.getByRole('link', { name: `Источник 1: аль-Маргинани. ${sourceTitle}, т. 1, с. 13`, exact: true }), where).toHaveText('[1]');
+    await expect(block.getByText(sourceTitle), where).toHaveCount(0);
+    await expect(page.getByTestId('article-sources').getByRole('listitem'), where).toContainText(sourceTitle);
+
+    const shared = tabs.getByRole('tab', { name: 'Мал Шаф Ханб, Маликиты, Шафииты, Ханбалиты', exact: true });
+    const hanafi = tabs.getByRole('tab', { name: 'Хан, Ханафиты', exact: true });
+    await expect(shared.locator('> span'), where).toHaveText(['Мал', 'Шаф', 'Ханб']);
+    await expect(hanafi, where).toHaveText('Хан');
+    const caption = (await block.getByText('Мазхабы:', { exact: true }).boundingBox())!;
+    const firstChip = (await shared.boundingBox())!;
+    expect(firstChip.x - (caption.x + caption.width), where).toBeLessThan(16);
+    expect(Math.abs(firstChip.y + firstChip.height / 2 - (caption.y + caption.height / 2)), where).toBeLessThan(4);
+    expect(await page.evaluate<number>('document.documentElement.scrollWidth - document.documentElement.clientWidth'), where)
+      .toBeLessThanOrEqual(0);
+
+    // The tabs are under the text: whichever opinion is longer, the tab just used stays on screen.
+    await shared.click();
+    await expect(block.getByText('Довод 14:'), where).toBeVisible();
+    await expect(shared, where).toBeInViewport({ ratio: 1 });
+    await hanafi.click();
+    await expect(block.getByText('Намерение — желательное действие'), where).toBeInViewport();
+    await expect(hanafi, where).toBeInViewport({ ratio: 1 });
   }
 });
 
@@ -616,7 +679,7 @@ test('the print version keeps the article, the active opinion and the facts and 
     await page.emulateMedia({ media: 'screen' });
     await page.setViewportSize({ width, height: 900 });
     await page.goto(`/${article.slug}`);
-    await expect(page.getByRole('tab', { name: /^Шафииты.*ваш мазхаб$/ })).toHaveAttribute('aria-selected', 'true');
+    await expect(page.getByRole('tab', { name: /^Шаф, Шафииты.*ваш мазхаб$/ })).toHaveAttribute('aria-selected', 'true');
     await expect(page.getByRole('button', { name: 'Распечатать' })).toBeVisible();
 
     await page.emulateMedia({ media: 'print' });

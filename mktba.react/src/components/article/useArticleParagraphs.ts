@@ -84,10 +84,17 @@ export const useRenderedParagraphs = (
             .map((schoolId) => schoolMap.get(schoolId))
             .filter((school): school is SchoolDto => school !== undefined);
 
+          const captions = buildOpinionCaptions(opinionSchools, systemSchoolIds, tv);
+          const isReaderSchool = selectedSchoolId !== null && opinion.schoolIds.includes(selectedSchoolId);
+
           return {
-            ...buildOpinionCaptions(opinionSchools, systemSchoolIds, tv),
+            ...captions,
+            chips: captions.chips.map((chip) => ({
+              ...chip,
+              isReaderSchool: isReaderSchool && (chip.schoolId === null || chip.schoolId === selectedSchoolId),
+            })),
             paletteKey: resolvePaletteKey(opinionSchools),
-            isReaderSchool: selectedSchoolId !== null && opinion.schoolIds.includes(selectedSchoolId),
+            isReaderSchool,
             scholar: scholarNoteOf(opinionSchools),
           };
         });
