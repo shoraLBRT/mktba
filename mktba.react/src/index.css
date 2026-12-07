@@ -91,7 +91,9 @@
     scroll-margin-top: 6rem;
   }
 
-  /* The heading's link to itself: shown on hover and keyboard focus, always on touch screens. */
+  /* The heading's link to itself: shown on hover and keyboard focus, always on touch screens. No fade:
+     it would run on every heading that scrolls under a still pointer (#365); `isolation` keeps the
+     stacking context, so the change of opacity costs no layout. */
   .article-markdown .heading-anchor {
     margin-inline-start: 6px;
     padding-inline: 4px;
@@ -99,8 +101,8 @@
     color: var(--color-ink-muted);
     font-weight: 400;
     text-decoration: none;
+    isolation: isolate;
     opacity: 0;
-    transition: opacity 0.15s;
   }
 
   .article-markdown :is(h2, h3, h4, h5, h6):hover .heading-anchor,
