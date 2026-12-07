@@ -7,6 +7,7 @@ import { adminSectionPath } from '../../layouts/adminSections';
 import { formatMessage } from '../../localization';
 import { useLocale } from '../../localization/hooks';
 import { getUnreadNotificationCount } from '../../services/notificationService';
+import { useSession } from '../../services/session';
 import { NOTIFICATION_POLL_MS, unreadBadge } from '../../shared/notifications';
 
 /**
@@ -15,8 +16,9 @@ import { NOTIFICATION_POLL_MS, unreadBadge } from '../../shared/notifications';
  */
 export const NotificationBell: React.FC = () => {
   const t = useLocale().notifications;
+  const { email } = useSession();
   const countQuery = useQuery({
-    queryKey: [APP_CONSTANTS.QUERY_KEYS.NOTIFICATIONS_UNREAD],
+    queryKey: [APP_CONSTANTS.QUERY_KEYS.NOTIFICATIONS_UNREAD, email],
     queryFn: getUnreadNotificationCount,
     refetchInterval: NOTIFICATION_POLL_MS,
   });
