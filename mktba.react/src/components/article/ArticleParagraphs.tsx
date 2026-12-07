@@ -82,11 +82,14 @@ export const ArticleParagraphList = ({ paragraphs, outline, onSelect, onComment,
   return paragraphs.map((paragraph, index) => {
     const { anchorId, headingAnchors, startsWithHeading } = outline[index];
     // A paragraph that opens with a heading is linked through the heading's own anchor.
+    // The margin buttons appear without a transition: a scroll moves paragraphs under a still pointer, and
+    // every fade would cost a style recalculation per frame (#365). `isolate` keeps their stacking context, so
+    // the change of opacity costs no layout either.
     const paragraphLink = startsWithHeading ? null : (
       <a
         href={`#${anchorId}`}
         aria-label={locale.articlePage.paragraphLink.replace('{number}', String(index + 1))}
-        className={`absolute -inset-s-6 ${paragraph.hasAlternatives ? 'top-4' : 'top-1'} hidden h-6 w-6 items-center justify-center rounded text-[13px] text-[var(--color-ink-muted)] no-underline opacity-0 transition-opacity hover:text-[var(--color-brand-forest)] focus-visible:opacity-100 group-hover/paragraph:opacity-100 sm:flex print:hidden!`}
+        className={`absolute isolate -inset-s-6 ${paragraph.hasAlternatives ? 'top-4' : 'top-1'} hidden h-6 w-6 items-center justify-center rounded text-[13px] text-[var(--color-ink-muted)] no-underline opacity-0 hover:text-[var(--color-brand-forest)] focus-visible:opacity-100 group-hover/paragraph:opacity-100 sm:flex print:hidden!`}
       >
         <span aria-hidden="true">¶</span>
       </a>
@@ -102,7 +105,7 @@ export const ArticleParagraphList = ({ paragraphs, outline, onSelect, onComment,
         aria-label={commentCount > 0
           ? locale.articlePage.paragraphComments.replace('{number}', number).replace('{count}', String(commentCount))
           : locale.articlePage.paragraphComment.replace('{number}', number)}
-        className={`absolute -inset-e-6 ${paragraph.hasAlternatives ? 'top-4' : 'top-1'} hidden h-6 w-6 items-center justify-center rounded text-[var(--color-ink-muted)] transition-opacity hover:text-[var(--color-brand-forest)] focus-visible:opacity-100 group-hover/paragraph:opacity-100 sm:flex print:hidden! ${commentCount > 0 ? 'opacity-100' : 'opacity-0'}`}
+        className={`absolute isolate -inset-e-6 ${paragraph.hasAlternatives ? 'top-4' : 'top-1'} hidden h-6 w-6 items-center justify-center rounded text-[var(--color-ink-muted)] hover:text-[var(--color-brand-forest)] focus-visible:opacity-100 group-hover/paragraph:opacity-100 sm:flex print:hidden! ${commentCount > 0 ? 'opacity-100' : 'opacity-0'}`}
       >
         <MessageSquare aria-hidden="true" className="h-3.5 w-3.5" />
         {commentCount > 0 ? <span aria-hidden="true" className="absolute -top-1 -inset-e-1 text-[10px] font-semibold leading-none">{commentCount}</span> : null}
@@ -116,7 +119,7 @@ export const ArticleParagraphList = ({ paragraphs, outline, onSelect, onComment,
         data-testid="paragraph-report"
         aria-label={formatMessage(t.paragraphReport, { number })}
         title={formatMessage(t.paragraphReport, { number })}
-        className={`absolute -inset-e-6 ${reportLinkTop(paragraph.hasAlternatives, commentButton !== null)} hidden h-6 w-6 items-center justify-center rounded text-[var(--color-ink-muted)] opacity-0 transition-opacity hover:text-[var(--color-brand-forest)] focus-visible:opacity-100 group-hover/paragraph:opacity-100 sm:flex print:hidden!`}
+        className={`absolute isolate -inset-e-6 ${reportLinkTop(paragraph.hasAlternatives, commentButton !== null)} hidden h-6 w-6 items-center justify-center rounded text-[var(--color-ink-muted)] opacity-0 hover:text-[var(--color-brand-forest)] focus-visible:opacity-100 group-hover/paragraph:opacity-100 sm:flex print:hidden!`}
       >
         <Flag aria-hidden="true" className="h-3.5 w-3.5" />
       </Link>
