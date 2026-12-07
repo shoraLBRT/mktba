@@ -84,8 +84,6 @@ const MainLayout: React.FC = () => {
 
   return (
     <div className="min-h-screen bg-page-bg text-ink-default">
-      {/* Below `md` the header has no backdrop filter: a filter would make the header the containing block
-          of the fixed mazhab bar inside it, and the bar must sit at the bottom of the viewport. */}
       <header className="print:hidden! sticky top-0 z-40 flex h-[var(--layout-header-height)] items-stretch border-b border-[var(--color-border-soft)] bg-surface md:bg-surface/94 md:backdrop-blur-md">
         <div
           className="hidden items-center border-e border-[var(--color-border-soft)] px-4 transition-[width] duration-200 lg:flex"
@@ -148,18 +146,6 @@ const MainLayout: React.FC = () => {
               </kbd>
             </button>
 
-            {/* One picker for every width: in the header from `md` up, below it a bar fixed to the bottom of
-                the screen (R-11, #47); `md:contents` dissolves the bar into the header row. */}
-            <div
-              data-testid="mazhab-bar"
-              className="fixed inset-x-0 bottom-0 z-40 flex min-h-[var(--layout-bottom-bar-height)] items-center justify-between gap-3 border-t border-[var(--color-border-soft)] bg-surface px-4 pb-[env(safe-area-inset-bottom)] shadow-[0_-8px_24px_rgba(28,27,24,0.06)] md:contents"
-            >
-              <span aria-hidden="true" className="text-[12px] font-semibold text-[var(--color-ink-muted)] md:hidden">
-                {locale.layout.mazhabBar.label}
-              </span>
-              <MazhabSelector />
-            </div>
-
             {canAddArticle ? (
               <Button
                 variant={isCreateRoute ? 'primary' : 'secondary'}
@@ -191,6 +177,21 @@ const MainLayout: React.FC = () => {
         </div>
       </header>
 
+      {/* One picker for every width: below `md` a bar fixed to the bottom of the screen (R-11, #47), from
+          `md` up a floating button in the bottom corner (R-23, #371). It stays outside the header, whose
+          backdrop filter would make the header its containing block, and above the other floating
+          controls (z-40), so its panel and hint cover them while open. */}
+      <section
+        aria-label={locale.layout.mazhabBar.label}
+        data-testid="mazhab-bar"
+        className="print:hidden! fixed inset-x-0 bottom-0 z-45 flex min-h-[var(--layout-bottom-bar-height)] items-center justify-between gap-3 border-t border-[var(--color-border-soft)] bg-surface px-4 pb-[env(safe-area-inset-bottom)] shadow-[0_-8px_24px_rgba(28,27,24,0.06)] md:inset-s-auto md:inset-e-5 md:bottom-5 md:min-h-0 md:border-0 md:bg-transparent md:p-0 md:shadow-none"
+      >
+        <span aria-hidden="true" className="text-[12px] font-semibold text-[var(--color-ink-muted)] md:hidden">
+          {locale.layout.mazhabBar.label}
+        </span>
+        <MazhabSelector />
+      </section>
+
       {isSearchDialogOpen && <SearchDialog onClose={() => setSearchDialogKey(null)} />}
 
       <div className="flex min-h-[calc(100vh-var(--layout-header-height))] pb-[calc(var(--layout-bottom-bar-height)+env(safe-area-inset-bottom))] md:pb-0 print:block print:min-h-0 print:pb-0">
@@ -207,9 +208,10 @@ const MainLayout: React.FC = () => {
               <Outlet />
             </ErrorBoundary>
           </main>
+          {/* The end padding from `md` up keeps the links clear of the floating mazhab button. */}
           <footer
             aria-label={locale.layout.footer.label}
-            className="print:hidden! flex flex-col items-start gap-x-6 gap-y-2 border-t border-[var(--color-border-soft)] min-h-[var(--layout-footer-height)] px-4 py-5 text-[13px] text-[var(--color-ink-muted)] sm:flex-row sm:items-center sm:justify-between sm:px-6 sm:py-3"
+            className="print:hidden! flex flex-col items-start gap-x-6 gap-y-2 border-t border-[var(--color-border-soft)] min-h-[var(--layout-footer-height)] px-4 py-5 text-[13px] text-[var(--color-ink-muted)] sm:flex-row sm:items-center sm:justify-between sm:px-6 sm:py-3 md:pe-60"
             data-testid="site-footer"
           >
             <span>{locale.brand.sidebarCaption}</span>

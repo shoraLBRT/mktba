@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { fireEvent, render, screen } from '@testing-library/react';
+import { fireEvent, render, screen, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { APP_CONSTANTS } from '../../constants/AppConstants';
@@ -48,21 +48,55 @@ afterEach(() => {
 });
 
 describe('MazhabSelector', () => {
-  it('given the open panel, when «О мазхабах» is pressed, then a short note unfolds inside the panel, not in a dialog', () => {
+  it('given the picker, when opened, then the panel names each school in short and in full and ends with one short description', () => {
     renderSelector();
-    fireEvent.click(screen.getByRole('button', { name: /Мазхаб не выбран/ }));
-    const about = screen.getByRole('button', { name: 'О мазхабах' });
-    expect(about.getAttribute('aria-expanded')).toBe('false');
+    const button = screen.getByRole('button', { name: 'Мазхаб не выбран' });
+    expect(screen.queryByRole('group')).toBeNull();
 
-    fireEvent.click(about);
+    fireEvent.click(button);
 
-    expect(about.getAttribute('aria-expanded')).toBe('true');
-    const note = document.getElementById(about.getAttribute('aria-controls') ?? '');
-    expect(note?.textContent).toContain('Абу Ханифа');
-    expect(screen.queryByRole('dialog')).toBeNull();
+    const panel = screen.getByRole('group', { name: 'Выберите мазхаб по умолчанию:' });
+    expect(button.getAttribute('aria-expanded')).toBe('true');
+    expect(button.getAttribute('aria-controls')).toBe(panel.id);
+    expect(within(panel).getAllByRole('button').map((item) => item.textContent)).toEqual([
+      'ХанХанафитский мазхаб',
+      'ШафШафиитский мазхаб',
+      'Без предпочтения',
+    ]);
+    expect(panel.lastElementChild?.textContent).toBe(
+      'Мазхаб — правовая школа в исламском фикхе. Четыре суннитских мазхаба признаются всеми суннитами. Различия касаются деталей, не основ.',
+    );
+  });
 
-    fireEvent.click(about);
-    expect(screen.queryByText(/Абу Ханифа/)).toBeNull();
+  it('given the open panel, when Escape is pressed, then it closes and the focus returns to the button', () => {
+    renderSelector();
+    const button = screen.getByRole('button', { name: 'Мазхаб не выбран' });
+    fireEvent.click(button);
+    screen.getByRole('button', { name: /Ханафитский мазхаб/ }).focus();
+
+    fireEvent.keyDown(document.activeElement!, { key: 'Escape' });
+
+    expect(screen.queryByRole('group')).toBeNull();
+    expect(document.activeElement).toBe(button);
+  });
+
+  it('given a closed panel, when Escape is pressed elsewhere, then the focus stays where it is', () => {
+    renderSelector();
+
+    fireEvent.keyDown(document.body, { key: 'Escape' });
+
+    expect(document.activeElement).toBe(document.body);
+  });
+
+  it('given the open panel, when a school is chosen, then it closes and the focus returns to the button with the choice', () => {
+    renderSelector();
+    fireEvent.click(screen.getByRole('button', { name: 'Мазхаб не выбран' }));
+
+    fireEvent.click(screen.getByRole('button', { name: /Шафиитский мазхаб/ }));
+
+    expect(screen.queryByRole('group')).toBeNull();
+    expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Шафиитский мазхаб' }));
+    expect(localStorage.getItem(MAZHAB_STORAGE_KEY)).toBe('3');
   });
 
   it('given a first visit, when rendered, then the hint explains the mazhab and closing it is remembered', () => {

@@ -131,7 +131,7 @@ export const ParagraphFeedback = ({ containerRef, hrefFor }: ParagraphFeedbackPr
       onPointerDown={() => { pressingRef.current = true; }}
       onPointerUp={() => { pressingRef.current = false; }}
       onPointerCancel={() => { pressingRef.current = false; }}
-      className="fixed inset-x-0 bottom-[calc(var(--layout-bottom-bar-height)+env(safe-area-inset-bottom)+1.25rem)] z-40 mx-auto flex w-fit max-w-[calc(100%-8rem)] items-center gap-1 rounded-full border border-[var(--color-border-soft)] bg-surface p-1 text-sm shadow-lg md:bottom-5 print:hidden"
+      className="fixed inset-x-0 bottom-[calc(var(--layout-bottom-bar-height)+env(safe-area-inset-bottom)+1.25rem)] z-40 mx-auto flex w-fit max-w-[calc(100%-8rem)] items-center gap-1 rounded-full border border-[var(--color-border-soft)] bg-surface p-1 text-sm shadow-lg md:bottom-[4.5rem] lg:bottom-5 print:hidden"
     >
       <Link
         to={hrefFor(place)}
