@@ -4,20 +4,18 @@ import { parseMarkdownHeadings } from './markdownHeadings';
 
 describe('parseMarkdownHeadings', () => {
   it('given headings at mixed levels, when parsed, then they come at the rendered levels with plain text', () => {
-    const { headings, startsWithHeading } = parseMarkdownHeadings('# Условия **намаза**\n\nТекст\n\n### Ният [1](#x)');
+    const headings = parseMarkdownHeadings('# Условия **намаза**\n\nТекст\n\n### Ният [1](#x)');
 
     expect(headings).toEqual([
       { depth: 2, text: 'Условия намаза' },
       { depth: 3, text: 'Ният 1' },
     ]);
-    expect(startsWithHeading).toBe(true);
   });
 
   it('given a # line inside a code block, when parsed, then it is not a heading', () => {
-    const { headings, startsWithHeading } = parseMarkdownHeadings('Текст\n\n```\n# not a heading\n```');
+    const headings = parseMarkdownHeadings('Текст\n\n```\n# not a heading\n```');
 
     expect(headings).toEqual([]);
-    expect(startsWithHeading).toBe(false);
   });
 });
 

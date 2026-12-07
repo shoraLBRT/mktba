@@ -98,7 +98,6 @@
     "author": "Автор:",
     "authors": "Авторы:",
     "headingLink": "Ссылка на раздел «{title}»",
-    "paragraphLink": "Ссылка на абзац {number}",
     "paragraphComment": "Комментировать абзац {number}",
     "paragraphComments": "Комментировать абзац {number}; комментариев к нему: {count}",
     "paragraphReport": "Сообщить об ошибке в абзаце {number}",
