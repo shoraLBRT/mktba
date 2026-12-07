@@ -173,7 +173,9 @@ const ImportCard = () => {
   const [result, setResult] = useState<ContentImportResultDto | null>(null);
 
   const mutation = useMutation({
-    mutationFn: ({ dryRun }: { dryRun: boolean }) => importContent(file!, mode, dryRun),
+    // The file and mode come with the call: useMutation takes a new mutationFn only in an effect after the render.
+    mutationFn: (request: { file: ContentExportDto; mode: ContentImportConflictMode; dryRun: boolean }) =>
+      importContent(request.file, request.mode, request.dryRun),
     onSuccess: (outcome) => {
       setResult(outcome);
       clearNotice();
@@ -235,7 +237,7 @@ const ImportCard = () => {
         ))}
       </fieldset>
       <div className="flex flex-wrap gap-2">
-        <Button onClick={() => mutation.mutate({ dryRun: true })} disabled={!file || mutation.isPending}>
+        <Button onClick={() => file && mutation.mutate({ file, mode, dryRun: true })} disabled={!file || mutation.isPending}>
           <FileSearch size={14} aria-hidden="true" />
           {mutation.isPending && mutation.variables?.dryRun ? t.checking : t.check}
         </Button>
@@ -243,8 +245,8 @@ const ImportCard = () => {
           variant="primary"
           disabled={!preview || preview.created === 0 || mutation.isPending}
           onClick={() => {
-            if (preview && window.confirm(formatMessage(t.importConfirm, { count: preview.created }))) {
-              mutation.mutate({ dryRun: false });
+            if (file && preview && window.confirm(formatMessage(t.importConfirm, { count: preview.created }))) {
+              mutation.mutate({ file, mode, dryRun: false });
             }
           }}
         >
