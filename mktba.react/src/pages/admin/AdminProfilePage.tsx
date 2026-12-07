@@ -8,6 +8,7 @@ import { APP_CONSTANTS } from '../../constants/AppConstants';
 import { formatMessage } from '../../localization';
 import { useLocale } from '../../localization/hooks';
 import { getMyProfile, updateMyProfile, uploadAvatar } from '../../services/profileService';
+import { useSession } from '../../services/session';
 import { useSiteUrl } from '../../app/siteUrl';
 import { toApiError } from '../../shared/api-client/apiError';
 import {
@@ -66,7 +67,11 @@ const AdminProfilePage: React.FC = () => {
   const [checked, setChecked] = useState(false);
   const [apiFieldError, setApiFieldError] = useState<{ key: ProfileFieldKey; message: string } | null>(null);
 
-  const profileQuery = useQuery({ queryKey: [APP_CONSTANTS.QUERY_KEYS.MY_PROFILE], queryFn: getMyProfile });
+  // Keyed by the signed-in email and shared with the public header's user menu (U-11, #374): signing in as
+  // someone else must never open the previous user's profile in the form.
+  const { email } = useSession();
+  const profileQueryKey = [APP_CONSTANTS.QUERY_KEYS.MY_PROFILE, email];
+  const profileQuery = useQuery({ queryKey: profileQueryKey, queryFn: getMyProfile });
   const draft = draftOverride ?? profileDraftFromDto(profileQuery.data);
   const change = (patch: Partial<ProfileDraft>) => {
     setDraftOverride({ ...draft, ...patch });
@@ -78,7 +83,7 @@ const AdminProfilePage: React.FC = () => {
   const saveMutation = useMutation({
     mutationFn: updateMyProfile,
     onSuccess: (saved) => {
-      queryClient.setQueryData([APP_CONSTANTS.QUERY_KEYS.MY_PROFILE], saved);
+      queryClient.setQueryData(profileQueryKey, saved);
       void queryClient.invalidateQueries({ queryKey: [APP_CONSTANTS.QUERY_KEYS.ADMIN_USERS] });
       setDraftOverride(null);
       setChecked(false);

@@ -60,8 +60,27 @@ test('a reader signs up, signs in before confirming and is offered the confirmat
   const me = page.waitForResponse((response) => response.url().endsWith('/auth/me') && response.ok());
   await page.goto('/');
   await me;
-  await expect(page.getByRole('button', { name: 'Выйти' })).toBeVisible();
+  const userButton = page.getByRole('button', { name: 'Меню пользователя' });
+  await expect(userButton).toBeVisible();
   await expect(page.getByRole('button', { name: 'Добавить статью' })).toHaveCount(0);
+
+  // U-11 (#374): from a public page the user menu leads to one's own profile, on a phone too, and logs out.
+  await page.setViewportSize({ width: 360, height: 740 });
+  await userButton.click();
+  const menu = page.getByTestId('user-menu');
+  await expect(menu).toBeInViewport({ ratio: 1 });
+  await expect(menu).toContainText('E2E Читатель');
+  await expect(menu.getByRole('link')).toHaveText(['Мой профиль', 'Уведомления']);
+  expect(await seriousViolations(page)).toEqual([]);
+  await menu.getByRole('link', { name: 'Мой профиль' }).click();
+  await expect(page).toHaveURL(/\/admin\/profile$/);
+
+  await gotoHydrated(page, '/salat');
+  await userButton.click();
+  await menu.getByRole('button', { name: 'Выйти' }).click();
+  await expect(page).toHaveURL(/\/$/);
+  await expect(userButton).toHaveCount(0);
+  await expect(page.getByRole('contentinfo').getByRole('link', { name: 'Войти' })).toBeVisible();
 });
 
 test('a password reset answers the same for any address, and a broken link says so', async ({ page }) => {

@@ -10,6 +10,15 @@
       "logout": "Выйти",
       "language": "Язык"
     },
+    "userMenu": {
+      "open": "Меню пользователя",
+      "openUnread": "Меню пользователя, непрочитанных уведомлений: {count}",
+      "profile": "Мой профиль",
+      "notifications": "Уведомления",
+      "notificationsUnread": "Уведомления, непрочитанных: {count}",
+      "myArticles": "Мои статьи",
+      "admin": "Админка"
+    },
     "theme": {
       "toggle": "Тема оформления",
       "light": "светлая",

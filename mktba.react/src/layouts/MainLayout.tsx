@@ -1,8 +1,7 @@
-import React, { useCallback, useState } from 'react';
+import React, { lazy, Suspense, useCallback, useState } from 'react';
 import {
   ChevronRight,
   Home,
-  LogOut,
   PanelLeftClose,
   PanelLeftOpen,
   Plus,
@@ -12,6 +11,7 @@ import { Link, Outlet, useLocation, useNavigate } from 'react-router';
 import { APP_CONSTANTS } from '../constants/AppConstants';
 import { ErrorBoundary } from '../components/ErrorBoundary';
 import Sidebar from '../components/Sidebar';
+import type { UserMenuProps } from '../components/UserMenu';
 import { useSidebar } from '../hooks/useSidebar';
 import { useLocale, useLocalizedPath } from '../localization/hooks';
 import { useCurrentUser } from '../auth/useCurrentUser';
@@ -26,6 +26,15 @@ import { ThemeToggle } from '../components/ThemeToggle';
 import { DARK_THEME_ENABLED } from '../shared/theme';
 import { SearchDialog } from '../components/search/SearchDialog';
 import { useSearchShortcut } from '../components/search/searchShortcut';
+
+/** Shown when the menu's chunk does not load: the profile stays reachable, and its page has the log out. */
+const UserMenuFallback: React.FC<UserMenuProps> = () => {
+  const t = useLocale().layout.userMenu;
+  return <Link to="/admin/profile" className="px-2 text-xs text-[var(--color-brand-forest)] hover:underline">{t.profile}</Link>;
+};
+
+// Only a signed-in user downloads the menu (U-11, #374), so the article's first load stays as it was.
+const UserMenu = lazy(() => import('../components/UserMenu').catch(() => ({ default: UserMenuFallback })));
 
 /** The public site: header, the article tree with search, and the page. Admin pages use `AdminLayout`. */
 const MainLayout: React.FC = () => {
@@ -53,6 +62,11 @@ const MainLayout: React.FC = () => {
   const isSearchDialogOpen = searchDialogKey === location.key;
   const openSearchDialog = useCallback(() => setSearchDialogKey(location.key), [location.key]);
   useSearchShortcut(openSearchDialog);
+
+  const handleLogOut = async () => {
+    await logOut();
+    navigate('/');
+  };
 
   const handleExpandSidebarSearch = () => {
     if (!collapsed) {
@@ -157,19 +171,11 @@ const MainLayout: React.FC = () => {
               </Button>
             ) : null}
 
+            {/* The server renders anonymously, so neither the menu nor its placeholder is in the server HTML. */}
             {isSignedIn ? (
-              <Button
-                variant="ghost"
-                className="min-h-8 rounded-lg px-2 py-1.5 text-xs"
-                onClick={async () => {
-                  await logOut();
-                  navigate('/');
-                }}
-                aria-label={locale.layout.actions.logout}
-                title={locale.layout.actions.logout}
-              >
-                <LogOut size={14} className="rtl:-scale-x-100" />
-              </Button>
+              <Suspense fallback={<span aria-hidden="true" className="h-9 w-9 shrink-0" />}>
+                <UserMenu onLogOut={() => void handleLogOut()} />
+              </Suspense>
             ) : null}
 
               <button
