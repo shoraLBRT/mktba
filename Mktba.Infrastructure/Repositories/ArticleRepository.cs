@@ -696,6 +696,19 @@ namespace Mktba.Infrastructure.Repositories
                 .Where(r => r.ArticleId == articleId)
                 .MaxAsync(r => (int?)r.Number, cancellationToken) ?? 0;
 
+        /// <summary>
+        /// The number of the revision the working copy holds, 0 if the article has none: the published
+        /// one for a Published article (a newer one is an edit waiting for review, A-04b #253), else the latest.
+        /// </summary>
+        public async Task<int> GetServedRevisionNumberAsync(int articleId, CancellationToken cancellationToken = default)
+            => await _dbSet
+                .Where(article => article.Id == articleId
+                    && article.Status == ArticleStatus.Published
+                    && article.PublishedRevision != null)
+                .Select(article => (int?)article.PublishedRevision!.Number)
+                .FirstOrDefaultAsync(cancellationToken)
+                ?? await GetLatestRevisionNumberAsync(articleId, cancellationToken);
+
         /// <summary>The id of the article's latest revision, null if it has none.</summary>
         public Task<int?> GetLatestRevisionIdAsync(int articleId, CancellationToken cancellationToken = default)
             => _context.ArticleRevisions

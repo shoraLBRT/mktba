@@ -14,7 +14,6 @@ export type ArticlePreviewContent = {
   /** Every directory entry the draft cites, once. */
   sources: SourceDto[];
   infobox: ArticleInfoboxDto | undefined;
-  summary: string | undefined;
   tags: string[];
 };
 
@@ -45,7 +44,6 @@ export const buildArticlePreviewContent = (draft: ArticleDraft): ArticlePreviewC
     infobox: infobox
       ? { title: infobox.title, subtitle: infobox.subtitle, fields: infobox.fields.map((field) => ({ ...field, id: field.order })) }
       : undefined,
-    summary: draft.summary.trim() || undefined,
     tags: draft.tags,
   };
 };

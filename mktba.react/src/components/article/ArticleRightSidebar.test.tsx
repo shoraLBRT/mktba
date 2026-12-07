@@ -138,8 +138,8 @@ describe('ArticleRightSidebar empty blocks (R-14)', () => {
       </MemoryRouter>,
     );
 
-  it('given a stub with no summary, tags or related articles, when rendered, then the column is left out', () => {
-    const { container } = renderWith({ relatedLinks: [] });
+  it('given no information, tags or related articles, when rendered, then the column is left out', () => {
+    const { container } = renderWith({ relatedLinks: [], info: { authors: [], editCount: 0 } });
 
     expect(container.querySelector('aside')).toBeNull();
   });
@@ -151,7 +151,10 @@ describe('ArticleRightSidebar empty blocks (R-14)', () => {
 
     expect(screen.queryByRole('navigation', { name: 'На этой странице' })).toBeNull();
     expect(screen.queryByText('На этой странице')).toBeNull();
-    expect(screen.getByRole('link', { name: 'Омовение' }).getAttribute('href')).toBe('/omovenie');
+    const related = screen.getByRole('link', { name: 'Омовение' });
+    expect(related.getAttribute('href')).toBe('/omovenie');
+    expect(related.querySelector('svg')?.getAttribute('aria-hidden')).toBe('true');
+    expect(screen.queryByText('Информация')).toBeNull();
   });
 
   it('given a table of contents and no related articles, when rendered, then the related block is left out', () => {
@@ -159,5 +162,12 @@ describe('ArticleRightSidebar empty blocks (R-14)', () => {
 
     expect(tocLinks()).toHaveLength(3);
     expect(screen.queryByText('Связанные статьи')).toBeNull();
+  });
+
+  it('given only the information, when rendered, then the column holds its block (R-25)', () => {
+    renderWith({ info: { publishedAt: '2026-11-01T09:00:00Z', editCount: 2 } });
+
+    expect(screen.getByText('Информация')).toBeTruthy();
+    expect(screen.getByTestId('article-edits').textContent).toBe('Число правок: 2');
   });
 });

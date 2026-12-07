@@ -1,10 +1,13 @@
 import { useEffect, useMemo, useRef } from 'react';
+import { Link as LinkIcon } from 'lucide-react';
 import { Link } from 'react-router';
 import { METRIKA_GOALS, trackGoal } from '../../analytics/metrika';
 import { useLocale, useLocalizedPath } from '../../localization/hooks';
+import { hasArticleInfo, type ArticleInfoData } from '../../shared/articleInfo';
 import { articleHref } from '../../shared/slug';
 import type { ArticleTagDto } from '../../shared/types/ApiTypes';
 import type { FooterArticle } from './ArticleFooter';
+import { ArticleInfo } from './ArticleInfo';
 import { ArticleTagList } from './ArticleTagList';
 import { useActiveSection } from './useActiveSection';
 
@@ -21,13 +24,13 @@ export type TocItem = {
 
 type ArticleRightSidebarProps = {
   tocItems: TocItem[];
-  summary?: string;
+  info?: ArticleInfoData;
   tags?: ArticleTagDto[];
   /** The related articles: the editor's, else the suggested ones (O-11, #155). */
   relatedLinks?: FooterArticle[];
 };
 
-export const ArticleRightSidebar = ({ tocItems, summary, tags, relatedLinks }: ArticleRightSidebarProps) => {
+export const ArticleRightSidebar = ({ tocItems, info, tags, relatedLinks }: ArticleRightSidebarProps) => {
   const locale = useLocale();
   const localize = useLocalizedPath();
   const t = locale.articleRightSidebar;
@@ -45,12 +48,12 @@ export const ArticleRightSidebar = ({ tocItems, summary, tags, relatedLinks }: A
 
   const hasTags = tags && tags.length > 0;
   const hasRelatedLinks = relatedLinks && relatedLinks.length > 0;
-  const hasSummary = Boolean(summary?.trim());
+  const hasInfo = info !== undefined && hasArticleInfo(info);
   const hasToc = tocItems.length > 0;
 
-  // A block with nothing to show is left out, and so is the column when every block is empty (a stub
-  // without a summary, tags or related articles): the article column then takes the width.
-  if (!hasToc && !hasSummary && !hasTags && !hasRelatedLinks) {
+  // A block with nothing to show is left out, and so is the column when every block is empty (an
+  // unsaved stub in the editor's preview): the article column then takes the width.
+  if (!hasToc && !hasInfo && !hasTags && !hasRelatedLinks) {
     return null;
   }
 
@@ -89,24 +92,12 @@ export const ArticleRightSidebar = ({ tocItems, summary, tags, relatedLinks }: A
           </div>
         )}
 
-        {(hasSummary || hasTags) && (
-          <div className={`${blockClass} space-y-3`}>
-            {hasSummary && (
-              <div>
-                <p className="mb-1.5 text-[10px] font-bold uppercase tracking-[0.08em] text-[var(--color-ink-subtle)]">
-                  {t.summaryTitle}
-                </p>
-                <p className="m-0 text-[12px] leading-5 text-[var(--color-ink-default)]">{summary}</p>
-              </div>
-            )}
-            {hasTags && (
-              <div>
-                <p className="mb-1.5 text-[10px] font-bold uppercase tracking-[0.08em] text-[var(--color-ink-subtle)]">
-                  {t.tagsTitle}
-                </p>
-                <ArticleTagList tags={tags!} label={t.tagsTitle} />
-              </div>
-            )}
+        {hasTags && (
+          <div className={blockClass}>
+            <p className="mb-1.5 text-[10px] font-bold uppercase tracking-[0.08em] text-[var(--color-ink-subtle)]">
+              {t.tagsTitle}
+            </p>
+            <ArticleTagList tags={tags!} label={t.tagsTitle} />
           </div>
         )}
 
@@ -120,12 +111,22 @@ export const ArticleRightSidebar = ({ tocItems, summary, tags, relatedLinks }: A
                 <Link
                   key={link.id}
                   to={localize(articleHref(link.slug))}
-                  className="block rounded px-2 py-1 text-[12.5px] text-[var(--color-brand-forest)] transition-colors hover:bg-[var(--color-brand-forest-soft)]"
+                  className="flex items-start gap-1.5 rounded px-2 py-1 text-[12.5px] text-[var(--color-brand-forest)] transition-colors hover:bg-[var(--color-brand-forest-soft)]"
                 >
-                  {link.title}
+                  <LinkIcon size={12} aria-hidden="true" className="mt-[3px] shrink-0" />
+                  <span className="min-w-0 [overflow-wrap:anywhere]">{link.title}</span>
                 </Link>
               ))}
             </nav>
+          </div>
+        )}
+
+        {hasInfo && (
+          <div className={blockClass} data-testid="article-sidebar-info">
+            <p className="mb-1.5 text-[10px] font-bold uppercase tracking-[0.08em] text-[var(--color-ink-subtle)]">
+              {locale.articleInfo.title}
+            </p>
+            <ArticleInfo {...info} className="space-y-1 text-[12px] leading-5" />
           </div>
         )}
       </div>

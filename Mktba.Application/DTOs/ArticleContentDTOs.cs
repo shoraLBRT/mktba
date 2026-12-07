@@ -186,6 +186,12 @@
     /// an edit waiting for review, whose content the read then gives instead of the published one.
     /// Null otherwise. Ignored on update.
     /// </param>
+    /// <param name="EditCount">
+    /// Read only (R-25, #373): how many times the article was edited after its creation, up to the
+    /// revision readers are served — an edit waiting for review is not counted, also for those who
+    /// may edit the article; for one that is not Published, up to the latest revision. Set by the
+    /// content reads; null in the answer to a save. Ignored on update.
+    /// </param>
     public record ArticleContentDto(
         int Id,
         string Title,
@@ -212,7 +218,8 @@
         int? ExpectedVersion = null,
         List<ArticleLinkCardDto>? MentionedIn = null,
         List<ArticleLinkCardDto>? SuggestedLinks = null,
-        ArticlePendingEditDto? PendingEdit = null
+        ArticlePendingEditDto? PendingEdit = null,
+        int? EditCount = null
     );
 
     /// <summary>

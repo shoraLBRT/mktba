@@ -1,7 +1,6 @@
 import { useMemo, useState } from 'react';
 import { X } from 'lucide-react';
 import { ArticleBreadcrumbs } from '../../components/article/ArticleBreadcrumbs';
-import { ArticleDates } from '../../components/article/ArticleDates';
 import { ArticleFooter } from '../../components/article/ArticleFooter';
 import { ArticleInfoboxPanel } from '../../components/article/ArticleInfoboxPanel';
 import { ArticleMobileOverview } from '../../components/article/ArticleMobileOverview';
@@ -24,8 +23,8 @@ import { PreviewFrame } from './PreviewFrame';
 
 type ArticleDraftPreviewProps = {
   draft: ArticleDraft;
-  /** The saved article, `null` for a new one: where it sits in the tree, its dates and authors. */
-  article: { id: number; publishedAt?: string | null; updatedAt?: string | null; authors?: ArticleAuthorDto[] | null } | null;
+  /** The saved article, `null` for a new one: where it sits in the tree, its dates, edits and authors. */
+  article: { id: number; publishedAt?: string | null; updatedAt?: string | null; editCount?: number | null; authors?: ArticleAuthorDto[] | null } | null;
   /** The system schools and the article's own: the schools its opinions may name. */
   schools: SchoolDto[];
   /** The editor's tree (every status): breadcrumbs and child articles. */
@@ -41,7 +40,7 @@ const toFooterArticle = (link: RelatedLinkDraft, navigationTree: NavigationTreeD
 
 /**
  * The unsaved draft through the reader's own components (E-11, #81): the article column as on
- * `/{slug}` — breadcrumbs, title, dates, the overview, the infobox, the text with the reader's
+ * `/{slug}` — breadcrumbs, title, the overview, the infobox, the text with the reader's
  * opinion selection and the footer — inside a frame of a phone's, a tablet's or a desktop's width.
  * The mazhab picked here is the preview's own: the reader's saved choice is only where it starts.
  * It opens as a dialog over the whole window, so a desktop's width fits at full size on such a screen.
@@ -80,6 +79,16 @@ export const ArticleDraftPreview = ({ draft, article, schools, navigationTree, o
         (paragraph.opinions.find((opinion) => opinion.isDefault) ?? paragraph.opinions[0])?.content ?? '')),
     [content.paragraphs],
   );
+
+  const ancestors = parentPath.map((node) => ({ id: node.id, slug: node.slug, title: node.title, hasContent: hasReaderPage(node) }));
+  const info = {
+    section: ancestors.at(-1),
+    authors: article?.authors,
+    publishedAt: article?.publishedAt,
+    updatedAt: article?.updatedAt,
+    editCount: article?.editCount,
+    readingMinutes,
+  };
 
   const title = content.title || locale.common.untitled;
 
@@ -141,17 +150,11 @@ export const ArticleDraftPreview = ({ draft, article, schools, navigationTree, o
             <article className="min-w-0 flex-1 overflow-hidden bg-surface shadow-[0_24px_80px_rgba(28,27,24,0.05)] xl:border-e xl:border-[var(--color-border-soft)]">
               <div className="mx-auto max-w-[760px] px-4 py-6 pb-24 sm:px-6 lg:px-8 xl:px-10">
                 <ArticleBreadcrumbs
-                  ancestors={parentPath.map((node) => ({ id: node.id, slug: node.slug, title: node.title, hasContent: hasReaderPage(node) }))}
+                  ancestors={ancestors}
                   currentTitle={title}
                 />
                 <h1 className="mb-4 text-[28px] font-bold tracking-[-0.03em] text-[var(--color-ink-strong)]">{title}</h1>
-                <ArticleDates
-                  publishedAt={article?.publishedAt}
-                  updatedAt={article?.updatedAt}
-                  readingMinutes={readingMinutes}
-                  authors={article?.authors}
-                />
-                <ArticleMobileOverview tocItems={tocItems} summary={content.summary} tags={tags} />
+                <ArticleMobileOverview tocItems={tocItems} info={info} tags={tags} />
                 <div className="@container flow-root">
                   <div id={ARTICLE_OVERVIEW_ANCHOR} className="scroll-mt-24">
                     <ArticleInfoboxPanel infobox={content.infobox} />
@@ -175,7 +178,7 @@ export const ArticleDraftPreview = ({ draft, article, schools, navigationTree, o
             </article>
             <ArticleRightSidebar
               tocItems={tocItems}
-              summary={content.summary}
+              info={info}
               tags={tags}
               relatedLinks={relatedArticles}
             />

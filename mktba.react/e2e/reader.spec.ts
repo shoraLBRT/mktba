@@ -655,7 +655,7 @@ test('on a phone the header keeps the brand and the search, the contents open fr
   const article = await publishArticle(request, `Мобильная ${Date.now()}`, [
     { order: 1, opinions: [{ content: `Вступление. ${filler}`, isDefault: true, schoolIds: [] }] },
     { order: 2, opinions: [{ content: `## Условия\n\n${filler}`, isDefault: true, schoolIds: [] }] },
-  ], { summary: 'Кратко о мобильной статье' });
+  ]);
   const path = `/${article.slug}`;
 
   // The block is plain HTML in the server response, closed.
@@ -681,11 +681,11 @@ test('on a phone the header keeps the brand and the search, the contents open fr
   await shafii.click();
   await expect(bar.getByRole('button', { name: /Шафиитский мазхаб/ })).toBeVisible();
 
-  // The contents and the summary are in one disclosure under the header; an entry leads to its section.
+  // The contents and the information (R-25) are in one disclosure under the header; an entry leads to its section.
   const overview = page.getByTestId('article-mobile-overview');
   await expect(overview.getByRole('link', { name: 'Условия' })).toBeHidden();
-  await overview.getByText('Содержание и описание').click();
-  await expect(overview.getByText('Кратко о мобильной статье')).toBeVisible();
+  await overview.getByText('Содержание и информация').click();
+  await expect(overview.getByTestId('article-published')).toBeVisible();
   await overview.getByRole('link', { name: 'Условия' }).click();
   await expect(page).toHaveURL(new RegExp(`${path}#usloviya$`));
   expect(await page.evaluate<boolean>('document.documentElement.scrollWidth <= window.innerWidth')).toBe(true);
@@ -693,6 +693,7 @@ test('on a phone the header keeps the brand and the search, the contents open fr
   // On a wide screen the right sidebar takes over and the picker is a floating button in the bottom corner (R-23).
   await page.setViewportSize({ width: 1440, height: 900 });
   await expect(overview).toBeHidden();
+  await expect(page.getByTestId('article-sidebar-info').getByTestId('article-published')).toBeVisible();
   const wideBox = (await page.getByTestId('mazhab-bar').getByRole('button', { name: /Шафиитский мазхаб/ }).boundingBox())!;
   expect(wideBox.x).toBeGreaterThan(1440 - 240);
   expect(wideBox.y + wideBox.height).toBeCloseTo(880, 0);
@@ -728,18 +729,19 @@ test('the print version keeps the article, the active opinion and the facts and 
     await page.setViewportSize({ width, height: 900 });
     await page.goto(`/${article.slug}`);
     await expect(page.getByRole('tab', { name: /^Шаф, Шафииты.*ваш мазхаб$/ })).toHaveAttribute('aria-selected', 'true');
-    await expect(page.getByRole('button', { name: 'Распечатать' })).toBeVisible();
+    await expect(page.getByTestId('article-print-info')).toBeHidden();
 
     await page.emulateMedia({ media: 'print' });
     const where = `at ${width}`;
     await expect(page.getByRole('heading', { name: /^Печать \d+$/, level: 1 }), where).toBeVisible();
+    // The dates and authors print under the title: the sidebar and the overview do not (R-25).
+    await expect(page.getByTestId('article-print-info').getByTestId('article-published'), where).toBeVisible();
     // The chrome is gone: header, the mazhab picker, the tree, the site footer, the article's buttons.
     for (const chrome of [
       page.locator('header'),
       page.getByTestId('mazhab-bar'),
       page.getByTestId('site-footer'),
       page.getByTestId('article-report-error'),
-      page.getByRole('button', { name: 'Распечатать' }),
       page.getByRole('tablist', { name: 'Мазхабы:' }),
     ]) {
       await expect(chrome, where).toBeHidden();

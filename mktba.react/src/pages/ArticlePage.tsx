@@ -5,7 +5,7 @@ import { getArticleContentById, getArticleContentBySlug, getArticleVerification 
 import { articleContentQueryKey, parseLegacyArticleId } from '../services/Article/articleQueries';
 import { ArticleInfoboxPanel } from '../components/article/ArticleInfoboxPanel';
 import { ArticleBreadcrumbs } from '../components/article/ArticleBreadcrumbs';
-import { ArticleDates } from '../components/article/ArticleDates';
+import { ArticlePrintInfo } from '../components/article/ArticleInfo';
 import { ArticleVerification } from '../components/article/ArticleVerification';
 import { ArticleFooter } from '../components/article/ArticleFooter';
 import { collectCitedSources } from '../shared/articleSources';
@@ -391,6 +391,15 @@ const ArticlePage: React.FC = () => {
     );
   }
 
+  const info = {
+    section: breadcrumbItems.at(-2),
+    authors: articleContent.authors,
+    publishedAt: articleContent.publishedAt,
+    updatedAt: articleContent.updatedAt,
+    editCount: articleContent.editCount,
+    readingMinutes,
+  };
+
   return (
     <div className="xl:flex xl:gap-0">
       {documentHead}
@@ -420,16 +429,11 @@ const ArticlePage: React.FC = () => {
           <h1 lang={contentLanguage} className="mb-4 text-[28px] font-bold tracking-[-0.03em] text-[var(--color-ink-strong)]">
             {articleContent.title}
           </h1>
-          <ArticleDates
-            publishedAt={articleContent.publishedAt}
-            updatedAt={articleContent.updatedAt}
-            readingMinutes={readingMinutes}
-            authors={articleContent.authors}
-          />
+          <ArticlePrintInfo {...info} />
           <ArticleVerification marks={verification?.marks} schools={systemSchools} />
           <ArticleMobileOverview
             tocItems={tocItems}
-            summary={articleContent.summary ?? undefined}
+            info={info}
             tags={articleContent.tagLinks ?? []}
           />
 
@@ -483,7 +487,7 @@ const ArticlePage: React.FC = () => {
 
       <ArticleRightSidebar
         tocItems={tocItems}
-        summary={articleContent.summary ?? undefined}
+        info={info}
         tags={articleContent.tagLinks ?? []}
         relatedLinks={relatedArticles}
       />

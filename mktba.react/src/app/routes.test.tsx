@@ -342,7 +342,7 @@ describe('Page semantics', () => {
     expect(document.body.querySelector('main article h1')?.textContent).toBe('Намаз');
     expect(screen.getByRole('banner')).toBeTruthy();
     expect(screen.getAllByRole('navigation', { name: 'Статьи' }).length).toBeGreaterThan(0);
-    expect([...document.body.querySelectorAll('article time')].map((time) => time.getAttribute('datetime'))).toEqual([
+    expect([...document.body.querySelectorAll('[data-testid="article-sidebar-info"] time')].map((time) => time.getAttribute('datetime'))).toEqual([
       '2026-11-01T09:00:00.000Z',
       '2026-11-19T10:00:00.000Z',
     ]);
@@ -371,12 +371,13 @@ describe('Page semantics', () => {
     expect(screen.queryByTestId('article-reading-time')).toBeNull();
   });
 
-  it('given an article with text, when rendered, then the header shows the reading time by the default opinions', async () => {
+  it('given an article with text, when rendered, then the information shows the reading time by the default opinions', async () => {
     vi.mocked(getArticleContentBySlug).mockResolvedValue(richArticle);
 
     renderAt('/namaz');
 
-    expect((await screen.findByTestId('article-reading-time')).textContent).toContain('1 мин чтения');
+    const rows = await screen.findAllByTestId('article-reading-time');
+    expect(new Set(rows.map((row) => row.textContent))).toEqual(new Set(['Время чтения: около 1 мин']));
   });
 });
 

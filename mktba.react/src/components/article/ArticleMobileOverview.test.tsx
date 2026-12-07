@@ -28,32 +28,32 @@ const renderOverview = (props: Parameters<typeof ArticleMobileOverview>[0]) =>
 afterEach(() => trackGoal.mockClear());
 
 describe('ArticleMobileOverview', () => {
-  it('given contents and a summary, when rendered, then holds both in a closed disclosure hidden from xl up', () => {
-    renderOverview({ tocItems, summary: 'Кратко о статье', tags: [{ name: 'намаз', slug: 'namaz' }] });
+  it('given contents and information, when rendered, then holds both in a closed disclosure hidden from xl up', () => {
+    renderOverview({ tocItems, info: { editCount: 4 }, tags: [{ name: 'намаз', slug: 'namaz' }] });
 
     const details = screen.getByTestId('article-mobile-overview');
     expect(details.tagName).toBe('DETAILS');
     expect(details.hasAttribute('open')).toBe(false);
     expect(details.classList.contains('xl:hidden')).toBe(true);
-    expect(within(details).getByText('Содержание и описание')).toBeTruthy();
+    expect(within(details).getByText('Содержание и информация')).toBeTruthy();
     expect(within(details).getByRole('link', { name: 'Условия' }).getAttribute('href')).toBe('#usloviya');
     expect(within(details).getByRole('link', { name: 'Ният' }).closest('li')?.className).toBe('ps-4');
-    expect(within(details).getByText('Кратко о статье')).toBeTruthy();
+    expect(within(details).getByTestId('article-edits').textContent).toBe('Число правок: 4');
     expect(within(details).getByRole('link', { name: 'намаз' }).getAttribute('href')).toBe('/tags/namaz');
   });
 
-  it('given only contents or only a summary, when rendered, then the toggle names what is inside', () => {
+  it('given only contents or only information, when rendered, then the toggle names what is inside', () => {
     const { unmount } = renderOverview({ tocItems });
     expect(screen.getByText('Содержание', { selector: 'summary' })).toBeTruthy();
     unmount();
 
-    renderOverview({ tocItems: [], summary: 'Кратко' });
-    expect(screen.getByText('Описание', { selector: 'summary' })).toBeTruthy();
+    renderOverview({ tocItems: [], info: { readingMinutes: 2 } });
+    expect(screen.getByText('Информация', { selector: 'summary' })).toBeTruthy();
     expect(screen.queryByRole('navigation')).toBeNull();
   });
 
   it('given nothing to show, when rendered, then renders nothing', () => {
-    const { container } = renderOverview({ tocItems: [], summary: '  ', tags: [] });
+    const { container } = renderOverview({ tocItems: [], info: {}, tags: [] });
 
     expect(container.innerHTML).toBe('');
   });

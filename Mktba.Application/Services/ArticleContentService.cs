@@ -113,7 +113,12 @@ namespace Mktba.Application.Services
             var authors = (await _articleRepo.ListNamedCreditsAsync(article.Id))
                 .Select(credit => new ArticleAuthorDto(credit.DisplayName, credit.HasPublicPage ? credit.Slug : null))
                 .ToList();
-            var content = BuildArticleContentDto(article, includeUnpublishedLinks: viewer.CanEdit(article)) with { Authors = authors };
+            var content = BuildArticleContentDto(article, includeUnpublishedLinks: viewer.CanEdit(article)) with
+            {
+                Authors = authors,
+                // Revision 1 is the creation, so it is not an edit (R-25, #373).
+                EditCount = Math.Max(0, await _articleRepo.GetServedRevisionNumberAsync(article.Id) - 1),
+            };
             content = await WithInternalLinksAsync(content, article);
             return await WithTranslationsAsync(content, article, viewer);
         }

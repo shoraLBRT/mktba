@@ -39,7 +39,7 @@ test('the server sends an article page with one h1, its landmarks and machine-re
   expect(html).toMatch(/<main[\s\S]*<article[\s>][\s\S]*<h1/);
   expect(html).toMatch(/<header[\s>]/);
   expect(html).toMatch(/<nav aria-label="Статьи"/);
-  expect(html).toMatch(/<time datetime="\d{4}-\d{2}-\d{2}T[^"]+Z">/i);
+  expect(html).toMatch(/<time datetime="\d{4}-\d{2}-\d{2}T[^"]+Z"/i);
 });
 
 test('the server sends the home page with its sections and new articles in the HTML (R-05)', async ({ request }) => {
@@ -215,7 +215,6 @@ test('an article page reads without JavaScript', async ({ browser }) => {
   await page.goto('/salat');
 
   await expect(page.getByRole('heading', { name: 'Салат', level: 1 })).toBeVisible();
-  // The summary in the closed mobile overview (R-11) matches too; the visible match is the text.
   await expect(page.getByText(/ритуальная молитва/).filter({ visible: true }).first()).toBeVisible();
   await expect(page.getByRole('complementary').getByRole('link', { name: 'Салат', exact: true })).toBeVisible();
   await context.close();
@@ -315,7 +314,7 @@ test('the server sends the article header: breadcrumbs for a stub too, and the r
   expect(stubHtml).not.toContain('data-testid="article-reading-time"');
   expect(breadcrumbSteps(articleHtml).at(0)).toBe('Главная');
   expect(breadcrumbSteps(articleHtml).at(-1)).toBe('Салат');
-  expect(articleHtml).toMatch(/data-testid="article-reading-time"[^>]*>.*?\d+ мин чтения/);
+  expect(articleHtml).toMatch(/data-testid="article-reading-time"[^>]*>.*?Время чтения:.*?\d+ мин/);
 });
 
 test('the server leaves the admin to the browser', async ({ request }) => {
