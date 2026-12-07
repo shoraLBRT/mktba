@@ -9048,6 +9048,8 @@ export interface components {
             mentionedIn?: components["schemas"]["ArticleLinkCardDto"][] | null;
             suggestedLinks?: components["schemas"]["ArticleLinkCardDto"][] | null;
             pendingEdit?: components["schemas"]["ArticlePendingEditDto"];
+            /** Format: int32 */
+            editCount?: number | null;
         };
         ArticleDraftDto: {
             snapshot: unknown;

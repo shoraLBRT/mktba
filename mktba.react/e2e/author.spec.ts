@@ -153,7 +153,7 @@ test('an article names its author and co-author with links to their pages, in th
   expect(nodes.find((node) => node['@type'] === 'Article')!.author).toEqual(people.map((person) => ({ '@id': person['@id'] })));
 
   await page.goto(`/${article.slug}`);
-  await expect(page.getByTestId('article-authors')).toHaveText(`Авторы: ${authorName}, ${coAuthorName}`);
+  await expect(page.getByTestId('article-sidebar-info').getByTestId('article-authors')).toHaveText(`Авторы: ${authorName}, ${coAuthorName}`);
   await expect(page.getByRole('link', { name: authorName })).toHaveAttribute('rel', 'author');
   const { violations } = await new AxeBuilder({ page }).analyze();
   expect(
@@ -163,6 +163,7 @@ test('an article names its author and co-author with links to their pages, in th
   ).toEqual([]);
   await page.setViewportSize({ width: 375, height: 700 });
   expect(await page.evaluate('document.documentElement.scrollWidth')).toBeLessThanOrEqual(375);
+  await page.getByTestId('article-mobile-overview').locator('summary').click();
   await page.getByRole('link', { name: coAuthorName }).click();
   await expect(page).toHaveURL(new RegExp(`^[^/]+//[^/]+/authors/${coAuthor.slug}$`));
   await expect(page.getByRole('heading', { level: 1 })).toHaveText(coAuthorName);
@@ -170,7 +171,7 @@ test('an article names its author and co-author with links to their pages, in th
   await setAuthors(nameless.id, []);
   const bare = await (await request.get(`/${article.slug}`)).text();
   expect(bare).not.toContain('data-testid="article-authors"');
-  expect(bare).toContain('data-testid="article-dates"');
+  expect(bare).toContain('data-testid="article-published"');
   const bareNodes = graphOf(bare);
   expect(bareNodes.some((node) => node['@type'] === 'Person')).toBe(false);
   expect(bareNodes.find((node) => node['@type'] === 'Article')!.author)

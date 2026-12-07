@@ -147,6 +147,43 @@ public sealed class PublishedEditReviewEndpointTests : IClassFixture<MktbaApiFac
     }
 
     [Fact]
+    public async Task GivenAFreshArticleAndLiveSaves_WhenReadersReadIt_ThenEditCountIsTheSavesAfterCreation()
+    {
+        var (admin, _) = await RoleClients.CreateAsync(_factory, UserRole.Admin);
+        var reader = _factory.CreateClient();
+        var article = await CreateArticleAsync(admin, "Счётчик правок");
+        await ApiJson.PublishAsync(admin, article.Id);
+
+        (await ReadEditCountAsync(reader, article.Slug!)).Should().Be(0);
+
+        await SaveTextAsync(admin, article.Id, "Первая правка");
+        await SaveTextAsync(admin, article.Id, "Вторая правка");
+
+        (await ReadEditCountAsync(reader, article.Slug!)).Should().Be(2);
+    }
+
+    [Fact]
+    public async Task GivenAPendingEdit_WhenTheArticleIsRead_ThenEditCountLeavesItOutUntilApproval()
+    {
+        var (author, _) = await RoleClients.CreateAsync(_factory, UserRole.Author);
+        var (admin, _) = await RoleClients.CreateAsync(_factory, UserRole.Admin);
+        var reader = _factory.CreateClient();
+        var article = await CreateArticleAsync(author, "Счётчик без неодобренной правки");
+        await SaveTextAsync(author, article.Id, "Правка черновика");
+        (await ReadForEditAsync(author, article.Id)).EditCount.Should().Be(1);
+        await ApiJson.PublishAsync(admin, article.Id);
+
+        await SaveTextAsync(author, article.Id, "Правка на проверке");
+
+        (await ReadEditCountAsync(reader, article.Slug!)).Should().Be(1);
+        (await ReadForEditAsync(author, article.Id)).EditCount.Should().Be(1);
+
+        (await admin.PostAsJsonAsync($"/articles/{article.Id}/pending-edit/approve", new { revisionNumber = 3 }))
+            .StatusCode.Should().Be(HttpStatusCode.OK);
+        (await ReadEditCountAsync(reader, article.Slug!)).Should().Be(2);
+    }
+
+    [Fact]
     public async Task GivenAnAuthor_WhenApprovingAnEdit_ThenReturnsForbidden()
     {
         var (author, _) = await RoleClients.CreateAsync(_factory, UserRole.Author);
@@ -158,6 +195,9 @@ public sealed class PublishedEditReviewEndpointTests : IClassFixture<MktbaApiFac
 
     private static async Task<List<ReviewQueueItemDto>> QueueAsync(HttpClient admin)
         => (await admin.GetFromJsonAsync<List<ReviewQueueItemDto>>("/articles/review-queue", ApiJson.Options))!;
+
+    private static async Task<int?> ReadEditCountAsync(HttpClient reader, string slug)
+        => (await reader.GetFromJsonAsync<ArticleContentDto>($"/articles/by-slug/{slug}/content", ApiJson.Options))!.EditCount;
 
     private static async Task<string> ReadTextAsync(HttpClient reader, string slug)
     {

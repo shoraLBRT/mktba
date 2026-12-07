@@ -1,5 +1,5 @@
 import { Fragment } from 'react';
-import { ArrowLeft, ArrowRight, Flag, Printer } from 'lucide-react';
+import { ArrowLeft, ArrowRight, Flag, Link as LinkIcon } from 'lucide-react';
 import { Link } from 'react-router';
 import { formatMessage } from '../../localization';
 import { useLocale, useLocalizedPath } from '../../localization/hooks';
@@ -53,9 +53,8 @@ const adjacentTitleClass = 'text-[14px] font-medium text-[var(--color-brand-fore
  * articles that mention this one (O-11) and the
  * previous / next article by the tree, then the link to report an error in the article. A block
  * with nothing to show is left out; the error report is always there. Each source lists the places
- * it is cited from as links back to those paragraphs. Beside the error report, a button opens the
- * browser's print dialog (R-19); the print version itself is CSS (`index.css`), and on paper only the
- * sources remain of this block.
+ * it is cited from as links back to those paragraphs. On paper
+ * (R-19, `index.css`) only the sources remain of this block.
  * The related block repeats the right sidebar's one, which only wide screens have, so it is
  * hidden from `xl` up.
  */
@@ -126,6 +125,7 @@ export const ArticleFooter = ({ sources, childArticles, relatedArticles, mention
           <ul className={listClass}>
             {block.articles.map((article) => (
               <li key={article.id}>
+                {block.id === 'related' && <LinkIcon size={13} aria-hidden="true" className="me-1.5 inline-block text-[var(--color-brand-forest)]" />}
                 <Link to={localize(articleHref(article.slug))} className={linkClass}>{article.title}</Link>
               </li>
             ))}
@@ -162,24 +162,14 @@ export const ArticleFooter = ({ sources, childArticles, relatedArticles, mention
         </nav>
       )}
 
-      <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3 print:hidden">
-        <p className="m-0 flex flex-wrap items-center gap-x-2 gap-y-1 text-[14px] text-[var(--color-ink-muted)]" data-testid="article-report-error">
-          {t.reportErrorPrompt}
-          {' '}
-          <Link to={errorReportHref} className={`inline-flex items-center gap-1.5 ${linkClass}`}>
-            <Flag size={13} aria-hidden="true" />
-            {t.reportError}
-          </Link>
-        </p>
-        <button
-          type="button"
-          onClick={() => window.print()}
-          className="inline-flex items-center gap-1.5 rounded-lg border border-[var(--color-border-soft)] px-3 py-1.5 text-[13px] text-[var(--color-ink-default)] transition-colors hover:border-[var(--color-brand-forest)] hover:text-[var(--color-brand-forest)]"
-        >
-          <Printer size={13} aria-hidden="true" />
-          {t.print}
-        </button>
-      </div>
+      <p className="m-0 flex flex-wrap items-center gap-x-2 gap-y-1 text-[14px] text-[var(--color-ink-muted)] print:hidden" data-testid="article-report-error">
+        {t.reportErrorPrompt}
+        {' '}
+        <Link to={errorReportHref} className={`inline-flex items-center gap-1.5 ${linkClass}`}>
+          <Flag size={13} aria-hidden="true" />
+          {t.reportError}
+        </Link>
+      </p>
     </footer>
   );
 };

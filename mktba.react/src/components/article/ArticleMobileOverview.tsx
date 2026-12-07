@@ -1,37 +1,39 @@
 import { ChevronDown } from 'lucide-react';
 import { METRIKA_GOALS, trackGoal } from '../../analytics/metrika';
 import { useLocale } from '../../localization/hooks';
+import { hasArticleInfo, type ArticleInfoData } from '../../shared/articleInfo';
 import type { ArticleTagDto } from '../../shared/types/ApiTypes';
+import { ArticleInfo } from './ArticleInfo';
 import type { TocItem } from './ArticleRightSidebar';
 import { ArticleTagList } from './ArticleTagList';
 
 type ArticleMobileOverviewProps = {
   tocItems: TocItem[];
-  summary?: string;
+  info?: ArticleInfoData;
   tags?: ArticleTagDto[];
 };
 
 const captionClass = 'mb-1.5 text-[10px] font-bold uppercase tracking-[0.08em] text-[var(--color-ink-subtle)]';
 
 /**
- * The right sidebar's table of contents, summary and tags for screens below `xl`, where the sidebar
+ * The right sidebar's table of contents, tags and «Информация» for screens below `xl`, where the sidebar
  * is hidden (R-11, #47): one collapsed `<details>` under the article header. It is plain HTML, so it
  * is in the server HTML and opens before hydration; from `xl` up it is hidden by CSS. Related articles
  * are not here: below `xl` the article footer lists them.
  */
-export const ArticleMobileOverview = ({ tocItems, summary, tags }: ArticleMobileOverviewProps) => {
+export const ArticleMobileOverview = ({ tocItems, info, tags }: ArticleMobileOverviewProps) => {
   const locale = useLocale();
   const t = locale.articleMobileOverview;
   const sidebarText = locale.articleRightSidebar;
   const hasToc = tocItems.length > 0;
-  const hasSummary = Boolean(summary?.trim());
+  const hasInfo = info !== undefined && hasArticleInfo(info);
   const hasTags = Boolean(tags && tags.length > 0);
 
-  if (!hasToc && !hasSummary && !hasTags) {
+  if (!hasToc && !hasInfo && !hasTags) {
     return null;
   }
 
-  const title = hasToc && (hasSummary || hasTags) ? t.contentsAndSummary : hasToc ? t.contents : t.summary;
+  const title = hasToc && (hasInfo || hasTags) ? t.contentsAndInformation : hasToc ? t.contents : t.information;
 
   return (
     <details
@@ -63,17 +65,17 @@ export const ArticleMobileOverview = ({ tocItems, summary, tags }: ArticleMobile
           </nav>
         )}
 
-        {hasSummary && (
-          <div>
-            <p className={captionClass}>{sidebarText.summaryTitle}</p>
-            <p className="m-0 text-[13px] leading-5 text-[var(--color-ink-default)]">{summary}</p>
-          </div>
-        )}
-
         {hasTags && (
           <div>
             <p className={captionClass}>{sidebarText.tagsTitle}</p>
             <ArticleTagList tags={tags!} label={sidebarText.tagsTitle} />
+          </div>
+        )}
+
+        {hasInfo && (
+          <div>
+            <p className={captionClass}>{locale.articleInfo.title}</p>
+            <ArticleInfo {...info} className="space-y-1.5 text-[13px] leading-5" />
           </div>
         )}
       </div>

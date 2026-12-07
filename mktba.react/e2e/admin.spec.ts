@@ -190,7 +190,7 @@ test('a new article is a draft hidden from readers until it is published', async
   await reader.goto(`/${slug}`);
   await expect(reader.getByRole('heading', { name: title, level: 1 })).toBeVisible();
   await expect(reader.getByText('Текст черновика.')).toBeVisible();
-  await expect(reader.getByTestId('article-dates')).toContainText('Опубликовано');
+  await expect(reader.getByTestId('article-sidebar-info')).toContainText('Опубликовано:');
   await reader.close();
 });
 

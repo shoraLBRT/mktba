@@ -96,10 +96,6 @@
     "updatedOn": "Updated {date}",
     "breadcrumbs": "Path to the article",
     "breadcrumbsHome": "Home",
-    "readingTime": "{minutes} min read",
-    "readingTimeLabel": "Reading time: about {minutes} min",
-    "author": "Author:",
-    "authors": "Authors:",
     "headingLink": "Link to the section “{title}”",
     "paragraphComment": "Comment on paragraph {number}",
     "paragraphComments": "Comment on paragraph {number}; comments on it: {count}",
@@ -133,7 +129,6 @@
     "backToTop": "Back to top",
     "reportError": "Report an error",
     "reportErrorPrompt": "Found an error or an inaccuracy in the article?",
-    "print": "Print",
     "verification": {
       "title": "Checked by scholars",
       "mark": "Checked by scholars",
@@ -156,14 +151,24 @@
   },
   "articleRightSidebar": {
     "onThisPage": "On this page",
-    "summaryTitle": "Summary",
     "tagsTitle": "Tags",
     "relatedArticles": "Related articles"
   },
+  "articleInfo": {
+    "title": "Information",
+    "section": "Section:",
+    "author": "Author:",
+    "authors": "Authors:",
+    "published": "Published:",
+    "updated": "Updated:",
+    "edits": "Number of edits:",
+    "readingTime": "Reading time:",
+    "readingMinutes": "about {minutes} min"
+  },
   "articleMobileOverview": {
-    "contentsAndSummary": "Contents and summary",
+    "contentsAndInformation": "Contents and information",
     "contents": "Contents",
-    "summary": "Summary"
+    "information": "Information"
   },
   "articleInfobox": {
     "defaultTitle": "Overview",

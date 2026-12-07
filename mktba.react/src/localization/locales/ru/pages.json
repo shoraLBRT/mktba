@@ -93,10 +93,6 @@
     "updatedOn": "Обновлено {date}",
     "breadcrumbs": "Путь к статье",
     "breadcrumbsHome": "Главная",
-    "readingTime": "{minutes} мин чтения",
-    "readingTimeLabel": "Время чтения: около {minutes} мин",
-    "author": "Автор:",
-    "authors": "Авторы:",
     "headingLink": "Ссылка на раздел «{title}»",
     "paragraphComment": "Комментировать абзац {number}",
     "paragraphComments": "Комментировать абзац {number}; комментариев к нему: {count}",
@@ -127,7 +123,6 @@
     "backToTop": "Наверх",
     "reportError": "Сообщить об ошибке",
     "reportErrorPrompt": "Нашли ошибку или неточность в статье?",
-    "print": "Распечатать",
     "verification": {
       "title": "Проверка учёными",
       "mark": "Проверено учёными",
@@ -150,14 +145,24 @@
   },
   "articleRightSidebar": {
     "onThisPage": "На этой странице",
-    "summaryTitle": "Краткое описание",
     "tagsTitle": "Теги",
     "relatedArticles": "Связанные статьи"
   },
+  "articleInfo": {
+    "title": "Информация",
+    "section": "Раздел:",
+    "author": "Автор:",
+    "authors": "Авторы:",
+    "published": "Опубликовано:",
+    "updated": "Обновлено:",
+    "edits": "Число правок:",
+    "readingTime": "Время чтения:",
+    "readingMinutes": "около {minutes} мин"
+  },
   "articleMobileOverview": {
-    "contentsAndSummary": "Содержание и описание",
+    "contentsAndInformation": "Содержание и информация",
     "contents": "Содержание",
-    "summary": "Описание"
+    "information": "Информация"
   },
   "articleInfobox": {
     "defaultTitle": "Обзор",
