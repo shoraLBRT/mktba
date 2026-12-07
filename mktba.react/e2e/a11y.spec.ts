@@ -68,6 +68,64 @@ test('an article with opinion tabs meets WCAG 2.1 AA in both themes and widths',
   expect(await seriousViolations(page)).toEqual([]);
 });
 
+/** The WCAG contrast of two opaque computed colours, `rgb(r, g, b)`. */
+const contrast = (first: string, second: string): number => {
+  const luminance = (color: string) => {
+    const [r, g, b] = color.match(/^rgb\((\d+), (\d+), (\d+)\)$/)!.slice(1).map((channel) => {
+      const value = Number(channel) / 255;
+      return value <= 0.04045 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4;
+    });
+    return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+  };
+  const [lighter, darker] = [luminance(first), luminance(second)].sort((a, b) => b - a);
+  return (lighter + 0.05) / (darker + 0.05);
+};
+
+// axe cannot judge this header: the paragraphs of the text (on a phone, the button that opens the
+// card) are boxes over the card, so axe reports its contrast as incomplete (`bgOverlap`), never as a
+// violation, and the scan above passes whatever the colours are.
+test('the infobox header is readable in both themes and widths and on paper (#383)', async ({ page }) => {
+  // The page code is a string: the e2e project has no DOM types.
+  const measure = async () => {
+    const { fill, texts } = await page.evaluate(`(() => {
+      const header = document.querySelector('[data-testid="infobox-header"]');
+      return {
+        fill: getComputedStyle(header).backgroundColor,
+        texts: [...header.querySelectorAll('p, button')]
+          .filter((element) => element.getClientRects().length > 0)
+          .map((element) => ({ tag: element.tagName, color: getComputedStyle(element).color })),
+      };
+    })()`) as { fill: string; texts: { tag: string; color: string }[] };
+    return texts.map(({ tag, color }) => ({ tag, onFill: contrast(color, fill), onPaper: contrast(color, 'rgb(255, 255, 255)') }));
+  };
+
+  for (const [profile, viewport] of WIDTHS) {
+    await page.setViewportSize(viewport);
+    for (const theme of THEMES) {
+      const where = `${profile} ${theme}`;
+      await page.context().addCookies([{ name: 'mktba.theme', value: theme, url: String(test.info().project.use.baseURL) }]);
+      // Not with reduced motion: its near-zero transitions keep the screen's colours for a frame after the switch to print.
+      await page.emulateMedia({ media: 'screen', colorScheme: theme });
+      await gotoHydrated(page, '/salat');
+      await expect(page.locator('html'), where).toHaveAttribute('data-theme', theme);
+      const onScreen = await measure();
+      // The title, the subtitle and, on a phone, the button that opens the card.
+      expect(onScreen.map(({ tag }) => tag), where).toEqual(profile === 'mobile' ? ['P', 'P', 'BUTTON'] : ['P', 'P']);
+      for (const { tag, onFill } of onScreen) {
+        expect.soft(onFill, `${where} ${tag}`).toBeGreaterThanOrEqual(4.5);
+      }
+
+      // Browsers leave backgrounds out of a print by default: the text must read with and without the fill.
+      await page.emulateMedia({ media: 'print' });
+      const printed = await measure();
+      expect(printed.map(({ tag }) => tag), where).toEqual(['P', 'P']);
+      for (const { onFill, onPaper } of printed) {
+        expect.soft(Math.min(onFill, onPaper), `${where} print`).toBeGreaterThanOrEqual(4.5);
+      }
+    }
+  }
+});
+
 test('an opinion shared by several schools meets WCAG 2.1 AA in both themes and widths (R-24)', async ({ page, request }) => {
   const schools = await (await request.get(`${API_URL}/schools/system`)).json() as { id: number; slug: string }[];
   const schoolIds = (...slugs: string[]) => schools.filter((school) => slugs.includes(school.slug)).map((school) => school.id);
