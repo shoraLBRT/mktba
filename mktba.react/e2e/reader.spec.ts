@@ -435,12 +435,15 @@ test('the table of contents follows the scroll, headings and paragraphs have lin
   await expect.poll(() => page.evaluate<number>('window.scrollY')).toBe(0);
   await expect(page.getByRole('button', { name: 'Наверх' })).toBeHidden();
 
-  // A heading and a paragraph each carry a link to themselves.
+  // A heading carries a link to itself.
   await page.getByRole('link', { name: 'Ссылка на раздел «Общий раздел»' }).click();
   await expect(page).toHaveURL(/#obshchiy-razdel$/);
   await expect(page.getByRole('heading', { name: 'Общий раздел', exact: true })).toBeInViewport();
-  await page.getByRole('link', { name: 'Ссылка на абзац 1' }).click();
-  await expect(page).toHaveURL(/#p-\d+$/);
+  // A paragraph shows no link of its own (R-21, #369), but its anchor still opens it.
+  await expect(page.locator('[data-paragraph]').getByText('¶')).toHaveCount(0);
+  const introId = await page.locator('[data-paragraph]').first().getAttribute('id');
+  expect(introId).toMatch(/^p-\d+$/);
+  await page.goto(`${path}#${introId}`);
   await expect(page.getByText('Вступление без заголовка.')).toBeInViewport();
 
   const { violations } = await new AxeBuilder({ page }).analyze();

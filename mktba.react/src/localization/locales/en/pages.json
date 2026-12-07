@@ -101,7 +101,6 @@
     "author": "Author:",
     "authors": "Authors:",
     "headingLink": "Link to the section “{title}”",
-    "paragraphLink": "Link to paragraph {number}",
     "paragraphComment": "Comment on paragraph {number}",
     "paragraphComments": "Comment on paragraph {number}; comments on it: {count}",
     "paragraphReport": "Report an error in paragraph {number}",

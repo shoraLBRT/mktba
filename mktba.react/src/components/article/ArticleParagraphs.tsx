@@ -80,23 +80,13 @@ export const ArticleParagraphList = ({ paragraphs, outline, onSelect, onComment,
   }
 
   return paragraphs.map((paragraph, index) => {
-    const { anchorId, headingAnchors, startsWithHeading } = outline[index];
-    // A paragraph that opens with a heading is linked through the heading's own anchor.
+    const { anchorId, headingAnchors } = outline[index];
     // The margin buttons appear without a transition: a scroll moves paragraphs under a still pointer, and
     // every fade would cost a style recalculation per frame (#365). `isolate` keeps their stacking context, so
     // the change of opacity costs no layout either.
-    const paragraphLink = startsWithHeading ? null : (
-      <a
-        href={`#${anchorId}`}
-        aria-label={locale.articlePage.paragraphLink.replace('{number}', String(index + 1))}
-        className={`absolute isolate -inset-s-6 ${paragraph.hasAlternatives ? 'top-4' : 'top-1'} hidden h-6 w-6 items-center justify-center rounded text-[13px] text-[var(--color-ink-muted)] no-underline opacity-0 hover:text-[var(--color-brand-forest)] focus-visible:opacity-100 group-hover/paragraph:opacity-100 sm:flex print:hidden!`}
-      >
-        <span aria-hidden="true">¶</span>
-      </a>
-    );
     const commentCount = commentCounts?.get(paragraph.paragraphId) ?? 0;
     const number = String(index + 1);
-    // C-03 (#129): in the other margin, shown like the link — and always once the paragraph has comments.
+    // C-03 (#129): in the end margin, shown on hover and focus — and always once the paragraph has comments.
     const commentButton = onComment ? (
       <button
         type="button"
@@ -128,7 +118,6 @@ export const ArticleParagraphList = ({ paragraphs, outline, onSelect, onComment,
     if (!paragraph.hasAlternatives) {
       return (
         <section key={paragraph.paragraphId} id={anchorId} data-paragraph={paragraph.paragraphId} className="group/paragraph relative scroll-mt-24 py-0.5">
-          {paragraphLink}
           {commentButton}
           {reportLink}
           <div className="article-markdown text-[14.5px] leading-8 text-[var(--color-ink-default)]">
@@ -144,7 +133,6 @@ export const ArticleParagraphList = ({ paragraphs, outline, onSelect, onComment,
 
     return (
       <div key={paragraph.paragraphId} id={anchorId} data-paragraph={paragraph.paragraphId} data-paragraph-id={paragraph.paragraphId} className="group/paragraph relative scroll-mt-24">
-        {paragraphLink}
         {commentButton}
         {reportLink}
         <VersionedParagraphBlock

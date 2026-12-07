@@ -16,8 +16,6 @@ export type OutlineParagraph = {
   anchorId: string;
   /** The headings of the shown text, in order. */
   headings: OutlineHeading[];
-  /** The text opens with a heading, so the heading's own link also marks the paragraph's start. */
-  startsWithHeading: boolean;
 };
 
 /** The id of the block above the first paragraph (infobox); the outline's first entry. */
@@ -58,12 +56,9 @@ export const buildArticleOutline = (
     return id;
   };
 
-  return paragraphs.map((paragraph) => {
-    const { headings, startsWithHeading } = parseMarkdownHeadings(paragraph.content);
-    return {
-      anchorId: paragraphAnchorId(paragraph.paragraphId),
-      headings: headings.map((heading) => ({ ...heading, id: uniqueId(headingSlug(heading.text)) })),
-      startsWithHeading,
-    };
-  });
+  return paragraphs.map((paragraph) => ({
+    anchorId: paragraphAnchorId(paragraph.paragraphId),
+    headings: parseMarkdownHeadings(paragraph.content)
+      .map((heading) => ({ ...heading, id: uniqueId(headingSlug(heading.text)) })),
+  }));
 };

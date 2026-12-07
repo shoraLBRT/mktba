@@ -54,23 +54,18 @@ const plainText = (node: MarkdownNode): string =>
   node.value ?? node.alt ?? node.children?.map(plainText).join('') ?? '';
 
 /**
- * The headings of a markdown text, in the order and at the levels `MarkdownContent` renders them,
- * and whether the text opens with one. Parsed with the renderer's own syntax (GFM), so a `#` line
- * inside a code block is not a heading here either.
+ * The headings of a markdown text, in the order and at the levels `MarkdownContent` renders them.
+ * Parsed with the renderer's own syntax (GFM), so a `#` line inside a code block is not a heading
+ * here either.
  */
-export const parseMarkdownHeadings = (
-  content: string,
-): { headings: MarkdownHeading[]; startsWithHeading: boolean } => {
+export const parseMarkdownHeadings = (content: string): MarkdownHeading[] => {
   const tree = fromMarkdown(content, {
     extensions: [gfm()],
     mdastExtensions: [gfmFromMarkdown()],
   }) as MarkdownNode;
   nestHeadings(tree);
-  return {
-    headings: collectHeadings(tree).map((heading) => ({
-      depth: heading.depth ?? 2,
-      text: plainText(heading).replace(/\s+/g, ' ').trim(),
-    })),
-    startsWithHeading: tree.children?.[0]?.type === 'heading',
-  };
+  return collectHeadings(tree).map((heading) => ({
+    depth: heading.depth ?? 2,
+    text: plainText(heading).replace(/\s+/g, ' ').trim(),
+  }));
 };
