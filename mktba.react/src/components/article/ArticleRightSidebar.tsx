@@ -56,7 +56,8 @@ export const ArticleRightSidebar = ({ tocItems, summary, tags, relatedLinks }: A
 
   return (
     <aside className="print:hidden! hidden xl:sticky xl:top-[var(--layout-header-height)] xl:block xl:h-[calc(100vh-var(--layout-header-height))] xl:w-[220px] xl:shrink-0 xl:overflow-hidden">
-      <div className="h-full overflow-y-auto px-4 py-4">
+      {/* The bottom padding lets the last entries scroll clear of the floating mazhab button. */}
+      <div className="h-full overflow-y-auto px-4 pt-4 pb-20">
         {hasToc && (
           <div className={blockClass}>
             <p className="mb-2 text-[10px] font-bold uppercase tracking-[0.08em] text-[var(--color-ink-subtle)]">

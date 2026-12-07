@@ -74,19 +74,12 @@
     "title": "Choose your default madhab:",
     "placeholder": "No madhab selected",
     "noPreference": "No preference",
-    "about": "About the madhabs",
     "hint": "A madhab is a school of Islamic law. Choose yours, and articles will show its opinions right away.",
     "hintClose": "Close the tip",
     "copyLink": "Copy a link with this madhab",
     "linkCopied": "Link copied",
     "linkCopyFailed": "Could not copy the link",
-    "aboutIntro": "A madhab is a school of Islamic law. The four Sunni schools agree on the foundations of the creed and differ on particular legal questions. The madhab you choose decides whose opinion articles show first.",
-    "descriptions": {
-      "hanafi": "Abu Hanifa (699–767), Kufa. The most widespread school: Turkey, Central Asia, the Volga region, the Caucasus, India.",
-      "maliki": "Malik ibn Anas (711–795), Medina. North and West Africa.",
-      "shafii": "Al-Shafi'i (767–820). Egypt, Southeast Asia, Dagestan, Chechnya.",
-      "hanbali": "Ahmad ibn Hanbal (780–855). The Arabian Peninsula."
-    }
+    "description": "A madhab is a school of law in Islamic fiqh. All Sunnis recognise the four Sunni madhabs. They differ in details, not in the foundations."
   },
   "sidebar": {
     "loadError": "Could not load the navigation",

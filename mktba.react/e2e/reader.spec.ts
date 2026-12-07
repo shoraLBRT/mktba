@@ -1,5 +1,5 @@
 import AxeBuilder from '@axe-core/playwright';
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Locator, type Page } from '@playwright/test';
 import { adminCredentials, API_URL, declineAnalytics, gotoHydrated, publishArticle } from './helpers';
 
 test.beforeEach(async ({ page }) => {
@@ -41,18 +41,62 @@ test('choosing a mazhab switches the shown opinions and is remembered', async ({
   ).toHaveAttribute('aria-selected', 'true');
 });
 
-test('the mazhab picker sits in the header and explains itself once on the first visit (R-03)', async ({ page }) => {
+test('the mazhab picker floats in the bottom corner and explains itself once on the first visit (R-03, R-23)', async ({ page }) => {
   await page.goto('/salat');
-  const hint = page.getByRole('banner').getByRole('note');
+  const picker = page.getByTestId('mazhab-bar');
+  const hint = picker.getByRole('note');
   await expect(hint).toContainText('Мазхаб — школа исламского права');
-  await expect(page.getByRole('banner').getByRole('button', { name: 'Мазхаб не выбран' })).toBeVisible();
+  await expect(picker.getByRole('button', { name: 'Мазхаб не выбран' })).toBeVisible();
+  await expect(page.getByRole('banner').getByRole('button', { name: 'Мазхаб не выбран' })).toHaveCount(0);
 
   await hint.getByRole('button', { name: 'Закрыть подсказку' }).click();
   await expect(hint).toBeHidden();
 
   await page.reload();
-  await expect(page.getByRole('banner').getByRole('button', { name: 'Мазхаб не выбран' })).toBeVisible();
+  await expect(picker.getByRole('button', { name: 'Мазхаб не выбран' })).toBeVisible();
   await expect(page.getByRole('note')).toHaveCount(0);
+});
+
+test('the floating mazhab button covers neither the other floating buttons nor the footer links, and works from the keyboard (R-23)', async ({ page, request }) => {
+  const article = await publishArticle(request, `Плавающая ${Date.now()}`, [
+    { order: 1, opinions: [{ content: 'Текст для прокрутки. '.repeat(900), isDefault: true, schoolIds: [] }] },
+  ]);
+  await page.addInitScript(() => localStorage.setItem('mktba.mazhabHintSeen', '1'));
+  const button = page.getByTestId('mazhab-bar').getByRole('button').first();
+  const overlaps = async (other: Locator) => {
+    const a = (await button.boundingBox())!;
+    const b = (await other.boundingBox())!;
+    return a.x < b.x + b.width && b.x < a.x + a.width && a.y < b.y + b.height && b.y < a.y + a.height;
+  };
+
+  for (const width of [768, 1024, 1440]) {
+    const where = `at ${width}`;
+    await page.setViewportSize({ width, height: 800 });
+    await gotoHydrated(page, `/${article.slug}`);
+    const box = (await button.boundingBox())!;
+    expect(box.x + box.width, where).toBeGreaterThan(width - 40);
+    expect(box.y + box.height, where).toBeCloseTo(780, 0);
+
+    await page.evaluate('window.scrollTo(0, document.documentElement.scrollHeight)');
+    const toTop = page.getByRole('button', { name: 'Наверх' });
+    await expect(toTop).toBeVisible();
+    expect(await overlaps(toTop), where).toBe(false);
+    for (const link of await page.getByTestId('site-footer').locator('a, button').all()) {
+      expect(await overlaps(link), where).toBe(false);
+    }
+  }
+
+  // The panel opens upward; Tab leads into it, Escape closes it and returns the focus.
+  await button.focus();
+  await page.keyboard.press('Enter');
+  const panel = page.getByRole('group', { name: 'Выберите мазхаб по умолчанию:' });
+  const panelBox = (await panel.boundingBox())!;
+  expect(panelBox.y + panelBox.height).toBeLessThan((await button.boundingBox())!.y);
+  await page.keyboard.press('Tab');
+  await expect(panel.getByRole('button').first()).toBeFocused();
+  await page.keyboard.press('Escape');
+  await expect(panel).toBeHidden();
+  await expect(button).toBeFocused();
 });
 
 test('a link with a mazhab opens the article with it and leaves the reader their own choice (R-03)', async ({ page, context }) => {
@@ -73,7 +117,7 @@ test('a link with a mazhab opens the article with it and leaves the reader their
 
   const firstSlot = page.getByRole('tablist', { name: 'Мазхабы:' }).first();
   await expect(firstSlot.getByRole('tab', { name: /^Шаф, Шафииты.*ваш мазхаб$/ })).toHaveAttribute('aria-selected', 'true');
-  await expect(page.getByRole('banner').getByRole('button', { name: 'Шафиитский мазхаб' })).toBeVisible();
+  await expect(page.getByTestId('mazhab-bar').getByRole('button', { name: 'Шафиитский мазхаб' })).toBeVisible();
   expect(await page.evaluate(() => localStorage.getItem('mktba.mazhab'))).toBe(saved);
 
   // Choosing by hand saves the choice and drops the parameter.
@@ -646,11 +690,12 @@ test('on a phone the header keeps the brand and the search, the contents open fr
   await expect(page).toHaveURL(new RegExp(`${path}#usloviya$`));
   expect(await page.evaluate<boolean>('document.documentElement.scrollWidth <= window.innerWidth')).toBe(true);
 
-  // On a wide screen the right sidebar takes over and the picker is back in the header row.
+  // On a wide screen the right sidebar takes over and the picker is a floating button in the bottom corner (R-23).
   await page.setViewportSize({ width: 1440, height: 900 });
   await expect(overview).toBeHidden();
   const wideBox = (await page.getByTestId('mazhab-bar').getByRole('button', { name: /Шафиитский мазхаб/ }).boundingBox())!;
-  expect(wideBox.y).toBeLessThan(48);
+  expect(wideBox.x).toBeGreaterThan(1440 - 240);
+  expect(wideBox.y + wideBox.height).toBeCloseTo(880, 0);
 });
 
 test('the print version keeps the article, the active opinion and the facts and drops the site around them (R-19)', async ({ page, request }) => {
@@ -688,7 +733,7 @@ test('the print version keeps the article, the active opinion and the facts and 
     await page.emulateMedia({ media: 'print' });
     const where = `at ${width}`;
     await expect(page.getByRole('heading', { name: /^Печать \d+$/, level: 1 }), where).toBeVisible();
-    // The chrome is gone: header with the mazhab picker, the tree, the site footer, the article's buttons.
+    // The chrome is gone: header, the mazhab picker, the tree, the site footer, the article's buttons.
     for (const chrome of [
       page.locator('header'),
       page.getByTestId('mazhab-bar'),
