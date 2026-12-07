@@ -7,6 +7,7 @@ import type { Language } from '../localization/language';
 import { SEO_DESCRIPTION_MAX_LENGTH } from './seo';
 import { authorHref } from './slug';
 
+export { authorInitial } from './authorInitial';
 export { authorHref };
 
 /** URL parameter with the page of the article list; page 1 has none. */
@@ -31,10 +32,6 @@ export const authorQueryKey = (slug: string) => [APP_CONSTANTS.QUERY_KEYS.AUTHOR
 /** One page of the author's articles in a language: the page's (I-06, #110); the profile has none. */
 export const authorArticlesQueryKey = (slug: string, page: number, language: Language) =>
   [APP_CONSTANTS.QUERY_KEYS.AUTHOR_ARTICLES, language, slug, page] as const;
-
-/** The letter shown in place of a missing or broken avatar. */
-export const authorInitial = (displayName: string): string =>
-  Array.from(displayName.trim())[0]?.toLocaleUpperCase('ru-RU') ?? '';
 
 /**
  * The page's meta description: the author's own text on one line, cut on a word boundary, or

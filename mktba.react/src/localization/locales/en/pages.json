@@ -130,22 +130,28 @@
     "reportError": "Report an error",
     "reportErrorPrompt": "Found an error or an inaccuracy in the article?",
     "verification": {
-      "title": "Checked by scholars",
+      "title": "Scholars' review",
+      "confirmedTitle": "Confirmed by scholars",
       "mark": "Checked by scholars",
       "markTitle": "Scholars confirmed the current version of the article, and none of them found errors in it",
       "confirmed": { "one": "confirmed by {count} scholar", "other": "confirmed by {count} scholars" },
       "errors": { "one": "errors found by {count} scholar", "other": "errors found by {count} scholars" },
       "previous": { "one": "{count} mark for a previous version", "other": "{count} marks for a previous version" },
       "partsDivider": " · ",
-      "wholeArticle": "Whole article",
-      "mazhab": "Madhab: {mazhab}",
       "scholar": "Scholar",
+      "loadError": "Could not open the list of scholars. Please try again.",
+      "dialog": {
+        "close": "Close",
+        "mazhab": "Madhab",
+        "noMazhab": "no madhab",
+        "verdict": "Verdict",
+        "date": "Date"
+      },
       "verdicts": {
         "Confirmed": "confirmed",
-        "ConfirmedWithRemarks": "confirmed with remarks",
-        "HasErrors": "has errors"
+        "ConfirmedWithRemarks": "confirmed, with remarks",
+        "HasErrors": "found errors"
       },
-      "revision": "revision {number}",
       "previousVersion": "for a previous version"
     }
   },

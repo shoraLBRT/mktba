@@ -1,10 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { groupMarksByMazhab, reviewersOf, summarizeMarks } from './articleVerification';
+import { confirmationsOf, reviewersOf, summarizeMarks } from './articleVerification';
 import type { ArticleVerificationMarkDto } from './types/ApiTypes';
 
 const mark = (overrides: Partial<ArticleVerificationMarkDto>): ArticleVerificationMarkDto => ({
   scholarName: null,
   scholarSlug: null,
+  scholarAvatarUrl: null,
   verdict: 'Confirmed',
   mazhab: null,
   revisionNumber: 2,
@@ -53,18 +54,15 @@ describe('articleVerification', () => {
     expect(summary).toEqual({ confirmed: 0, errors: 1, previous: 0 });
   });
 
-  it('given marks of several scopes, when grouped, then the whole article comes first and the madhabs in the given order', () => {
-    const groups = groupMarksByMazhab(
-      [mark({ mazhab: 'shafii' }), mark({ mazhab: 'unknown' }), mark({}), mark({ mazhab: 'hanafi' }), mark({ mazhab: 'shafii', revisionNumber: 1 })],
-      ['hanafi', 'maliki', 'shafii', 'hanbali'],
-    );
+  it('given every kind of mark, when the confirmations are taken, then errors and stale marks are left out', () => {
+    const confirmed = mark({ scholarName: 'Абдулла' });
+    const withRemarks = mark({ scholarName: 'Юсуф', verdict: 'ConfirmedWithRemarks' });
 
-    expect(groups.map((group) => [group.mazhab, group.marks.length])).toEqual([
-      [null, 1],
-      ['hanafi', 1],
-      ['shafii', 2],
-      ['unknown', 1],
-    ]);
-    expect(groups[2].marks.map((item) => item.revisionNumber)).toEqual([2, 1]);
+    expect(confirmationsOf([
+      confirmed,
+      mark({ verdict: 'HasErrors' }),
+      mark({ isCurrent: false, isLatestRevision: false }),
+      withRemarks,
+    ])).toEqual([confirmed, withRemarks]);
   });
 });

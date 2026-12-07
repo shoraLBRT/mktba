@@ -11124,6 +11124,10 @@
             "type": "string",
             "nullable": true
           },
+          "scholarAvatarUrl": {
+            "type": "string",
+            "nullable": true
+          },
           "verdict": {
             "$ref": "#/components/schemas/ArticleReviewVerdict"
           },

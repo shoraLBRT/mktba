@@ -142,6 +142,7 @@ public sealed record ArticleVerificationDto(int? LatestRevisionNumber, IReadOnly
 /// The slug of the author page <c>/authors/{slug}</c> when it answers now (the scholar is credited on
 /// a Published article); null otherwise, so the name is not a link.
 /// </param>
+/// <param name="ScholarAvatarUrl">The profile's picture (V-10, #368), only together with <paramref name="ScholarName"/>; null when there is none.</param>
 /// <param name="Mazhab">The slug of the canonical school whose readers' version was reviewed; null for the whole article.</param>
 /// <param name="RevisionNumber">The revision the mark belongs to (D5, #115).</param>
 /// <param name="ReviewedAt">When the verdict was last given (UTC).</param>
@@ -155,6 +156,7 @@ public sealed record ArticleVerificationDto(int? LatestRevisionNumber, IReadOnly
 public sealed record ArticleVerificationMarkDto(
     string? ScholarName,
     string? ScholarSlug,
+    string? ScholarAvatarUrl,
     ArticleReviewVerdict Verdict,
     string? Mazhab,
     int RevisionNumber,

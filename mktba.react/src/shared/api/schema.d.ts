@@ -9562,6 +9562,7 @@ export interface components {
         ArticleVerificationMarkDto: {
             scholarName?: string | null;
             scholarSlug?: string | null;
+            scholarAvatarUrl?: string | null;
             verdict: components["schemas"]["ArticleReviewVerdict"];
             mazhab?: string | null;
             /** Format: int32 */
