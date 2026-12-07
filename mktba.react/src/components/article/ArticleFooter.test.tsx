@@ -24,6 +24,7 @@ describe('ArticleFooter', () => {
 
     expect(screen.queryByRole('heading')).toBeNull();
     expect(screen.queryByRole('navigation')).toBeNull();
+    expect(screen.queryByTestId('article-navigation')).toBeNull();
     expect(screen.getByRole('link', { name: 'Сообщить об ошибке' }).getAttribute('href'))
       .toBe('/feedback?type=article-error&article=7');
   });
@@ -51,6 +52,27 @@ describe('ArticleFooter', () => {
     // E-09 (#145): the table of contents and the text's footnote markers lead to the block and its entries.
     expect(block.id).toBe('article-sources');
     expect(within(block).getAllByRole('listitem').map((item) => item.id)).toEqual(['source-1', 'source-2']);
+  });
+
+  it('given every kind of block, when rendered, then the sources stay with the article and the navigation and the actions are groups of the footer (R-22)', () => {
+    renderFooter({
+      sources: [{ source: { id: 2, kind: 'Quran', title: 'Коран' }, citations: [{ paragraphId: 10, locator: null }] }],
+      childArticles: [{ id: 2, slug: 'usloviya', title: 'Условия намаза', hasContent: true }],
+      relatedArticles: [{ id: 7, slug: 'post', title: 'Пост' }],
+      mentionedIn: [{ id: 9, slug: 'safar', title: 'Сафар' }],
+      verification: <p>marks</p>,
+    });
+
+    const footer = screen.getByTestId('article-footer');
+    const navigation = within(footer).getByTestId('article-navigation');
+    const actions = within(footer).getByTestId('article-actions');
+    expect(footer.contains(screen.getByRole('region', { name: 'Источники' }))).toBe(false);
+    expect(within(navigation).getAllByRole('heading', { level: 2 }).map((heading) => heading.textContent))
+      .toEqual(['В этом разделе', 'Связанные статьи', 'Упоминается в']);
+    expect(navigation.className).not.toContain('xl:hidden');
+    expect(within(actions).getByText('marks').tagName).toBe('P');
+    expect(hrefs(actions)).toEqual(['/feedback?type=article-error&article=7']);
+    expect(within(actions).queryByRole('navigation')).toBeNull();
   });
 
   it('given child articles, when rendered, then they are listed in order under a second-level heading', () => {
@@ -87,6 +109,8 @@ describe('ArticleFooter', () => {
     const block = screen.getByRole('navigation', { name: 'Связанные статьи' });
     expect(within(block).getByRole('heading', { level: 2, name: 'Связанные статьи' }).tagName).toBe('H2');
     expect(hrefs(block)).toEqual(['/post']);
+    // Wide screens have them in the sidebar, so the group holding nothing else goes with the block.
+    expect(screen.getByTestId('article-navigation').className).toContain('xl:hidden');
   });
 
   it('given articles mentioning this one, when rendered, then «Упоминается в» links them on every width', () => {
