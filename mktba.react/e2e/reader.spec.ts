@@ -515,6 +515,11 @@ test('the bottom of an article leads to its children and neighbours and stays ac
 
   await page.setViewportSize({ width: 390, height: 844 });
   await gotoHydrated(page, `/${section.slug}`);
+  // R-22 (#370): the navigation group does not print, and the actions leave no rule behind.
+  await page.emulateMedia({ media: 'print' });
+  await expect(page.getByTestId('article-navigation')).toBeHidden();
+  await expect(page.getByTestId('article-actions')).toHaveCSS('border-top-width', '0px');
+  await page.emulateMedia({ media: 'screen' });
   await page.getByRole('navigation', { name: 'В этом разделе' }).getByRole('link', { name: `Глава перехода ${stamp}` }).click();
   await expect(page).toHaveURL(new RegExp(`^[^/]+//[^/]+/${child.slug}$`));
   await expect(page.getByRole('heading', { name: `Глава перехода ${stamp}`, level: 1 })).toBeVisible();
@@ -538,6 +543,7 @@ test('the bottom of an article leads to its children and neighbours and stays ac
   await page.goto(`/${child.slug}`);
   await expect(page.getByRole('navigation', { name: 'Связанные статьи' })).toHaveCount(1);
   await expect(page.getByTestId('article-related')).toBeHidden();
+  await expect(page.getByTestId('article-navigation')).toBeHidden();
 });
 
 test('the navigation tree remembers collapsed sections, opens the path to the current article and follows the arrow keys (R-09)', async ({ page, request }) => {
