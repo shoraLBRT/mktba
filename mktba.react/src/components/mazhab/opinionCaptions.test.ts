@@ -21,19 +21,34 @@ const zahiri: SchoolDto = { id: 9, slug: 'zahiri', name: 'Захириты', sho
 const systemIds = [1, 2, 3, 4];
 
 describe('buildOpinionCaptions', () => {
-  it('given one canonical school, when captioned, then the tab shows its plural name', () => {
+  it('given one canonical school, when captioned, then the tab shows its short name and is named by the plural', () => {
     expect(buildOpinionCaptions([hanafi], systemIds, t)).toEqual({
       label: 'Ханафиты',
+      chips: [{ text: 'Хан', paletteKey: 'hanafi', schoolId: 1 }],
       heading: 'Мнение мазхаба: Ханафитский мазхаб',
     });
   });
 
-  it('given several schools including a custom one, when captioned, then the tab lists every school', () => {
-    expect(buildOpinionCaptions([hanafi, maliki, zahiri], systemIds, t).label).toBe('Ханафиты, Маликиты, Захириты');
+  it('given several schools including a custom one, when captioned, then the tab has a chip for every school', () => {
+    const { label, chips } = buildOpinionCaptions([hanafi, maliki, zahiri], systemIds, t);
+
+    expect(label).toBe('Ханафиты, Маликиты, Захириты');
+    expect(chips).toEqual([
+      { text: 'Хан', paletteKey: 'hanafi', schoolId: 1 },
+      { text: 'Мал', paletteKey: 'maliki', schoolId: 2 },
+      { text: 'Зах', paletteKey: 'neutral', schoolId: 9 },
+    ]);
+  });
+
+  it('given a school without a short name, when captioned, then its chip shows the full one', () => {
+    expect(buildOpinionCaptions([{ ...zahiri, shortName: '' }], systemIds, t).chips[0].text).toBe('Захириты');
   });
 
   it('given no school, when captioned, then the opinion is the common one', () => {
-    expect(buildOpinionCaptions([], systemIds, t).label).toBe('Общее мнение');
+    expect(buildOpinionCaptions([], systemIds, t)).toMatchObject({
+      label: 'Общее мнение',
+      chips: [{ text: 'Общее мнение', paletteKey: 'neutral', schoolId: null }],
+    });
   });
 
   it('given one scholar opinion, when captioned, then the heading names the scholar and the years (M-08, #116)', () => {
@@ -41,6 +56,7 @@ describe('buildOpinionCaptions', () => {
 
     expect(buildOpinionCaptions([scholar], systemIds, t)).toEqual({
       label: 'Ибн Хазм',
+      chips: [{ text: 'ИХ', paletteKey: 'neutral', schoolId: 9 }],
       heading: 'Мнение учёного: Ибн Хазм (384–456 гг. х.)',
     });
     expect(buildOpinionCaptions([{ ...scholar, scholarYears: null }], systemIds, t).heading).toBe('Мнение учёного: Ибн Хазм');

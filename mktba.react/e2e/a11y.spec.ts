@@ -68,6 +68,28 @@ test('an article with opinion tabs meets WCAG 2.1 AA in both themes and widths',
   expect(await seriousViolations(page)).toEqual([]);
 });
 
+test('an opinion shared by several schools meets WCAG 2.1 AA in both themes and widths (R-24)', async ({ page, request }) => {
+  const schools = await (await request.get(`${API_URL}/schools/system`)).json() as { id: number; slug: string }[];
+  const schoolIds = (...slugs: string[]) => schools.filter((school) => slugs.includes(school.slug)).map((school) => school.id);
+  // Both blocks: every school's chip is checked filled and not filled.
+  const opinions = (sharedIsDefault: boolean) => [
+    { content: 'Мнение трёх школ', isDefault: sharedIsDefault, schoolIds: schoolIds('maliki', 'shafii', 'hanbali') },
+    { content: 'Мнение одной школы', isDefault: !sharedIsDefault, schoolIds: schoolIds('hanafi') },
+  ];
+  const article = await publishArticle(request, `Чипы доступности ${Date.now()}`, [
+    { order: 1, opinions: opinions(true) },
+    { order: 2, opinions: opinions(false) },
+  ]);
+
+  try {
+    expect(await scanEverywhere(page, `/${article.slug}`, async (opened) => {
+      await expect(opened.getByRole('tablist', { name: 'Мазхабы:' })).toHaveCount(2);
+    })).toEqual([]);
+  } finally {
+    await request.delete(`${API_URL}/articles/${article.id}`, { headers: article.headers });
+  }
+});
+
 test('the search results meet WCAG 2.1 AA in both themes and widths', async ({ page }) => {
   expect(await scanEverywhere(page, `/search?q=${encodeURIComponent('салат')}`, async (p) => {
     await expect(p.getByRole('main').getByRole('link', { name: /Салат/ }).first()).toBeVisible();
