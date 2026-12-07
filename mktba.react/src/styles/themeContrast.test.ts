@@ -46,6 +46,8 @@ const PAIRS: Array<[string, string]> = [
   ),
   ['brand-forest', 'brand-forest-soft'],
   ['brand-forest', 'brand-forest-tint'],
+  // The letter of an avatar without a picture.
+  ['brand-forest', 'border-soft'],
   ['ink-default', 'brand-forest-soft'],
   ['ink-muted', 'brand-forest-soft'],
   ['ink-subtle', 'brand-forest-soft'],

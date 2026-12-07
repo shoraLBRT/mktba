@@ -125,21 +125,27 @@
     "reportErrorPrompt": "Нашли ошибку или неточность в статье?",
     "verification": {
       "title": "Проверка учёными",
+      "confirmedTitle": "Подтверждено учёными",
       "mark": "Проверено учёными",
       "markTitle": "Учёные подтвердили текущую версию статьи, и никто из них не нашёл в ней ошибок",
       "confirmed": { "one": "подтвердил {count} учёный", "few": "подтвердили {count} учёных", "many": "подтвердили {count} учёных", "other": "подтвердили {count} учёного" },
       "errors": { "one": "ошибки нашёл {count} учёный", "few": "ошибки нашли {count} учёных", "many": "ошибки нашли {count} учёных", "other": "ошибки нашли {count} учёного" },
       "previous": { "one": "{count} отметка — для предыдущей версии", "few": "{count} отметки — для предыдущей версии", "many": "{count} отметок — для предыдущей версии", "other": "{count} отметки — для предыдущей версии" },
       "partsDivider": " · ",
-      "wholeArticle": "Вся статья",
-      "mazhab": "Мазхаб: {mazhab}",
       "scholar": "Учёный",
-      "verdicts": {
-        "Confirmed": "подтверждено",
-        "ConfirmedWithRemarks": "подтверждено с замечаниями",
-        "HasErrors": "есть ошибки"
+      "loadError": "Не удалось открыть список учёных. Попробуйте ещё раз.",
+      "dialog": {
+        "close": "Закрыть",
+        "mazhab": "Мазхаб",
+        "noMazhab": "без мазхаба",
+        "verdict": "Отметка",
+        "date": "Дата"
       },
-      "revision": "ревизия {number}",
+      "verdicts": {
+        "Confirmed": "подтвердил",
+        "ConfirmedWithRemarks": "подтвердил, есть замечания",
+        "HasErrors": "нашёл ошибки"
+      },
       "previousVersion": "для предыдущей версии"
     }
   },

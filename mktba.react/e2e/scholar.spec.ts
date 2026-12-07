@@ -1,6 +1,6 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test } from '@playwright/test';
-import { API_URL, adminCredentials, declineAnalytics, logIn, publishArticle } from './helpers';
+import { API_URL, adminCredentials, declineAnalytics, gotoHydrated, logIn, publishArticle } from './helpers';
 
 test.beforeEach(async ({ page }) => {
   await declineAnalytics(page);
@@ -233,19 +233,35 @@ test('an approved scholar reviews the latest revision of a published article wit
   await page.setViewportSize({ width: 375, height: 700 });
   expect(await page.evaluate('document.documentElement.scrollWidth')).toBeLessThanOrEqual(375);
 
-  // V-04 (#120): readers see the mark on the article page, in the server's HTML, without the comment.
+  // V-04 (#120), V-10 (#368): readers see the mark under the article, in the server's HTML, without the comment.
   const html = await (await request.get(`/${article.slug}`)).text();
-  expect(html).toContain('Проверка учёными');
+  expect(html).toContain('ошибки нашёл 1 учёный');
+  expect(html).not.toContain('Подтверждено учёными');
   expect(html).not.toContain('Во втором абзаце нужна ссылка на источник.');
   await page.setViewportSize({ width: 1280, height: 800 });
-  await page.goto(`/${article.slug}`);
-  const widget = page.getByTestId('article-verification');
-  await expect(widget).toContainText('Проверка учёными: ошибки нашёл 1 учёный');
-  await widget.locator('summary').click();
-  await expect(widget.getByTestId('article-verification-group')).toContainText('Мазхаб: Ханафитский');
-  await expect(widget.getByRole('listitem')).toContainText('Учёный — есть ошибки, ревизия 1');
+  await gotoHydrated(page, `/${article.slug}`);
+  const opener = page.getByTestId('article-footer').getByRole('button', { name: /^Проверка учёными/ });
+  await expect(opener).toContainText('ошибки нашёл 1 учёный');
+  await opener.click();
+  const dialog = page.getByRole('dialog', { name: 'Проверка учёными' });
+  await expect(dialog.getByRole('button', { name: 'Закрыть' })).toBeFocused();
+  const markRow = dialog.getByRole('row').filter({ hasText: 'нашёл ошибки' });
+  await expect(markRow.getByRole('rowheader')).toHaveText('Учёный');
+  await expect(markRow).toContainText('Ханафитский');
   const onArticle = await new AxeBuilder({ page }).include('[data-testid="article-verification"]').analyze();
   expect(onArticle.violations.map((violation) => violation.id)).toEqual([]);
+  // The floating mazhab button is under the dialog, so a click there lands on the backdrop and closes it.
+  await page.mouse.click(1240, 770);
+  await expect(dialog).toBeHidden();
+  await opener.click();
+  await expect(dialog).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(dialog).toBeHidden();
+  await expect(opener).toBeFocused();
+  await page.emulateMedia({ media: 'print' });
+  await expect(opener).toBeHidden();
+  await expect(page.getByTestId('article-verification-print')).toHaveText('Проверка учёными: ошибки нашёл 1 учёный');
+  await page.emulateMedia({ media: 'screen' });
   await page.setViewportSize({ width: 375, height: 700 });
   expect(await page.evaluate('document.documentElement.scrollWidth')).toBeLessThanOrEqual(375);
 });

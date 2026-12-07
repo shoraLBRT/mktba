@@ -1,7 +1,8 @@
-import { useId, useState } from 'react';
+import { useId } from 'react';
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { useParams, useSearchParams } from 'react-router';
 import { ArticleListEntry } from '../components/ArticleListEntry';
+import { Avatar } from '../components/Avatar';
 import { PageLinks } from '../components/PageLinks';
 import { NotFoundMeta, PageMeta } from '../components/PageMeta';
 import { AuthorStructuredData } from '../components/StructuredData';
@@ -11,7 +12,6 @@ import { ApiError } from '../shared/api-client/apiError';
 import {
   authorArticlesQueryKey,
   authorHref,
-  authorInitial,
   authorMetaDescription,
   authorPageCount,
   authorPageHref,
@@ -28,44 +28,6 @@ const linkClass = 'text-[var(--color-brand-forest)] underline-offset-2 hover:und
 const sectionTitleClass = 'm-0 text-lg font-semibold text-[var(--color-ink-strong)]';
 const noteClass = 'm-0 text-base leading-7 text-[var(--color-ink-muted)]';
 const panelClass = 'rounded-2xl border border-[var(--color-border-soft)] bg-surface p-5';
-
-/**
- * The author's picture in a fixed round box. The address is whatever the author typed (no upload
- * yet, #73), so it is loaded lazily and without a referrer; while it is missing, still loading or
- * broken the box shows the first letter of the name instead.
- */
-const Avatar = ({ profile }: { profile: PublicProfileDto }) => {
-  const t = useLocale().authorPage;
-  const [failed, setFailed] = useState(false);
-  const showImage = Boolean(profile.avatarUrl) && !failed;
-
-  return (
-    <div
-      className="relative flex shrink-0 items-center justify-center overflow-hidden rounded-full bg-[var(--color-border-soft)] text-4xl font-semibold text-[var(--color-brand-forest)]"
-      style={{ width: AVATAR_SIZE, height: AVATAR_SIZE }}
-      data-testid="author-avatar"
-    >
-      <span aria-hidden="true">{authorInitial(profile.displayName)}</span>
-      {showImage && (
-        <img
-          // An image that failed before hydration never fires `onError` for React: check it once mounted.
-          ref={(image) => {
-            if (image?.complete && image.naturalWidth === 0) setFailed(true);
-          }}
-          src={profile.avatarUrl ?? undefined}
-          alt={t.avatarAlt.replace('{name}', profile.displayName)}
-          width={AVATAR_SIZE}
-          height={AVATAR_SIZE}
-          loading="lazy"
-          decoding="async"
-          referrerPolicy="no-referrer"
-          onError={() => setFailed(true)}
-          className="absolute inset-0 h-full w-full object-cover"
-        />
-      )}
-    </div>
-  );
-};
 
 /**
  * What a scholar says about their education. Nothing here is confirmed by the site yet
@@ -227,7 +189,15 @@ const AuthorPage = () => {
       />
 
       <header className="flex flex-col items-start gap-5 sm:flex-row sm:items-center">
-        <Avatar key={profile.avatarUrl ?? ''} profile={profile} />
+        <span className="flex text-4xl" data-testid="author-avatar">
+          <Avatar
+            key={profile.avatarUrl ?? ''}
+            name={profile.displayName}
+            url={profile.avatarUrl}
+            alt={t.avatarAlt.replace('{name}', profile.displayName)}
+            size={AVATAR_SIZE}
+          />
+        </span>
         <div className="min-w-0">
           <h1 className="m-0 text-3xl font-bold tracking-[-0.03em] [overflow-wrap:anywhere] text-[var(--color-ink-strong)]">
             {profile.displayName}

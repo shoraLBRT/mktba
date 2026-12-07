@@ -390,6 +390,7 @@ public sealed class ArticleReviewService
                 review.ScholarId,
                 review.Scholar.DisplayName,
                 review.Scholar.Slug,
+                review.Scholar.AvatarUrl,
                 // The author page answers only for someone credited on a Published article (P-06, #94).
                 HasPublicPage = _db.Articles.Any(article => article.Status == ArticleStatus.Published
                     && (article.AuthorId == review.ScholarId || article.CoAuthors.Any(coAuthor => coAuthor.UserId == review.ScholarId))),
@@ -411,6 +412,7 @@ public sealed class ArticleReviewService
             .Select(row => new ArticleVerificationMarkDto(
                 row.DisplayName,
                 row.DisplayName is not null && row.HasPublicPage ? row.Slug : null,
+                row.DisplayName is not null ? row.AvatarUrl : null,
                 row.Verdict,
                 row.Mazhab,
                 row.Number,

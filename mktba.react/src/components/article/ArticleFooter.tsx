@@ -1,4 +1,4 @@
-import { Fragment } from 'react';
+import { Fragment, type ReactNode } from 'react';
 import { ArrowLeft, ArrowRight, Flag, Link as LinkIcon } from 'lucide-react';
 import { Link } from 'react-router';
 import { formatMessage } from '../../localization';
@@ -38,6 +38,8 @@ type ArticleFooterProps = {
   next: FooterArticle | null;
   /** The feedback form opened for this article (`feedbackHref`): «сообщить об ошибке». */
   errorReportHref: string;
+  /** The scholars' marks (`ArticleVerification`, V-10 #368), in one row with the error report. */
+  verification?: ReactNode;
 };
 
 const headingClass = 'mb-3 mt-0 text-[17px] font-semibold tracking-[-0.01em] text-[var(--color-ink-strong)]';
@@ -51,14 +53,15 @@ const adjacentTitleClass = 'text-[14px] font-medium text-[var(--color-brand-fore
 /**
  * The bottom of the article: the sources it cites, its child articles, the related articles, the
  * articles that mention this one (O-11) and the
- * previous / next article by the tree, then the link to report an error in the article. A block
+ * previous / next article by the tree, then the scholars' marks beside the link to report an error
+ * in the article. A block
  * with nothing to show is left out; the error report is always there. Each source lists the places
  * it is cited from as links back to those paragraphs. On paper
- * (R-19, `index.css`) only the sources remain of this block.
+ * (R-19, `index.css`) only the sources and the marks' line remain of this block.
  * The related block repeats the right sidebar's one, which only wide screens have, so it is
  * hidden from `xl` up.
  */
-export const ArticleFooter = ({ sources, childArticles, relatedArticles, mentionedIn = [], previous, next, errorReportHref }: ArticleFooterProps) => {
+export const ArticleFooter = ({ sources, childArticles, relatedArticles, mentionedIn = [], previous, next, errorReportHref, verification }: ArticleFooterProps) => {
   const t = useLocale().articlePage;
   const localize = useLocalizedPath();
   const hasSources = sources.length > 0;
@@ -162,14 +165,17 @@ export const ArticleFooter = ({ sources, childArticles, relatedArticles, mention
         </nav>
       )}
 
-      <p className="m-0 flex flex-wrap items-center gap-x-2 gap-y-1 text-[14px] text-[var(--color-ink-muted)] print:hidden" data-testid="article-report-error">
-        {t.reportErrorPrompt}
-        {' '}
-        <Link to={errorReportHref} className={`inline-flex items-center gap-1.5 ${linkClass}`}>
-          <Flag size={13} aria-hidden="true" />
-          {t.reportError}
-        </Link>
-      </p>
+      <div className="flex flex-wrap items-end justify-between gap-x-8 gap-y-5">
+        {verification}
+        <p className="m-0 flex flex-wrap items-center gap-x-2 gap-y-1 text-[14px] text-[var(--color-ink-muted)] print:hidden" data-testid="article-report-error">
+          {t.reportErrorPrompt}
+          {' '}
+          <Link to={errorReportHref} className={`inline-flex items-center gap-1.5 ${linkClass}`}>
+            <Flag size={13} aria-hidden="true" />
+            {t.reportError}
+          </Link>
+        </p>
+      </div>
     </footer>
   );
 };

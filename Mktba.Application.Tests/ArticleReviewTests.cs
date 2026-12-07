@@ -290,6 +290,9 @@ public sealed class ArticleReviewTests : IDisposable
         var earlier = await ScholarAsync(mazhab: null);
         await NameAsync(earlier, "Юсуф Карими", "yusuf");
         var revoked = await ScholarAsync(mazhab: null);
+        // V-10 (#368): the picture goes out only together with a public name.
+        (await _db.Users.SingleAsync(user => user.Id == named)).AvatarUrl = "https://cdn.example.org/abdulla.webp";
+        (await _db.Users.SingleAsync(user => user.Id == nameless)).AvatarUrl = "https://cdn.example.org/nameless.webp";
         await _db.SaveChangesAsync();
 
         await Service().ReviewAsync(articleId, named, new ArticleReviewCreateDto(1, ArticleReviewVerdict.Confirmed, null), default);
@@ -312,6 +315,7 @@ public sealed class ArticleReviewTests : IDisposable
                 ("Абдулла Ибрагимов", "abdulla", ArticleReviewVerdict.ConfirmedWithRemarks, (string?)null, 2, Now.AddHours(2), true, true),
                 ((string?)null, (string?)null, ArticleReviewVerdict.HasErrors, "hanafi", 2, Now.AddHours(1), true, true),
                 ("Юсуф Карими", (string?)null, ArticleReviewVerdict.Confirmed, (string?)null, 1, Now, false, false));
+        verification.Marks.Select(mark => mark.ScholarAvatarUrl).Should().Equal("https://cdn.example.org/abdulla.webp", null, null);
     }
 
     [Theory]

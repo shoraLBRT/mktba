@@ -430,7 +430,6 @@ const ArticlePage: React.FC = () => {
             {articleContent.title}
           </h1>
           <ArticlePrintInfo {...info} />
-          <ArticleVerification marks={verification?.marks} schools={systemSchools} />
           <ArticleMobileOverview
             tocItems={tocItems}
             info={info}
@@ -471,6 +470,7 @@ const ArticlePage: React.FC = () => {
               articleId: articleContent.id,
               from: `${canonicalPath ?? pathname}${locationSearch}`,
             }))}
+            verification={<ArticleVerification key={articleContent.id} marks={verification?.marks} schools={systemSchools} />}
           />
 
           {COMMENTS_ENABLED ? (
