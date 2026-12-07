@@ -79,8 +79,9 @@ export const ArticleInfoboxPanel = ({ infobox }: ArticleInfoboxPanelProps) => {
       data-print-block=""
       className="mb-6 w-full min-w-0 overflow-hidden rounded-2xl border border-[var(--color-border-soft)] bg-[var(--color-surface-muted)] text-sm shadow-sm @2xl:float-end @2xl:mb-4 @2xl:ms-6 @2xl:w-[320px]"
     >
-      <div className="relative bg-[var(--color-brand-forest)] px-4 py-3 text-on-brand max-sm:pe-12">
-        <p className={`m-0 text-[15px] font-semibold leading-6 ${WRAP}`}>{normalizedInfobox.title}</p>
+      {/* Each element sets its own colour: the base styles colour every `p` and `button`, so none is inherited. */}
+      <div data-testid="infobox-header" className="relative bg-[var(--color-brand-forest)] px-4 py-3 max-sm:pe-12">
+        <p className={`m-0 text-[15px] font-semibold leading-6 text-on-brand ${WRAP}`}>{normalizedInfobox.title}</p>
         {normalizedInfobox.subtitle ? (
           <p className={`mb-0 mt-1 text-[12px] leading-5 text-on-brand-muted ${WRAP}`}>{normalizedInfobox.subtitle}</p>
         ) : null}
@@ -90,7 +91,7 @@ export const ArticleInfoboxPanel = ({ infobox }: ArticleInfoboxPanelProps) => {
           aria-controls={bodyId}
           aria-label={openOnPhone ? t.hideDetails : t.showDetails}
           onClick={() => setOpenOnPhone((current) => !current)}
-          className="absolute inset-0 flex items-center justify-end pe-4 sm:hidden print:hidden"
+          className="absolute inset-0 flex items-center justify-end pe-4 text-on-brand sm:hidden print:hidden"
         >
           {openOnPhone ? <ChevronUp size={18} aria-hidden="true" /> : <ChevronDown size={18} aria-hidden="true" />}
         </button>

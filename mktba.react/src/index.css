@@ -401,6 +401,16 @@
     display: none;
   }
 
+  /* Black on white instead of the brand fill: browsers leave backgrounds out of a print by default. */
+  [data-testid='infobox-header'] {
+    border-bottom: 1px solid var(--color-border-soft);
+    background: #fff;
+  }
+
+  [data-testid='infobox-header'] p {
+    color: #000;
+  }
+
   .article-markdown a[href^='http']::after,
   [data-testid='article-sources'] a[href^='http']::after {
     content: ' (' attr(href) ')';
