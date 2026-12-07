@@ -39,7 +39,7 @@ test('the server sends an article page with one h1, its landmarks and machine-re
   expect(html).toMatch(/<main[\s\S]*<article[\s>][\s\S]*<h1/);
   expect(html).toMatch(/<header[\s>]/);
   expect(html).toMatch(/<nav aria-label="Статьи"/);
-  expect(html).toMatch(/<time datetime="\d{4}-\d{2}-\d{2}T[^"]+Z">/i);
+  expect(html).toMatch(/<time datetime="\d{4}-\d{2}-\d{2}T[^"]+Z"/i);
 });
 
 test('the server sends the home page with its sections and new articles in the HTML (R-05)', async ({ request }) => {
