@@ -171,7 +171,9 @@ namespace Mktba.Application.DTOs
     public class ArticleBulkStatusDto
     {
         /// <summary>The articles to move, at most 100; duplicates are ignored.</summary>
-        public List<int> Ids { get; set; } = new();
+        public List<int> Ids { get => _ids; set => _ids = value ?? new(); }
+
+        private List<int> _ids = new();
         public ArticleStatus Status { get; set; }
     }
 
@@ -194,7 +196,9 @@ namespace Mktba.Application.DTOs
     public class ArticleBulkTrashDto
     {
         /// <summary>The selected articles, at most 100; duplicates are ignored.</summary>
-        public List<int> Ids { get; set; } = new();
+        public List<int> Ids { get => _ids; set => _ids = value ?? new(); }
+
+        private List<int> _ids = new();
         /// <summary>
         /// «Удалить вместе с дочерними статьями»: a selected article goes with its whole subtree. Without it,
         /// a selected article that keeps children outside the trash is refused with article_has_children.

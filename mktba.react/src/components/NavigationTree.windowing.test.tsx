@@ -197,6 +197,20 @@ describe('NavigationTree in windowed mode', () => {
     container.remove();
   });
 
+  it('given a large tree and an open article, when rendered on the server, then only the top level and its section are in the HTML', () => {
+    const html = renderToString(
+      <LocalizationProvider>
+        <MemoryRouter initialEntries={[`/a${childId(3, 5)}`]}>
+          <NavigationTree navigationTree={largeTree} />
+        </MemoryRouter>
+      </LocalizationProvider>,
+    );
+
+    expect(html.match(/href="\/a\d+"/g)).toHaveLength(SECTIONS + CHILDREN);
+    expect(html).toContain(`href="/a${childId(3, 149)}"`);
+    expect(html).not.toContain(`href="/a${childId(4, 0)}"`);
+  });
+
   it('given saved collapsed sections, when rendered, then only their headings take rows', () => {
     saveCollapsed(Array.from({ length: SECTIONS }, (_, section) => sectionId(section)));
 

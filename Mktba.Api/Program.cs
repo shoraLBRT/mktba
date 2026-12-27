@@ -31,6 +31,9 @@ var (migrateOnly, hostArgs) = DatabaseStartup.ParseArgs(args);
 var builder = WebApplication.CreateBuilder(hostArgs);
 builder.Configuration.AddLocalSettingsFile();
 
+// Kestrel's own default is 30 MB for anyone. The endpoints that take files or an import name their limit.
+builder.WebHost.ConfigureKestrel(options => options.Limits.MaxRequestBodySize = MaxRequestBodyBytes);
+
 builder.Services.AddDbContext<MktbaDbContext>(options =>
     options.UseNpgsql(builder.Configuration.GetConnectionString("DefaultConnection")));
 
@@ -67,13 +70,14 @@ builder.Services.ConfigureHttpJsonOptions(options =>
     options.SerializerOptions.PropertyNamingPolicy = System.Text.Json.JsonNamingPolicy.CamelCase;
     // Enums travel as their names ("Published"), not numbers.
     options.SerializerOptions.Converters.Add(new JsonStringEnumConverter());
+    options.SerializerOptions.Converters.Add(new NulFreeStringConverter());
 });
 // Swagger reads the MVC JSON options, so the OpenAPI contract shows enums as names too.
 builder.Services.Configure<Microsoft.AspNetCore.Mvc.JsonOptions>(options =>
     options.JsonSerializerOptions.Converters.Add(new JsonStringEnumConverter()));
 
-// Loopback for local development plus the site origins in Cors:AllowedOrigins (X-01, #63).
-builder.Services.AddMktbaCors(builder.Configuration);
+// Loopback outside Production plus the site origins in Cors:AllowedOrigins (X-01, #63).
+builder.Services.AddMktbaCors(builder.Configuration, builder.Environment);
 
 builder.Services.AddHttpClient();
 builder.Services.AddHttpClient(IndexNowClient.HttpClientName, client => client.Timeout = TimeSpan.FromSeconds(15));
@@ -172,6 +176,17 @@ app.UseMktbaHttpCaching();
 // Outside the exception handler: it logs the status the handler wrote.
 app.UseMiddleware<RequestLoggingMiddleware>();
 app.UseMiddleware<ExceptionHandlingMiddleware>();
+
+// U+0000 in the address cannot reach PostgreSQL (it refuses it in text): a bad request, not a 500.
+app.Use((context, next) =>
+{
+    if (context.Request.QueryString.Value?.Contains("%00", StringComparison.Ordinal) == true)
+    {
+        throw new BadHttpRequestException("The query string contains U+0000.");
+    }
+
+    return next(context);
+});
 if (!app.Environment.IsDevelopment())
 {
     app.UseHttpsRedirection();
@@ -217,5 +232,8 @@ app.Run();
 public partial class Program
 {
     private const string OpenApiEnvironmentName = "OpenApi";
+
+    /// <summary>Room for the largest article draft (1 000 000 characters, escaped JSON) and no more.</summary>
+    private const long MaxRequestBodyBytes = 8 * 1024 * 1024;
 }
 

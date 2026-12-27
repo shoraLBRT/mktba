@@ -19,9 +19,10 @@ public sealed class SmtpEmailSender(IOptions<EmailOptions> options) : IEmailSend
 
     public async Task SendAsync(EmailMessage message, CancellationToken cancellationToken)
     {
+        // Registered only when the host and the sender are set (`EmailOptions.SendsThroughSmtp`).
         var smtp = _options.Smtp;
         var mime = new MimeMessage();
-        mime.From.Add(new MailboxAddress(string.IsNullOrWhiteSpace(smtp.FromName) ? _options.SiteName : smtp.FromName, smtp.FromAddress));
+        mime.From.Add(new MailboxAddress(string.IsNullOrWhiteSpace(smtp.FromName) ? _options.SiteName : smtp.FromName, smtp.FromAddress!));
         try
         {
             mime.To.Add(new MailboxAddress(message.ToName ?? string.Empty, message.To));
@@ -45,7 +46,7 @@ public sealed class SmtpEmailSender(IOptions<EmailOptions> options) : IEmailSend
                 SmtpSecurity.None => SecureSocketOptions.None,
                 _ => SecureSocketOptions.StartTls,
             };
-            await client.ConnectAsync(smtp.Host, smtp.Port, security, timeout.Token);
+            await client.ConnectAsync(smtp.Host!, smtp.Port, security, timeout.Token);
             if (!string.IsNullOrEmpty(smtp.UserName))
             {
                 await client.AuthenticateAsync(smtp.UserName, smtp.Password ?? string.Empty, timeout.Token);

@@ -30,7 +30,9 @@ public class AiProviderNotConfiguredTests : IDisposable
             new UnitOfWork(_context),
             new OpenAiCompatibleChatClient(_httpClientFactory, NullLogger<OpenAiCompatibleChatClient>.Instance),
             Options.Create(new AdminOptions()),
-            NullLogger<AdminService>.Instance);
+            NullLogger<AdminService>.Instance,
+            new AuditLogRepository(_context),
+            TimeProvider.System);
     }
 
     public void Dispose() => _context.Dispose();
@@ -45,6 +47,30 @@ public class AiProviderNotConfiguredTests : IDisposable
         settings.HasApiKey.Should().BeFalse();
         settings.IsEnabled.Should().BeFalse();
         settings.IsConfigured.Should().BeFalse();
+    }
+
+    [Theory]
+    [InlineData("file:///etc/passwd")]
+    [InlineData("api.example.test/v1")]
+    [InlineData("https://user:secret@example.test/v1")]
+    public async Task GivenAnAddressThatIsNotAPlainHttpUrl_WhenSavingAiSettings_ThenRefused(string baseUrl)
+    {
+        var result = await _service.UpdateAiSettingsAsync(new UpdateAiProviderSettingsDto { BaseUrl = baseUrl, Model = "m", ApiKey = "k" });
+
+        result.Error!.Code.Should().Be("ai_base_url_invalid");
+    }
+
+    [Fact]
+    public async Task GivenAStoredKey_WhenTheAddressMovesToAnotherHostWithoutAKey_ThenRefusedAndTheSettingsStay()
+    {
+        await SaveSettingsAsync(new AiProviderSettings { BaseUrl = "https://example.test/v1", Model = "model", ApiKey = "key" });
+
+        var moved = await _service.UpdateAiSettingsAsync(new UpdateAiProviderSettingsDto { BaseUrl = "https://evil.test/v1", Model = "model" });
+        var samePlace = await _service.UpdateAiSettingsAsync(new UpdateAiProviderSettingsDto { BaseUrl = "https://example.test/v2", Model = "model" });
+
+        moved.Error!.Code.Should().Be("ai_api_key_required_for_new_address");
+        samePlace.IsSuccess.Should().BeTrue();
+        _context.Set<AiProviderSettings>().Single().ApiKey.Should().Be("key");
     }
 
     [Fact]

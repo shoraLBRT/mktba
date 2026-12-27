@@ -20,6 +20,14 @@ public sealed class AuthOptions
     public int RefreshTokenLifetimeDays { get; set; } = 30;
 
     /// <summary>
+    /// How long after a rotation the replaced refresh token may still be exchanged, as long as its
+    /// replacement was never used: a page closed or reloaded during <c>POST /auth/refresh</c> loses the
+    /// new cookie and comes back with the old one. Later, or once the replacement was used, the old
+    /// token counts as copied and ends the session. 0 turns the window off.
+    /// </summary>
+    public int RefreshTokenReuseGraceSeconds { get; set; } = 30;
+
+    /// <summary>
     /// Path of the refresh-token cookie: where the browser sends it. It must cover the API's
     /// <c>/auth</c> endpoints as the browser sees them (for example <c>/api/auth</c> behind a reverse proxy).
     /// </summary>

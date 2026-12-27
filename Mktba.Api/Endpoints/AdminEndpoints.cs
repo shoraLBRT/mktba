@@ -12,9 +12,9 @@ public static class AdminEndpoints
     {
         var group = builder.MapGroup("/admin").WithTags("Admin").RequireAuthorization(Policies.CanConfigure);
 
-        group.MapPost("/cleanup", async (AdminService service, CancellationToken cancellationToken) =>
+        group.MapPost("/cleanup", async (ClaimsPrincipal user, AdminService service, CancellationToken cancellationToken) =>
         {
-            var result = await service.CleanupDemoDataAsync(cancellationToken);
+            var result = await service.CleanupDemoDataAsync(user.GetUserId(), cancellationToken);
             return Results.Ok(result);
         }).Produces<AdminCleanupResultDto>();
 

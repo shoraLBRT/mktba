@@ -1,12 +1,13 @@
 import apiClient from '../shared/api-client/ApiClient';
 import type { ContentExportDto, ContentImportConflictMode, ContentImportResultDto } from '../shared/types/ApiTypes';
+import { TRANSFER_TIMEOUT_MS } from '../shared/api-client/timeouts';
 
 /** The API's limit on the body of an import (`ContentTransferService.MaxImportBytes`). */
 export const MAX_IMPORT_BYTES = 20 * 1024 * 1024;
 
 /** The whole content of the site as one JSON file (A-09, #150). */
 export const exportContent = async (): Promise<ContentExportDto> => {
-  const response = await apiClient.get<ContentExportDto>('/admin/content/export');
+  const response = await apiClient.get<ContentExportDto>('/admin/content/export', { timeout: TRANSFER_TIMEOUT_MS });
   return response.data;
 };
 
@@ -22,7 +23,7 @@ export const importContent = async (
   mode: ContentImportConflictMode,
   dryRun: boolean,
 ): Promise<ContentImportResultDto> => {
-  const response = await apiClient.post<ContentImportResultDto>('/admin/content/import', { content, mode, dryRun });
+  const response = await apiClient.post<ContentImportResultDto>('/admin/content/import', { content, mode, dryRun }, { timeout: TRANSFER_TIMEOUT_MS });
   return response.data;
 };
 

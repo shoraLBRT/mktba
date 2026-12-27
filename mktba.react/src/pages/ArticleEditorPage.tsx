@@ -115,7 +115,7 @@ import { Button } from '../shared/ui/Button';
 import { articleRemarksQueryKey, getArticleRemarks } from '../services/articleRemarkService';
 import { openRemarksByParagraph, remarkElementId } from '../shared/articleRemarks';
 import { EditorRemarksPanel } from './add-article/EditorRemarksPanel';
-import { SLUG_MAX_LENGTH, articleHref, articleSlugFromTitle, localizedArticleHref } from '../shared/slug';
+import { ARTICLE_TITLE_MAX_LENGTH, SLUG_MAX_LENGTH, articleHref, articleSlugFromTitle, localizedArticleHref } from '../shared/slug';
 import { scrollBehavior } from '../shared/motion';
 
 type EditorTarget = {
@@ -839,6 +839,7 @@ const ArticleEditor: React.FC<{ mode: ArticleEditorMode }> = ({ mode }) => {
   return (
     <div className="min-h-[calc(100vh-var(--layout-header-height))] bg-[linear-gradient(180deg,#f9f8f5_0%,#f3f2ed_100%)]">
       <div className="mx-auto max-w-[1420px] px-4 py-6 sm:px-6 lg:px-8">
+        <h1 className="sr-only">{mode.kind === 'edit' ? t.editPageHeading : t.newPageHeading}</h1>
         {/* E-15 (#85): from lg the structure is the left column and the rail goes under the
             document; from xl the rail is the right column. Below lg both columns stack. */}
         <div className="grid grid-cols-1 gap-y-6 lg:grid-cols-[200px_minmax(0,1fr)] xl:grid-cols-[240px_minmax(0,1fr)_280px] xl:gap-y-0">
@@ -918,6 +919,8 @@ const ArticleEditor: React.FC<{ mode: ArticleEditorMode }> = ({ mode }) => {
                     </label>
                     <Input
                       value={title}
+                      aria-label={t.articleTitleLabel}
+                      maxLength={ARTICLE_TITLE_MAX_LENGTH}
                       disabled={isLocked}
                       onFocus={() => setActiveTarget(null)}
                       onChange={(event) => setField('title', event.target.value)}

@@ -43,6 +43,7 @@ const AUDIT_ACTIONS: readonly AuditAction[] = [
   'FeedbackReplied',
   'ArticleEditApproved',
   'ArticleEditReturned',
+  'ContentDeleted',
 ];
 
 const PAGE_SIZE = 50;
@@ -150,7 +151,7 @@ const AdminAuditLogPage = () => {
             const value = event.target.value;
             setFilter({ ...filter, action: isAuditAction(value) ? value : undefined, page: 1 });
           }}
-          className="h-9 rounded-lg border border-[var(--color-border-soft)] bg-surface px-2 text-sm"
+          className="min-w-0 max-w-full h-9 rounded-lg border border-[var(--color-border-soft)] bg-surface px-2 text-sm"
         >
           <option value="">{t.allActions}</option>
           {AUDIT_ACTIONS.map((action) => <option key={action} value={action}>{t.actions[action]}</option>)}
@@ -189,6 +190,8 @@ const AdminAuditLogPage = () => {
                         ? entry.toValue ?? t.siteSettingDefault
                         : entry.action === 'ContentExported' || entry.action === 'ContentImported'
                         ? contentTransferValue(t, entry)
+                        : entry.action === 'ContentDeleted'
+                        ? formatMessage(t.contentDeleted, { count: entry.fromValue ?? '' })
                         : entry.action === 'FeedbackReplied'
                         ? ''
                         : entry.fromValue && entry.toValue

@@ -3717,6 +3717,8 @@
         "tags": [
           "Articles"
         ],
+        "summary": "Every article the caller may see, with its content.",
+        "description": "For scripts of authors and admins. Loads all the texts at once, so it is not public: readers have the tree, the lists and the search.",
         "responses": {
           "200": {
             "description": "OK",
@@ -7160,6 +7162,16 @@
           },
           "400": {
             "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiProblemDetails"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too Many Requests",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -11178,7 +11190,8 @@
           "ContentImported",
           "FeedbackReplied",
           "ArticleEditApproved",
-          "ArticleEditReturned"
+          "ArticleEditReturned",
+          "ContentDeleted"
         ],
         "type": "string"
       },

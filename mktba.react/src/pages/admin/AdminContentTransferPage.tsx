@@ -214,7 +214,7 @@ const ImportCard = () => {
           type="file"
           accept=".json,application/json"
           onChange={(event) => void choose(event.target.files?.[0])}
-          className="block text-sm text-[var(--color-ink-default)] file:me-3 file:rounded-md file:border file:border-[var(--color-border-soft)] file:bg-[var(--color-surface)] file:px-3 file:py-1.5 file:text-sm file:text-[var(--color-ink-default)]"
+          className="block w-full max-w-full text-sm text-[var(--color-ink-default)] file:me-3 file:rounded-md file:border file:border-[var(--color-border-soft)] file:bg-[var(--color-surface)] file:px-3 file:py-1.5 file:text-sm file:text-[var(--color-ink-default)]"
         />
       </div>
       <fieldset className="space-y-2 border-0 p-0">

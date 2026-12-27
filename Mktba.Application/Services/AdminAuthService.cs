@@ -15,6 +15,9 @@ public class AdminAuthService
     private readonly TimeProvider _clock;
     private readonly PasswordHasher<User> _passwordHasher = new();
 
+    /// <summary>The hash checked when the email is unknown, so that answer takes as long as a wrong password.</summary>
+    private static readonly string UnknownUserHash = new PasswordHasher<User>().HashPassword(new User(), Guid.NewGuid().ToString());
+
     public AdminAuthService(
         UserRepository userRepository,
         InviteRepository invites,
@@ -111,6 +114,16 @@ public class AdminAuthService
         {
             return AdminService.ServiceResult<IssuedSession>.Failure(AppErrors.InviteUsed);
         }
+        catch (DbUpdateException)
+        {
+            if (!await _userRepository.ExistsByEmailAsync(normalizedEmail, cancellationToken))
+            {
+                throw;
+            }
+
+            // Two registrations of one address at once: the unique index let only the first one in.
+            return AdminService.ServiceResult<IssuedSession>.Failure(AppErrors.AdminAlreadyExists);
+        }
 
         return AdminService.ServiceResult<IssuedSession>.Success(await _sessionService.StartAsync(user, client, cancellationToken));
     }
@@ -129,6 +142,8 @@ public class AdminAuthService
         var user = await _userRepository.GetByEmailAsync(normalizedEmail, cancellationToken);
         if (user is null)
         {
+            // Without this the quick answer would tell anyone which emails are registered.
+            _passwordHasher.VerifyHashedPassword(new User(), UnknownUserHash, request.Password);
             return AdminService.ServiceResult<IssuedSession>.Failure(AppErrors.InvalidCredentials);
         }
 
@@ -157,5 +172,5 @@ public class AdminAuthService
         _ => AppErrors.InviteExpired,
     };
 
-    private static string NormalizeEmail(string email) => email.Trim().ToLowerInvariant();
+    private static string NormalizeEmail(string? email) => (email ?? string.Empty).Trim().ToLowerInvariant();
 }

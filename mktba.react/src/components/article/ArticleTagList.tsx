@@ -19,13 +19,13 @@ export const ArticleTagList = ({ tags, label }: ArticleTagListProps) => {
   return (
     <ul aria-label={label} className="m-0 flex list-none flex-wrap gap-1 p-0">
       {tags.map((tag) => (
-        <li key={tag.slug}>
+        <li key={tag.slug} className="max-w-full">
           <Link
             to={localize(tagHref(tag.slug))}
             className="flex items-center gap-1 rounded-full bg-[var(--color-brand-forest-soft)] px-2 py-0.5 text-[11px] font-medium text-[var(--color-brand-forest)] no-underline hover:underline"
           >
-            <Tag size={8} aria-hidden="true" />
-            {tag.name}
+            <Tag size={8} className="shrink-0" aria-hidden="true" />
+            <span className="min-w-0 break-words">{tag.name}</span>
           </Link>
         </li>
       ))}

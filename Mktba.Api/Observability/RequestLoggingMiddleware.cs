@@ -10,6 +10,10 @@ public sealed class RequestLoggingMiddleware(RequestDelegate next, ILogger<Reque
     /// <summary>Route of a request no endpoint matched.</summary>
     public const string UnmatchedRoute = "(unmatched)";
 
+    /// <summary>The template of the matched route, safe to log unlike the path itself (D9).</summary>
+    public static string RouteOf(HttpContext context)
+        => (context.GetEndpoint() as RouteEndpoint)?.RoutePattern.RawText ?? UnmatchedRoute;
+
     public async Task InvokeAsync(HttpContext context)
     {
         if (context.Request.Path.StartsWithSegments("/health"))
@@ -25,7 +29,7 @@ public sealed class RequestLoggingMiddleware(RequestDelegate next, ILogger<Reque
         }
         finally
         {
-            var route = (context.GetEndpoint() as RouteEndpoint)?.RoutePattern.RawText ?? UnmatchedRoute;
+            var route = RouteOf(context);
             var status = context.RequestAborted.IsCancellationRequested && !context.Response.HasStarted
                 ? 499
                 : context.Response.StatusCode;

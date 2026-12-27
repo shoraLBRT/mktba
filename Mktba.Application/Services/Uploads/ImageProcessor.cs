@@ -23,6 +23,23 @@ public static class ImageProcessor
 
     private const int WebpQuality = 85;
 
+    /// <summary>A decoded 40 Mp image is about 160 MB, so only this many are in memory at a time; the rest wait.</summary>
+    private static readonly SemaphoreSlim Slots = new(2);
+
+    /// <summary><see cref="Process"/> once one of the few places for decoding is free.</summary>
+    public static async Task<ProcessedImage> ProcessAsync(byte[] input, int maxSide, long maxPixels, CancellationToken cancellationToken = default)
+    {
+        await Slots.WaitAsync(cancellationToken);
+        try
+        {
+            return Process(input, maxSide, maxPixels);
+        }
+        finally
+        {
+            Slots.Release();
+        }
+    }
+
     public static ProcessedImage Process(byte[] input, int maxSide, long maxPixels)
     {
         var format = Sniff(input) ?? throw new ValidationException(AppErrors.UploadTypeUnsupported);

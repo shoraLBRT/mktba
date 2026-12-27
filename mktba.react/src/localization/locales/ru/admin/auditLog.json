@@ -38,8 +38,10 @@
     "ContentImported": "Импорт контента",
     "FeedbackReplied": "Ответ на обращение",
     "ArticleEditApproved": "Правка опубликованной статьи одобрена",
-    "ArticleEditReturned": "Правка опубликованной статьи возвращена"
+    "ArticleEditReturned": "Правка опубликованной статьи возвращена",
+    "ContentDeleted": "Удаление всего контента"
   },
+  "contentDeleted": "Удалено статей: {count}",
   "siteSettings": {
     "siteName": "Название сайта",
     "descriptionRu": "Описание (русский)",

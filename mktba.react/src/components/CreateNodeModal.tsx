@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { formatMessage } from '../localization';
 import { useLocale } from '../localization/hooks';
+import { ARTICLE_TITLE_MAX_LENGTH } from '../shared/slug';
 import { Button } from '../shared/ui/Button';
 import { Card } from '../shared/ui/Card';
 import { Input } from '../shared/ui/Input';
@@ -85,6 +86,7 @@ const CreateNodeModal: React.FC<CreateNodeModalProps> = ({
               placeholder={t.titlePlaceholder}
               aria-label={t.titlePlaceholder}
               autoComplete="off"
+              maxLength={ARTICLE_TITLE_MAX_LENGTH}
               disabled={isPending}
             />
 

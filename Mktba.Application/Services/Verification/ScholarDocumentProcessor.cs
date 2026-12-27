@@ -32,11 +32,11 @@ public static class ScholarDocumentProcessor
     /// <summary>How far from the end the <c>%%EOF</c> marker may be (trailing white space, an appended newline).</summary>
     public const int PdfTrailerWindow = 1024;
 
-    public static ProcessedDocument Process(byte[] input, long maxPixels)
+    public static async Task<ProcessedDocument> ProcessAsync(byte[] input, long maxPixels, CancellationToken cancellationToken = default)
     {
         if (ImageProcessor.Sniff(input) is not null)
         {
-            var image = ImageProcessor.Process(input, ImageMaxSide, maxPixels);
+            var image = await ImageProcessor.ProcessAsync(input, ImageMaxSide, maxPixels, cancellationToken);
             return new ProcessedDocument(image.Content, ImageProcessor.OutputExtension, ImageProcessor.OutputContentType, image.Width, image.Height);
         }
 

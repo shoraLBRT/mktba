@@ -82,6 +82,9 @@ services:
     restart: unless-stopped
     environment:
       <<: *api-environment
+      # Workstation GC: under load the server GC keeps about 2.5 times the memory (1.6 GB against 0.7 GB
+      # measured), which a small server that also runs PostgreSQL does not have. 1 = more throughput.
+      DOTNET_gcServer: ${API_SERVER_GC:-0}
       # The browser calls the API from the site's origin with the refresh cookie.
       Cors__AllowedOrigins__0: https://${SITE_HOST:?set SITE_HOST in deploy/.env}
       # Caddy is the only proxy in front of the API; it sets X-Forwarded-For and X-Forwarded-Proto.

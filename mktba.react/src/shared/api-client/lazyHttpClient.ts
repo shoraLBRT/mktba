@@ -1,4 +1,4 @@
-import type { AxiosInstance, AxiosRequestConfig, AxiosResponse } from 'axios';
+import type { AxiosInstance } from 'axios';
 import { readerLocale } from '../../localization';
 import { ApiError } from './apiError';
 
@@ -22,21 +22,16 @@ export const lazyHttpClient = (load: () => Promise<AxiosInstance>): HttpClient =
     return instance;
   };
 
+  // The methods keep axios's own generic signatures, which cannot be spelled out for a forwarded call.
+  const forward = <M extends keyof HttpClient>(method: M): HttpClient[M] =>
+    ((...args: unknown[]) =>
+      client().then((http) => (http[method] as (...rest: unknown[]) => Promise<unknown>)(...args))) as HttpClient[M];
+
   return {
-    get<T = unknown, R = AxiosResponse<T>, D = unknown>(url: string, config?: AxiosRequestConfig<D>): Promise<R> {
-      return client().then((http) => http.get<T, R, D>(url, config));
-    },
-    delete<T = unknown, R = AxiosResponse<T>, D = unknown>(url: string, config?: AxiosRequestConfig<D>): Promise<R> {
-      return client().then((http) => http.delete<T, R, D>(url, config));
-    },
-    post<T = unknown, R = AxiosResponse<T>, D = unknown>(url: string, data?: D, config?: AxiosRequestConfig<D>): Promise<R> {
-      return client().then((http) => http.post<T, R, D>(url, data, config));
-    },
-    put<T = unknown, R = AxiosResponse<T>, D = unknown>(url: string, data?: D, config?: AxiosRequestConfig<D>): Promise<R> {
-      return client().then((http) => http.put<T, R, D>(url, data, config));
-    },
-    request<T = unknown, R = AxiosResponse<T>, D = unknown>(config: AxiosRequestConfig<D>): Promise<R> {
-      return client().then((http) => http.request<T, R, D>(config));
-    },
+    get: forward('get'),
+    delete: forward('delete'),
+    post: forward('post'),
+    put: forward('put'),
+    request: forward('request'),
   };
 };

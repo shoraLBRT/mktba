@@ -95,3 +95,6 @@ export const authorHref = (slug: string): string => `/authors/${encodeURICompone
  * the article page links to its tags without loading the tag page's module (`tag.ts`).
  */
 export const tagHref = (slug: string): string => `/tags/${encodeURIComponent(slug)}`;
+
+/** The longest article title the API takes (`ArticleContentService.TitleMaxLength`). */
+export const ARTICLE_TITLE_MAX_LENGTH = 300;

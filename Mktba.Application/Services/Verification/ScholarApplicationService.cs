@@ -97,7 +97,7 @@ public sealed class ScholarApplicationService
         foreach (var upload in documents)
         {
             var bytes = await ReadAtMostAsync(upload.Content, _options.MaxBytes, cancellationToken);
-            var document = ScholarDocumentProcessor.Process(bytes, _options.MaxPixels);
+            var document = await ScholarDocumentProcessor.ProcessAsync(bytes, _options.MaxPixels, cancellationToken);
             processed.Add((document, DisplayFileName(upload.FileName, document.Extension)));
         }
 

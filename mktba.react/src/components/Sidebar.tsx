@@ -57,6 +57,12 @@ const Sidebar: React.FC<SidebarProps> = ({
   const language = useLanguage();
   const [searchValue, setSearchValue] = useState('');
   const searchInputRef = useRef<HTMLInputElement>(null);
+  // The drawer's copy of the tree is built when it is first opened: on the server and on wide screens
+  // it would only double the page.
+  const [drawerOpened, setDrawerOpened] = useState(mobileOpen);
+  if (mobileOpen && !drawerOpened) {
+    setDrawerOpened(true);
+  }
   const { data: navigationTree, isLoading, error } = useNavigationTree(language);
   const filterQuery = normalizeSearchQuery(searchValue);
 
@@ -69,7 +75,8 @@ const Sidebar: React.FC<SidebarProps> = ({
   }, [navigationTree, searchValue]);
 
   useEffect(() => {
-    if (collapsed) {
+    // Only when the reader asked for the search: focusing it on every page load took the keyboard away.
+    if (collapsed || searchFocusRequest === 0) {
       return;
     }
 
@@ -80,13 +87,14 @@ const Sidebar: React.FC<SidebarProps> = ({
     return () => window.clearTimeout(timeoutId);
   }, [collapsed, searchFocusRequest]);
 
-  const expandedContent = (
+  const expandedContent = (inDrawer: boolean) => (
     <>
       <div className="border-b border-[var(--color-border-soft)] p-2.5">
         <div className="relative">
           <Search size={13} className="pointer-events-none absolute inset-s-2.5 top-1/2 -translate-y-1/2 text-[var(--color-ink-subtle)]" />
           <Input
-            ref={searchInputRef}
+            ref={inDrawer ? undefined : searchInputRef}
+            aria-label={locale.layout.navigation.searchPlaceholder}
             value={searchValue}
             onChange={(event) => setSearchValue(event.target.value)}
             placeholder={locale.layout.navigation.searchPlaceholder}
@@ -167,7 +175,7 @@ const Sidebar: React.FC<SidebarProps> = ({
 
             <div className="h-10 w-10" />
           </div>
-        ) : expandedContent}
+        ) : expandedContent(false)}
       </aside>
 
       <div inert={!mobileOpen} className={`fixed inset-0 z-50 lg:hidden print:hidden ${mobileOpen ? '' : 'pointer-events-none'}`}>
@@ -186,7 +194,7 @@ const Sidebar: React.FC<SidebarProps> = ({
               <p className="mb-0 mt-1 text-[10px] font-semibold uppercase tracking-[0.16em] text-[var(--color-brand-forest)]">{locale.layout.navigation.label}</p>
             </div>
           </div>
-          <div className="flex h-[calc(100%-var(--layout-header-height))] flex-col">{expandedContent}</div>
+          <div className="flex h-[calc(100%-var(--layout-header-height))] flex-col">{drawerOpened ? expandedContent(true) : null}</div>
         </aside>
       </div>
     </>

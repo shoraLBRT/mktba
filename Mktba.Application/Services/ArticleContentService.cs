@@ -9,6 +9,9 @@ namespace Mktba.Application.Services
 {
     public class ArticleContentService
     {
+        /// <summary>The longest title: every page of the site shows it in the tree, the lists and the head.</summary>
+        public const int TitleMaxLength = 300;
+
         private readonly ArticleRepository _articleRepo;
         private readonly ParagraphRepository _paragraphRepo;
         private readonly IUnitOfWork _uow;
@@ -248,6 +251,11 @@ namespace Mktba.Application.Services
                 throw new ValidationException(AppErrors.ArticleTitleRequired);
             }
 
+            if (dto.Title.Length > TitleMaxLength)
+            {
+                throw new ValidationException(AppErrors.ArticleTitleTooLong(TitleMaxLength));
+            }
+
             var incomingParagraphs = dto.Paragraphs ?? new List<ParagraphCreateDto>();
             var (valid, orderError) = ValidateOrder(incomingParagraphs);
             if (!valid)
@@ -485,6 +493,7 @@ namespace Mktba.Application.Services
 
             // The tree's rename is a content save too (#188), so a blank title is refused here as on create.
             if (string.IsNullOrWhiteSpace(dto.Title)) return (false, AppErrors.ArticleTitleRequired, 0);
+            if (dto.Title.Length > TitleMaxLength) return (false, AppErrors.ArticleTitleTooLong(TitleMaxLength), 0);
 
             if (CheckEditComment(dto.EditComment) is { } commentError) return (false, commentError, 0);
 
@@ -838,6 +847,10 @@ namespace Mktba.Application.Services
         /// </summary>
         internal (bool IsValid, AppError? Error) ValidateOrder(List<ParagraphCreateDto> paragraphs)
         {
+            // A client may send null in the place of a paragraph, its opinions or one of them.
+            if (paragraphs.Any(p => p is null || p.Opinions is null || p.Opinions.Any(o => o is null)))
+                return (false, AppErrors.ArticleParagraphOrderInvalid);
+
             var orders = paragraphs.Select(p => p.Order).Distinct().OrderBy(o => o).ToList();
 
             if (orders.Any(o => o < 1))
@@ -865,6 +878,9 @@ namespace Mktba.Application.Services
         /// <summary>Validates paragraphs coming in as read/update DTOs; no paragraphs is valid, as in <see cref="ValidateOrder"/>.</summary>
         internal (bool IsValid, AppError? Error) ValidateOrderDto(List<ParagraphDto> paragraphs)
         {
+            if (paragraphs.Any(p => p is null || p.Opinions is null || p.Opinions.Any(o => o is null)))
+                return (false, AppErrors.ArticleParagraphOrderInvalid);
+
             var orders = paragraphs.Select(p => p.Order).Distinct().OrderBy(o => o).ToList();
 
             if (orders.Any(o => o < 1))

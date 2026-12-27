@@ -58,6 +58,17 @@ public sealed class RateLimitingOptions
     /// writes at most <c>Comments:PerUserLimit</c> comments a window, counted from the table.
     /// </summary>
     public RateLimitRule Comments { get; set; } = new() { PermitLimit = 30, WindowSeconds = 600 };
+
+    /// <summary>Full-text searches (<c>GET /search</c>) of all readers together: how many run and how many wait.</summary>
+    public ConcurrencyRule Search { get; set; } = new() { Concurrency = 8, Queue = 64 };
+}
+
+public sealed class ConcurrencyRule
+{
+    public int Concurrency { get; set; }
+
+    /// <summary>Requests that wait for their turn; the ones past it are answered 429 at once.</summary>
+    public int Queue { get; set; }
 }
 
 public sealed class RateLimitRule
@@ -78,6 +89,7 @@ internal static class RateLimitingSetup
     public const string ClientErrorsPolicy = "client-errors";
     public const string AccountEmailPolicy = "account-email";
     public const string CommentsPolicy = "comments";
+    public const string SearchPolicy = "search";
 
     public static IServiceCollection AddMktbaRateLimiting(this IServiceCollection services, IConfiguration configuration)
     {
@@ -91,32 +103,41 @@ internal static class RateLimitingSetup
             // the ForwardedHeaders section (ForwardedHeadersSetup): X-Forwarded-For from anyone else
             // is not trusted.
             limiter.AddPolicy(AuthPolicy, context => FixedWindow(
-                "ip:" + (context.Connection.RemoteIpAddress?.ToString() ?? "unknown"),
+                ClientAddress.Key(context.Connection.RemoteIpAddress),
                 options.Auth));
 
             limiter.AddPolicy(SessionPolicy, context => FixedWindow(
-                "ip:" + (context.Connection.RemoteIpAddress?.ToString() ?? "unknown"),
+                ClientAddress.Key(context.Connection.RemoteIpAddress),
                 options.Session));
 
             limiter.AddPolicy(FeedbackPolicy, context => FixedWindow(
-                "ip:" + (context.Connection.RemoteIpAddress?.ToString() ?? "unknown"),
+                ClientAddress.Key(context.Connection.RemoteIpAddress),
                 options.Feedback));
 
             limiter.AddPolicy(AnalyticsPolicy, context => FixedWindow(
-                "ip:" + (context.Connection.RemoteIpAddress?.ToString() ?? "unknown"),
+                ClientAddress.Key(context.Connection.RemoteIpAddress),
                 options.Analytics));
 
             limiter.AddPolicy(ClientErrorsPolicy, context => FixedWindow(
-                "ip:" + (context.Connection.RemoteIpAddress?.ToString() ?? "unknown"),
+                ClientAddress.Key(context.Connection.RemoteIpAddress),
                 options.ClientErrors));
 
             limiter.AddPolicy(AccountEmailPolicy, context => FixedWindow(
-                "ip:" + (context.Connection.RemoteIpAddress?.ToString() ?? "unknown"),
+                ClientAddress.Key(context.Connection.RemoteIpAddress),
                 options.AccountEmail));
 
             limiter.AddPolicy(CommentsPolicy, context => FixedWindow(
-                "ip:" + (context.Connection.RemoteIpAddress?.ToString() ?? "unknown"),
+                ClientAddress.Key(context.Connection.RemoteIpAddress),
                 options.Comments));
+
+            // One partition for everyone: the site's own server searches for the readers, so an address
+            // says nothing here. What it bounds is how many searches PostgreSQL runs at a time.
+            limiter.AddPolicy(SearchPolicy, _ => RateLimitPartition.GetConcurrencyLimiter("search", _ => new ConcurrencyLimiterOptions
+            {
+                PermitLimit = options.Search.Concurrency,
+                QueueLimit = options.Search.Queue,
+                QueueProcessingOrder = QueueProcessingOrder.OldestFirst,
+            }));
 
             limiter.AddPolicy(AiPolicy, context => FixedWindow(UserOrIp(context), options.Ai));
 
@@ -144,7 +165,7 @@ internal static class RateLimitingSetup
         var userId = context.User.FindFirstValue(ClaimTypes.NameIdentifier);
         return userId is not null
             ? "user:" + userId
-            : "ip:" + (context.Connection.RemoteIpAddress?.ToString() ?? "unknown");
+            : ClientAddress.Key(context.Connection.RemoteIpAddress);
     }
 
     private static RateLimitPartition<string> FixedWindow(string partitionKey, RateLimitRule rule) =>

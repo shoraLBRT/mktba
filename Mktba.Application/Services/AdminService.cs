@@ -1,4 +1,5 @@
-﻿using Mktba.Application.Exceptions;
+﻿using System.Globalization;
+using Mktba.Application.Exceptions;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using Mktba.Application.Configuration;
@@ -20,6 +21,8 @@ namespace Mktba.Application.Services
         private readonly IAiChatClient _aiChatClient;
         private readonly ILogger<AdminService> _logger;
         private readonly AdminAiOptions _aiOptions;
+        private readonly AuditLogRepository _auditLog;
+        private readonly TimeProvider _clock;
 
         public AdminService(
             ArticleRepository articleRepository,
@@ -28,8 +31,12 @@ namespace Mktba.Application.Services
             IUnitOfWork unitOfWork,
             IAiChatClient aiChatClient,
             IOptions<AdminOptions> adminOptions,
-            ILogger<AdminService> logger)
+            ILogger<AdminService> logger,
+            AuditLogRepository auditLog,
+            TimeProvider clock)
         {
+            _auditLog = auditLog;
+            _clock = clock;
             _articleRepository = articleRepository;
             _paragraphRepository = paragraphRepository;
             _aiProviderSettingsRepository = aiProviderSettingsRepository;
@@ -39,7 +46,7 @@ namespace Mktba.Application.Services
             _aiOptions = adminOptions.Value.Ai;
         }
 
-        public async Task<AdminCleanupResultDto> CleanupDemoDataAsync(CancellationToken cancellationToken = default)
+        public async Task<AdminCleanupResultDto> CleanupDemoDataAsync(int? actorId, CancellationToken cancellationToken = default)
         {
             var articleCount = await _articleRepository.CountAsync(cancellationToken);
             var paragraphCount = await _paragraphRepository.CountAsync(cancellationToken);
@@ -51,6 +58,9 @@ namespace Mktba.Application.Services
                 await _articleRepository.NullifyAllParentIdsAsync(cancellationToken);
                 await _articleRepository.DeleteAllAsync(cancellationToken);
 
+                // The one trace of who emptied the site: the articles and their history are gone.
+                _auditLog.Add(DirectoryAudit.Entry(
+                    AuditAction.ContentDeleted, actorId, _clock.GetUtcNow().UtcDateTime, articleCount.ToString(CultureInfo.InvariantCulture)));
                 await _unitOfWork.CommitAsync();
             }
             catch
@@ -60,7 +70,7 @@ namespace Mktba.Application.Services
             }
 
             _logger.LogWarning(
-                "Public admin cleanup executed. Deleted Articles: {ArticleCount}, Paragraphs: {ParagraphCount}",
+                "Admin cleanup executed. Deleted Articles: {ArticleCount}, Paragraphs: {ParagraphCount}",
                 articleCount,
                 paragraphCount);
 
@@ -87,7 +97,21 @@ namespace Mktba.Application.Services
                 return ServiceResult<AiProviderSettingsDto>.Failure(AppErrors.AiSettingsIncomplete);
             }
 
+            if (!Uri.TryCreate(request.BaseUrl.Trim(), UriKind.Absolute, out var baseUrl)
+                || (baseUrl.Scheme != Uri.UriSchemeHttps && baseUrl.Scheme != Uri.UriSchemeHttp)
+                || baseUrl.UserInfo.Length > 0)
+            {
+                return ServiceResult<AiProviderSettingsDto>.Failure(AppErrors.AiBaseUrlInvalid);
+            }
+
             var settings = await GetOrCreateAiSettingsAsync(cancellationToken);
+            // The stored key is never shown, so it must not be sendable to a host its owner did not mean it for.
+            if (!string.IsNullOrWhiteSpace(settings.ApiKey) && string.IsNullOrWhiteSpace(request.ApiKey)
+                && !HasOrigin(settings.BaseUrl, baseUrl))
+            {
+                return ServiceResult<AiProviderSettingsDto>.Failure(AppErrors.AiApiKeyRequiredForNewAddress);
+            }
+
             settings.BaseUrl = request.BaseUrl.Trim().TrimEnd('/');
             settings.Model = request.Model.Trim();
             settings.IsEnabled = request.IsEnabled;
@@ -193,6 +217,10 @@ namespace Mktba.Application.Services
                 ? AiChatCompletion.Failure(refusal)
                 : await _aiChatClient.CompleteAsync(BuildChatRequest(settings, text), cancellationToken);
         }
+
+        private static bool HasOrigin(string? address, Uri other)
+            => Uri.TryCreate(address, UriKind.Absolute, out var uri)
+                && uri.GetLeftPart(UriPartial.Authority) == other.GetLeftPart(UriPartial.Authority);
 
         private static AppError? RefuseUnusableProvider(AiProviderSettings settings)
         {

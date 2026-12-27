@@ -3737,6 +3737,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
+        /**
+         * Every article the caller may see, with its content.
+         * @description For scripts of authors and admins. Loads all the texts at once, so it is not public: readers have the tree, the lists and the search.
+         */
         get: {
             parameters: {
                 query?: never;
@@ -7647,6 +7651,15 @@ export interface paths {
                         "application/problem+json": components["schemas"]["ApiProblemDetails"];
                     };
                 };
+                /** @description Too Many Requests */
+                429: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ApiProblemDetails"];
+                    };
+                };
             };
         };
         put?: never;
@@ -9573,7 +9586,7 @@ export interface components {
             isCurrent: boolean;
         };
         /** @enum {string} */
-        AuditAction: "ArticleStatusChanged" | "ArticleTrashed" | "ArticleRestored" | "ArticlePurged" | "UserRoleChanged" | "ScholarApplicationApproved" | "ScholarApplicationRejected" | "ScholarStatusRevoked" | "ArticleReviewed" | "ArticleRemarkCreated" | "ArticleRemarkClosed" | "ArticleRemarkReopened" | "UserBlocked" | "UserUnblocked" | "TagRenamed" | "TagMerged" | "TagDeleted" | "SchoolDeleted" | "SourceDeleted" | "SiteSettingChanged" | "ContentExported" | "ContentImported" | "FeedbackReplied" | "ArticleEditApproved" | "ArticleEditReturned";
+        AuditAction: "ArticleStatusChanged" | "ArticleTrashed" | "ArticleRestored" | "ArticlePurged" | "UserRoleChanged" | "ScholarApplicationApproved" | "ScholarApplicationRejected" | "ScholarStatusRevoked" | "ArticleReviewed" | "ArticleRemarkCreated" | "ArticleRemarkClosed" | "ArticleRemarkReopened" | "UserBlocked" | "UserUnblocked" | "TagRenamed" | "TagMerged" | "TagDeleted" | "SchoolDeleted" | "SourceDeleted" | "SiteSettingChanged" | "ContentExported" | "ContentImported" | "FeedbackReplied" | "ArticleEditApproved" | "ArticleEditReturned" | "ContentDeleted";
         AuditLogEntryDto: {
             /** Format: int64 */
             id: number;
