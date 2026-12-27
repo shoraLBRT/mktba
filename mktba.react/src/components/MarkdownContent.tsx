@@ -113,24 +113,24 @@ const MarkdownContentView = ({ content, headingAnchors, sourceMarkers }: Markdow
       rehypePlugins={rehypePlugins}
       components={{
         ...headingComponents,
-        a: (props) => {
+        // `node` is react-markdown's own prop, not an attribute: spread, it lands in the HTML as `[object Object]`.
+        a: (linkProps) => {
+          const props = { ...linkProps, node: undefined };
           const { href } = props;
           if (href?.startsWith('#')) {
             return <a {...props} />;
           }
           // A site-relative link (an article's `/{slug}`, E-10) stays in the tab as a client-side navigation.
           if (href?.startsWith('/') && !href.startsWith('//')) {
-            // `node` is react-markdown's own prop, not an attribute; `Link` builds `href` from `to`.
-            const linkProps = { ...props, node: undefined, href: undefined };
-            return <Link {...linkProps} to={href} />;
+            // `Link` builds `href` from `to`.
+            return <Link {...{ ...props, href: undefined }} to={href} />;
           }
           return <a {...props} target="_blank" rel="noopener noreferrer" />;
         },
-        img: (props) => <img {...props} loading="lazy" decoding="async" />,
+        img: (props) => <img {...{ ...props, node: undefined }} loading="lazy" decoding="async" />,
         // A wide table scrolls in its own box, not the page (E-07).
         table: (props) => (
           <div className="article-table">
-            {/* `node` is react-markdown's own prop, not an attribute. */}
             <table {...{ ...props, node: undefined }} />
           </div>
         ),

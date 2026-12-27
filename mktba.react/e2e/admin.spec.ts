@@ -43,7 +43,7 @@ test('an admin creates an article and then edits it', async ({ page }) => {
 
   await page.getByRole('button', { name: 'Добавить статью' }).click();
   await expect(page).toHaveURL(/\/admin\/articles\/new$/);
-  await page.getByRole('textbox', { name: 'Название статьи...' }).fill(title);
+  await page.getByRole('textbox', { name: 'Заголовок статьи' }).fill(title);
   await expect(page.getByRole('textbox', { name: 'Адрес статьи' })).toHaveValue(slug);
   await page.getByRole('textbox', { name: 'Введите текст параграфа...' }).fill('Первый абзац из E2E-теста.');
   await page.getByRole('button', { name: 'Сохранить', exact: true }).click();
@@ -57,7 +57,7 @@ test('an admin creates an article and then edits it', async ({ page }) => {
   await (await openAdminArticleTree(page)).getByRole('link', { name: title, exact: true }).click();
   await expect(page).toHaveURL(/\/admin\/articles\/\d+\/edit$/);
   const articleId = page.url().match(/\/admin\/articles\/(\d+)\/edit$/)![1];
-  await page.getByRole('textbox', { name: 'Название статьи...' }).fill(editedTitle);
+  await page.getByRole('textbox', { name: 'Заголовок статьи' }).fill(editedTitle);
   await page.getByRole('button', { name: 'Сохранить', exact: true }).click();
 
   // A new title keeps the slug, so links to the article do not change.
@@ -83,7 +83,7 @@ test('an admin finds a draft in the article table and submits it for review in b
   await logIn(page);
 
   await page.getByRole('button', { name: 'Добавить статью' }).click();
-  await page.getByRole('textbox', { name: 'Название статьи...' }).fill(title);
+  await page.getByRole('textbox', { name: 'Заголовок статьи' }).fill(title);
   await page.getByRole('textbox', { name: 'Введите текст параграфа...' }).fill('Абзац для таблицы статей.');
   await page.getByRole('button', { name: 'Сохранить', exact: true }).click();
   await expect(page.getByRole('heading', { name: title, level: 1 })).toBeVisible();
@@ -166,7 +166,7 @@ test('a new article is a draft hidden from readers until it is published', async
   await logIn(page);
 
   await page.getByRole('button', { name: 'Добавить статью' }).click();
-  await page.getByRole('textbox', { name: 'Название статьи...' }).fill(title);
+  await page.getByRole('textbox', { name: 'Заголовок статьи' }).fill(title);
   await page.getByRole('textbox', { name: 'Введите текст параграфа...' }).fill('Текст черновика.');
   await page.getByRole('button', { name: 'Сохранить', exact: true }).click();
   await expect(page).toHaveURL(new RegExp(`^[^/]+//[^/]+/${slug}$`));
@@ -199,7 +199,7 @@ test('blocks are reordered by dragging their handle and a heading is made from t
   const paragraphs = page.getByRole('textbox', { name: 'Введите текст параграфа...' });
   await logIn(page);
   await page.goto('/admin/articles/new');
-  await page.getByRole('textbox', { name: 'Название статьи...' }).fill(title);
+  await page.getByRole('textbox', { name: 'Заголовок статьи' }).fill(title);
   await paragraphs.first().fill('Первый абзац.');
   await page.getByRole('button', { name: 'Текст', exact: true }).click();
   await paragraphs.nth(1).fill('Второй абзац.');
@@ -230,7 +230,7 @@ test('blocks are reordered by dragging their handle and a heading is made from t
 test('leaving the editor with unsaved edits asks first, and a saved draft leaves freely', async ({ page }) => {
   const stamp = Date.now();
   const title = `E2E правки ${stamp}`;
-  const titleField = page.getByRole('textbox', { name: 'Название статьи...' });
+  const titleField = page.getByRole('textbox', { name: 'Заголовок статьи' });
   const leaveDialog = page.getByRole('alertdialog', { name: 'Уйти без сохранения?' });
   // The history page is opened from the editor's history dialog.
   const openHistoryPage = async () => {
@@ -283,7 +283,7 @@ test('an edit is kept in the history, can be compared and rolled back', async ({
   await logIn(page);
 
   await page.goto('/admin/articles/new');
-  await page.getByRole('textbox', { name: 'Название статьи...' }).fill(title);
+  await page.getByRole('textbox', { name: 'Заголовок статьи' }).fill(title);
   await page.getByRole('textbox', { name: 'Введите текст параграфа...' }).fill('Исходный текст.');
   await page.getByRole('button', { name: 'Сохранить', exact: true }).click();
   await expect(page.getByRole('heading', { name: title, level: 1 })).toBeVisible();
@@ -423,7 +423,7 @@ test('an admin cites a new source in the editor, and readers see it under the pu
   await logIn(page);
 
   await page.getByRole('button', { name: 'Добавить статью' }).click();
-  await page.getByRole('textbox', { name: 'Название статьи...' }).fill(title);
+  await page.getByRole('textbox', { name: 'Заголовок статьи' }).fill(title);
   await page.getByRole('textbox', { name: 'Введите текст параграфа...' }).fill('Абзац со ссылкой на хадис.');
   await page.getByRole('button', { name: 'Источник', exact: true }).click();
   await page.getByRole('button', { name: 'Новый источник' }).click();
@@ -488,7 +488,7 @@ test('an admin links another article from the editor, a broken link only warns, 
   await logIn(page);
 
   await page.goto('/admin/articles/new');
-  await page.getByRole('textbox', { name: 'Название статьи...' }).fill(title);
+  await page.getByRole('textbox', { name: 'Заголовок статьи' }).fill(title);
   const text = page.getByRole('textbox', { name: 'Введите текст параграфа...' });
   await text.fill('Подробнее: ');
   await page.getByRole('button', { name: 'Ссылка на статью' }).click();
@@ -531,7 +531,7 @@ test('an author inserts an ayah citing a directory entry, and readers see the bl
 
   try {
     await page.goto('/admin/articles/new');
-    await page.getByRole('textbox', { name: 'Название статьи...' }).fill(title);
+    await page.getByRole('textbox', { name: 'Заголовок статьи' }).fill(title);
     const paragraph = page.getByRole('textbox', { name: 'Введите текст параграфа...' });
     await paragraph.fill('Текст до аята.');
     await page.getByRole('button', { name: 'Аят или хадис', exact: true }).click();
@@ -614,7 +614,7 @@ test('an author uploads a captioned image and makes a table, and readers see a f
   await logIn(page);
 
   await page.goto('/admin/articles/new');
-  await page.getByRole('textbox', { name: 'Название статьи...' }).fill(title);
+  await page.getByRole('textbox', { name: 'Заголовок статьи' }).fill(title);
   const paragraph = page.getByRole('textbox', { name: 'Введите текст параграфа...' });
   await paragraph.fill('Текст до картинки. ');
   const chooser = page.waitForEvent('filechooser');

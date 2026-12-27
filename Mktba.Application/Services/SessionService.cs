@@ -24,7 +24,8 @@ public sealed record IssuedSession(AdminAuthResponseDto Auth, string RefreshToke
 /// <summary>
 /// Sessions (U-03, #31): a short-lived access token plus a rotating refresh token per device.
 /// Each refresh revokes the presented token and issues a new one of the same family; presenting a
-/// token that was already rotated means it was copied, so the whole family is revoked. Access
+/// token that was already rotated means it was copied, so the whole family is revoked (but for the
+/// short window of <see cref="AuthOptions.RefreshTokenReuseGraceSeconds"/>). Access
 /// tokens carry the family id, and authentication accepts them only while the family is live, so
 /// signing out (one device or all) also ends the access tokens already issued.
 /// </summary>
@@ -77,7 +78,8 @@ public class SessionService
         }
 
         var nowUtc = UtcNow;
-        if (current.ReplacedById is not null)
+        var unusedReplacement = await FindUnusedReplacementAsync(current, nowUtc);
+        if (current.ReplacedById is not null && unusedReplacement is null)
         {
             var revoked = await RevokeAsync(await _sessions.ListUnrevokedInFamilyAsync(current.UserId, current.FamilyId, cancellationToken), nowUtc);
             _logger.LogWarning(
@@ -88,7 +90,7 @@ public class SessionService
             return AdminService.ServiceResult<IssuedSession>.Failure(AppErrors.SessionInvalid);
         }
 
-        var user = current.IsActiveAt(nowUtc) ? await _users.GetByIdAsync(current.UserId) : null;
+        var user = unusedReplacement is not null || current.IsActiveAt(nowUtc) ? await _users.GetByIdAsync(current.UserId) : null;
         if (user is null)
         {
             return AdminService.ServiceResult<IssuedSession>.Failure(AppErrors.SessionInvalid);
@@ -97,8 +99,13 @@ public class SessionService
         await _sessions.RemoveExpiredOfUserAsync(user.Id, nowUtc, cancellationToken);
         var (nextRawToken, next) = NewRefreshToken(user.Id, current.FamilyId, client, nowUtc);
         await _sessions.AddAsync(next);
-        current.LastUsedAtUtc = nowUtc;
-        current.RevokedAtUtc = nowUtc;
+        // After a lost answer the replacement nobody used is the one to retire. The presented token then
+        // points at the newest one (that answer may be lost too) and keeps its own rotation time, so its
+        // window does not grow with every retry.
+        var retired = unusedReplacement ?? current;
+        retired.LastUsedAtUtc = nowUtc;
+        retired.RevokedAtUtc = nowUtc;
+        retired.ReplacedBy = next;
         current.ReplacedBy = next;
         await _sessions.SaveChangesAsync();
 
@@ -159,6 +166,24 @@ public class SessionService
         => string.IsNullOrWhiteSpace(rawToken)
             ? null
             : await _sessions.GetByHashAsync(HashToken(rawToken.Trim()), cancellationToken);
+
+    /// <summary>
+    /// The live, never used token at the end of the rotation of <paramref name="current"/>, when that
+    /// rotation is at most <see cref="AuthOptions.RefreshTokenReuseGraceSeconds"/> old: the client
+    /// most likely never received it. Null when the token was not rotated or the reuse is not innocent.
+    /// </summary>
+    private async Task<RefreshSession?> FindUnusedReplacementAsync(RefreshSession current, DateTime nowUtc)
+    {
+        if (current.ReplacedById is not { } replacementId
+            || current.RevokedAtUtc is not { } rotatedAt
+            || nowUtc - rotatedAt >= TimeSpan.FromSeconds(_authOptions.RefreshTokenReuseGraceSeconds))
+        {
+            return null;
+        }
+
+        var replacement = await _sessions.GetByIdAsync(replacementId);
+        return replacement is not null && replacement.IsActiveAt(nowUtc) ? replacement : null;
+    }
 
     private async Task<int> RevokeAsync(List<RefreshSession> tokens, DateTime nowUtc)
     {

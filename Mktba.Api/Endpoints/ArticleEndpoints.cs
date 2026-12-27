@@ -18,7 +18,11 @@ namespace Mktba.Api.Endpoints
             {
                 var articles = await service.GetAllAsync(user.ToArticleViewer());
                 return Results.Ok(articles);
-            }).Produces<List<ArticleReadDto>>();
+            })
+            .WithSummary("Every article the caller may see, with its content.")
+            .WithDescription("For scripts of authors and admins. Loads all the texts at once, so it is not public: readers have the tree, the lists and the search.")
+            .Produces<List<ArticleReadDto>>()
+            .RequireAuthorization(Policies.CanEditArticles);
 
             group.MapGet("/admin-list", async (
                 ClaimsPrincipal user,

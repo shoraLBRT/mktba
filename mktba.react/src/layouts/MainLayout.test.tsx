@@ -180,3 +180,16 @@ describe('MainLayout user menu (U-11, #374)', () => {
     expect(logOut).toHaveBeenCalledOnce();
   });
 });
+
+describe('MainLayout navigation drawer', () => {
+  it('given a closed drawer, when its button is pressed, then the name and the state follow the drawer', () => {
+    renderLayout();
+    const button = screen.getByRole('button', { name: 'Открыть панель навигации' });
+    expect(button.getAttribute('aria-expanded')).toBe('false');
+
+    fireEvent.click(button);
+
+    expect(button.getAttribute('aria-expanded')).toBe('true');
+    expect(button.getAttribute('aria-label')).toBe('Закрыть панель навигации');
+  });
+});

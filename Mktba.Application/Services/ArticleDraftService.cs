@@ -1,4 +1,5 @@
 using System.Text.Json;
+using System.Text.RegularExpressions;
 using Microsoft.EntityFrameworkCore;
 using Mktba.Application.DTOs;
 using Mktba.Application.Exceptions;
@@ -49,7 +50,8 @@ namespace Mktba.Application.Services
                 throw new ValidationException(AppErrors.ArticleDraftSnapshotInvalid);
             }
 
-            var snapshot = dto.Snapshot.GetRawText();
+            // An escaped U+0000 is valid JSON that jsonb refuses; an escaped backslash before "u0000" is just text.
+            var snapshot = Regex.Replace(dto.Snapshot.GetRawText(), @"(?<!\\)((?:\\\\)*)\\u0000", "$1");
             if (snapshot.Length > SnapshotMaxLength)
             {
                 throw new ValidationException(AppErrors.ArticleDraftTooLarge(SnapshotMaxLength));

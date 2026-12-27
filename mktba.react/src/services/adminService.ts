@@ -27,6 +27,7 @@ import type {
   UserSummaryDto,
 } from '../shared/types/ApiTypes';
 import type { ArticleListParams } from '../shared/articleListParams';
+import { TRANSFER_TIMEOUT_MS } from '../shared/api-client/timeouts';
 
 /** The dashboard's article counts (A-07): counted by the API, no article is loaded. */
 export const getArticleSummary = async (): Promise<ArticleSummaryDto> => {
@@ -162,7 +163,7 @@ export const deleteArticle = async (id: number): Promise<void> => {
 };
 
 export const cleanupDemoData = async (): Promise<AdminCleanupResultDto> => {
-  const response = await apiClient.post<AdminCleanupResultDto>('/admin/cleanup');
+  const response = await apiClient.post<AdminCleanupResultDto>('/admin/cleanup', undefined, { timeout: TRANSFER_TIMEOUT_MS });
   return response.data;
 };
 
@@ -187,7 +188,7 @@ export const resetAiSettings = async (): Promise<AiProviderSettingsDto> => {
 };
 
 export const checkAiConnection = async (): Promise<AiConnectionCheckResultDto> => {
-  const response = await apiClient.post<AiConnectionCheckResultDto>('/admin/ai-check');
+  const response = await apiClient.post<AiConnectionCheckResultDto>('/admin/ai-check', undefined, { timeout: 120_000 });
   return response.data;
 };
 

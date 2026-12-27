@@ -43,34 +43,34 @@ public sealed class ScholarApplicationTests : IDisposable
         Encoding.ASCII.GetBytes($"%PDF-1.7\n{body}\ntrailer << >>\n%%EOF\n");
 
     [Fact]
-    public void GivenPdfWithHeaderAndTrailer_WhenProcessed_ThenItIsKeptByteForByte()
+    public async Task GivenPdfWithHeaderAndTrailer_WhenProcessed_ThenItIsKeptByteForByte()
     {
         var pdf = Pdf();
 
-        var document = ScholarDocumentProcessor.Process(pdf, 40_000_000);
+        var document = await ScholarDocumentProcessor.ProcessAsync(pdf, 40_000_000);
 
         document.Content.Should().Equal(pdf);
         (document.Extension, document.ContentType, document.Width, document.Height).Should().Be((".pdf", "application/pdf", 0, 0));
     }
 
     [Fact]
-    public void GivenPdfWithoutTrailer_WhenProcessed_ThenItIsRefusedAsInvalid()
+    public async Task GivenPdfWithoutTrailer_WhenProcessed_ThenItIsRefusedAsInvalid()
     {
         var truncated = Encoding.ASCII.GetBytes("%PDF-1.4\n1 0 obj << >> endobj\n");
 
-        var act = () => ScholarDocumentProcessor.Process(truncated, 40_000_000);
+        var act = () => ScholarDocumentProcessor.ProcessAsync(truncated, 40_000_000);
 
-        act.Should().Throw<ValidationException>().Which.Error.Code.Should().Be("scholar_document_pdf_invalid");
+        (await act.Should().ThrowAsync<ValidationException>()).Which.Error.Code.Should().Be("scholar_document_pdf_invalid");
     }
 
     [Fact]
-    public void GivenPdfWhoseTrailerIsFarFromTheEnd_WhenProcessed_ThenItIsRefusedAsInvalid()
+    public async Task GivenPdfWhoseTrailerIsFarFromTheEnd_WhenProcessed_ThenItIsRefusedAsInvalid()
     {
         var pdf = Pdf().Concat(Enumerable.Repeat((byte)'x', ScholarDocumentProcessor.PdfTrailerWindow)).ToArray();
 
-        var act = () => ScholarDocumentProcessor.Process(pdf, 40_000_000);
+        var act = () => ScholarDocumentProcessor.ProcessAsync(pdf, 40_000_000);
 
-        act.Should().Throw<ValidationException>().Which.Error.Code.Should().Be("scholar_document_pdf_invalid");
+        (await act.Should().ThrowAsync<ValidationException>()).Which.Error.Code.Should().Be("scholar_document_pdf_invalid");
     }
 
     [Theory]
@@ -78,19 +78,19 @@ public sealed class ScholarApplicationTests : IDisposable
     [InlineData("%PDF-x.y\n%%EOF")]
     [InlineData("<html><script>alert(1)</script></html>")]
     [InlineData(" %PDF-1.7\n%%EOF")]
-    public void GivenFileThatIsNeitherPdfNorImage_WhenProcessed_ThenItIsRefusedAsUnsupported(string content)
+    public async Task GivenFileThatIsNeitherPdfNorImage_WhenProcessed_ThenItIsRefusedAsUnsupported(string content)
     {
-        var act = () => ScholarDocumentProcessor.Process(Encoding.ASCII.GetBytes(content), 40_000_000);
+        var act = () => ScholarDocumentProcessor.ProcessAsync(Encoding.ASCII.GetBytes(content), 40_000_000);
 
-        act.Should().Throw<ValidationException>().Which.Error.Code.Should().Be("scholar_document_type_unsupported");
+        (await act.Should().ThrowAsync<ValidationException>()).Which.Error.Code.Should().Be("scholar_document_type_unsupported");
     }
 
     [Fact]
-    public void GivenLargeJpegScan_WhenProcessed_ThenItIsWebpWithinTheDocumentSize()
+    public async Task GivenLargeJpegScan_WhenProcessed_ThenItIsWebpWithinTheDocumentSize()
     {
         var jpeg = ImageUploadTests.Encode(5000, 2500, SKEncodedImageFormat.Jpeg);
 
-        var document = ScholarDocumentProcessor.Process(jpeg, 40_000_000);
+        var document = await ScholarDocumentProcessor.ProcessAsync(jpeg, 40_000_000);
 
         (document.Extension, document.ContentType, document.Width, document.Height).Should().Be((".webp", "image/webp", 4096, 2048));
     }

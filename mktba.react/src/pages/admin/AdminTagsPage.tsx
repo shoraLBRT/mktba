@@ -40,7 +40,7 @@ const TagRow = ({ tag, mergeTargets, busy, onRename, onMerge, onDelete }: TagRow
   return (
     <li className="space-y-3 py-4" data-testid={`tag-row-${tag.id}`}>
       <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
-        <Link to={tagHref(tag.slug)} className="font-medium text-[var(--color-brand-forest)] hover:underline">
+        <Link to={tagHref(tag.slug)} className="min-w-0 max-w-full break-words font-medium text-[var(--color-brand-forest)] hover:underline">
           {tag.name}
         </Link>
         <span className="text-xs text-[var(--color-ink-subtle)]">

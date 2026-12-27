@@ -32,8 +32,9 @@ const TreeArticleLink = ({ article }: { article: NavigationArticleDto }) => {
 };
 
 /** The top level of the tree: each section with its first nested articles. */
-const Sections = ({ tree }: { tree: NavigationArticleDto[] | undefined }) => {
-  const t = useLocale().homePage.sections;
+const Sections = ({ tree, failed }: { tree: NavigationArticleDto[] | undefined; failed: boolean }) => {
+  const locale = useLocale();
+  const t = locale.homePage.sections;
   const localize = useLocalizedPath();
   const titleId = useId();
   const sections = useMemo(() => homeSections(tree), [tree]);
@@ -44,9 +45,9 @@ const Sections = ({ tree }: { tree: NavigationArticleDto[] | undefined }) => {
         {t.title}
       </h2>
       {sections.length === 0 ? (
-        <p className="mb-0 mt-3 text-sm text-[var(--color-ink-muted)]">{t.empty}</p>
+        <p className="mb-0 mt-3 text-sm text-[var(--color-ink-muted)]">{tree ? t.empty : failed ? locale.sidebar.loadError : locale.common.loading}</p>
       ) : (
-        <ul className="m-0 mt-4 grid list-none gap-4 p-0 sm:grid-cols-2">
+        <ul className="m-0 mt-4 grid list-none grid-cols-1 gap-4 p-0 sm:grid-cols-2">
           {sections.map(({ article, preview, moreCount }) => (
             <li key={article.id} className={panelClass}>
               <h3 className="m-0 text-base font-semibold text-[var(--color-ink-strong)]">
@@ -144,7 +145,7 @@ const PopularList = ({ articles }: { articles: PopularArticleDto[] }) => {
       <h2 id={titleId} className={sectionTitleClass}>
         {t.title}
       </h2>
-      <ol className="m-0 mt-4 grid list-none gap-4 p-0 sm:grid-cols-2">
+      <ol className="m-0 mt-4 grid list-none grid-cols-1 gap-4 p-0 sm:grid-cols-2">
         {articles.map((article) => (
           <li key={article.id}>
             <Link to={localize(articleHref(article.slug))} className={`font-medium ${linkClass}`}>
@@ -173,7 +174,7 @@ const HomePage = () => {
   const t = locale.homePage;
   const aboutTitleId = useId();
   const language = useLanguage();
-  const { data: tree } = useNavigationTree(language);
+  const { data: tree, isError: treeFailed } = useNavigationTree(language);
   const { data: recent } = useQuery({
     queryKey: [APP_CONSTANTS.QUERY_KEYS.RECENT_ARTICLES, language],
     queryFn: () => getRecentArticles(language),
@@ -191,10 +192,10 @@ const HomePage = () => {
         <SearchForm className="mx-auto mt-8 w-full max-w-xl text-start" />
       </header>
 
-      <Sections tree={tree} />
+      <Sections tree={tree} failed={treeFailed} />
 
       {recent && (
-        <div className="grid gap-10 md:grid-cols-2">
+        <div className="grid grid-cols-1 gap-10 md:grid-cols-2">
           <RecentList
             title={t.newArticles.title}
             articles={recent.new}

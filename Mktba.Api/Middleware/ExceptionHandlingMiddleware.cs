@@ -2,6 +2,7 @@
 using System.Security.Claims;
 using Mktba.Application.Exceptions;
 using Mktba.Api.Infrastructure;
+using Mktba.Api.Observability;
 
 namespace Mktba.Api.Middleware;
 
@@ -21,6 +22,11 @@ public sealed class ExceptionHandlingMiddleware
         try
         {
             await _next(context);
+        }
+        catch (Exception exception) when (context.RequestAborted.IsCancellationRequested && exception is not AppException)
+        {
+            // The visitor left; the query was cancelled for them. Not a failure of the API, so no error and no alert.
+            _logger.LogDebug(exception, "Request aborted by the client. TraceId: {TraceId}", context.TraceIdentifier);
         }
         catch (Exception exception)
         {
@@ -42,10 +48,10 @@ public sealed class ExceptionHandlingMiddleware
         {
             _logger.LogError(
                 exception,
-                "Unhandled exception. StatusCode: {StatusCode}, Method: {Method}, Path: {Path}, TraceId: {TraceId}, UserId: {UserId}",
+                "Unhandled exception. StatusCode: {StatusCode}, Method: {Method}, Route: {Route}, TraceId: {TraceId}, UserId: {UserId}",
                 statusCode,
                 context.Request.Method,
-                context.Request.Path,
+                RequestLoggingMiddleware.RouteOf(context),
                 context.TraceIdentifier,
                 GetUserId(context));
         }
@@ -53,10 +59,10 @@ public sealed class ExceptionHandlingMiddleware
         {
             _logger.LogWarning(
                 exception,
-                "Handled exception. StatusCode: {StatusCode}, Method: {Method}, Path: {Path}, TraceId: {TraceId}, UserId: {UserId}",
+                "Handled exception. StatusCode: {StatusCode}, Method: {Method}, Route: {Route}, TraceId: {TraceId}, UserId: {UserId}",
                 statusCode,
                 context.Request.Method,
-                context.Request.Path,
+                RequestLoggingMiddleware.RouteOf(context),
                 context.TraceIdentifier,
                 GetUserId(context));
         }
@@ -64,9 +70,9 @@ public sealed class ExceptionHandlingMiddleware
         if (context.Response.HasStarted)
         {
             _logger.LogWarning(
-                "Could not write problem response because the response already started. Method: {Method}, Path: {Path}, TraceId: {TraceId}",
+                "Could not write problem response because the response already started. Method: {Method}, Route: {Route}, TraceId: {TraceId}",
                 context.Request.Method,
-                context.Request.Path,
+                RequestLoggingMiddleware.RouteOf(context),
                 context.TraceIdentifier);
             return;
         }

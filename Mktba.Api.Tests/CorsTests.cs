@@ -49,6 +49,19 @@ public sealed class CorsTests
         local.Headers.Contains("Access-Control-Allow-Origin").Should().BeTrue();
     }
 
+    [Fact]
+    public async Task Preflight_InProduction_RefusesLoopbackAndAllowsTheSite()
+    {
+        await using var factory = new MktbaApiFactory("Production", MktbaApiFactory.TestSigningKey, new Dictionary<string, string> { ["Cors:AllowedOrigins:0"] = SiteOrigin });
+        var client = factory.CreateClient(new() { BaseAddress = new Uri("https://localhost") });
+
+        using var local = await client.SendAsync(Preflight("http://localhost:5173"));
+        using var site = await client.SendAsync(Preflight(SiteOrigin));
+
+        local.Headers.Contains("Access-Control-Allow-Origin").Should().BeFalse();
+        site.Headers.Contains("Access-Control-Allow-Origin").Should().BeTrue();
+    }
+
     [Theory]
     [InlineData("mktba.ru")]
     [InlineData("https://mktba.ru/app")]

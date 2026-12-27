@@ -30,7 +30,9 @@ public class AiAssistantStreamTests : IDisposable
             new UnitOfWork(_context),
             _ai,
             Options.Create(new AdminOptions()),
-            NullLogger<AdminService>.Instance);
+            NullLogger<AdminService>.Instance,
+            new AuditLogRepository(_context),
+            TimeProvider.System);
     }
 
     public void Dispose() => _context.Dispose();

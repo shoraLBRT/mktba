@@ -22,10 +22,15 @@ test('a tree of more than 300 articles keeps only the rows in view in the DOM an
     const first = children[0];
     const last = children[CHILDREN - 1];
 
-    // Crawlers and readers without JS: the server HTML holds every link of the tree.
-    const html = await (await request.get('/')).text();
+    // Crawlers and readers without JS: an article's page holds its whole section, another page only the
+    // top level, so thousands of articles do not make every page megabytes long.
+    const middle = children[CHILDREN / 2];
+    const html = await (await request.get(`/${last.slug}`)).text();
     expect(html).toContain(`href="/${first.slug}"`);
-    expect(html).toContain(`href="/${last.slug}"`);
+    expect(html).toContain(`href="/${middle.slug}"`);
+    const home = await (await request.get('/')).text();
+    expect(home).toContain(`href="/${section.slug}"`);
+    expect(home).not.toContain(`href="/${middle.slug}"`);
 
     await page.setViewportSize({ width: 1440, height: 900 });
     await page.goto('/');
@@ -68,6 +73,7 @@ test('a tree of more than 300 articles keeps only the rows in view in the DOM an
     await page.keyboard.press('ArrowLeft');
     await expect(firstLink).toHaveCount(0);
     await page.goto('/');
+    await expect(tree.locator('ul[data-tree-windowed]')).toBeVisible();
     const sectionRow = sectionLink.locator('..');
     await expect(sectionRow.getByRole('button', { name: 'Развернуть раздел' })).toHaveAttribute('aria-expanded', 'false');
     await expect(sectionRow.getByText(`Подразделов: ${CHILDREN}`)).toBeAttached();

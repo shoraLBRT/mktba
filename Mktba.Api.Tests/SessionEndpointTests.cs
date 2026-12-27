@@ -107,6 +107,9 @@ public sealed class SessionEndpointTests : IClassFixture<MktbaApiFactory>
         var stolenCookie = device.RefreshCookie();
         var refreshed = await device.RefreshAsync();
         device.UseAccessToken((await refreshed.Content.ReadFromJsonAsync<AdminAuthResponseDto>(ApiJson.Options))!.AccessToken);
+        // The owner went on with the new token, so the old one is not a lost answer any more.
+        var refreshedAgain = await device.RefreshAsync();
+        device.UseAccessToken((await refreshedAgain.Content.ReadFromJsonAsync<AdminAuthResponseDto>(ApiJson.Options))!.AccessToken);
         var thief = Device.WithCookie(_factory, stolenCookie);
 
         var reuse = await thief.RefreshAsync();

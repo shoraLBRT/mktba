@@ -324,6 +324,7 @@ export const EditorHelpRail = ({
                     autoResize(e.currentTarget);
                   }}
                   placeholder={tm.summaryPlaceholder}
+                  aria-label={tm.summaryPlaceholder}
                   className="block w-full resize-none overflow-hidden border-0 bg-transparent p-0 text-[12px] leading-5 text-[var(--color-ink-strong)] placeholder:text-[var(--color-ink-subtle)] outline-none focus:ring-0 disabled:opacity-60"
                 />
                 {summary.length > 0 && (
@@ -359,6 +360,7 @@ export const EditorHelpRail = ({
                     ref={tagInputRef}
                     type="text"
                     value={tagInput}
+                    aria-label={tm.tagsLabel}
                     disabled={isLocked}
                     onChange={(e) => setTagInput(e.target.value)}
                     onKeyDown={handleTagKeyDown}
@@ -400,6 +402,7 @@ export const EditorHelpRail = ({
                   <input
                     type="text"
                     value={relatedSearch}
+                    aria-label={tm.relatedLinksSearchPlaceholder}
                     disabled={isLocked}
                     onChange={(e) => { setRelatedSearch(e.target.value); openRelatedDropdown(); }}
                     onFocus={openRelatedDropdown}

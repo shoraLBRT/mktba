@@ -95,6 +95,8 @@ public static class AppErrors
     // AI styling
     public static AppError AiTextRequired => new("ai_text_required", "Text is required.");
     public static AppError AiSettingsIncomplete => new("ai_settings_incomplete", "BaseUrl and model are required.");
+    public static AppError AiBaseUrlInvalid => new("ai_base_url_invalid", "BaseUrl must be an absolute http(s) address without credentials.");
+    public static AppError AiApiKeyRequiredForNewAddress => new("ai_api_key_required_for_new_address", "The stored API key belongs to another address: send the key for the new one.");
     public static AppError AiDisabled => new("ai_disabled", "AI styling is disabled in the settings.");
     public static AppError AiProviderNotConfigured => new("ai_provider_not_configured", "AI provider is not configured: base URL, model and API key are required.");
     public static AppError AiProviderEmptyResponse => new("ai_provider_empty_response", "AI provider returned empty content.");
@@ -111,6 +113,8 @@ public static class AppErrors
     public static AppError ArticleNotFound => new("article_not_found", "Article not found.");
     public static AppError ArticleGone => new("article_gone", "The article has been removed.");
     public static AppError ArticleTitleRequired => new("article_title_required", "Title is required.");
+    public static AppError ArticleTitleTooLong(int maxLength) => new(
+        "article_title_too_long", $"Title must be at most {maxLength} characters.", With(("maxLength", maxLength)));
     public static AppError ArticleIdMismatch => new("article_id_mismatch", "Article id in the body does not match the route.");
     public static AppError ArticleVersionConflict =>
         new("article_version_conflict", "The article was saved by someone else after this version was loaded.");

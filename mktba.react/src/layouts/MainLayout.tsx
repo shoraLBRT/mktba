@@ -164,12 +164,13 @@ const MainLayout: React.FC = () => {
               </Suspense>
             ) : null}
 
-              <button
-                type="button"
-                onClick={() => setMobileSidebarState((current) => ({ open: !current.open, path: currentPath }))}
-                className="flex h-9 w-9 items-center justify-center rounded-lg text-[var(--color-ink-muted)] transition-colors hover:bg-[var(--color-page-panel)] hover:text-[var(--color-ink-strong)] lg:hidden"
-              title={collapsed ? locale.layout.navigation.open : locale.layout.navigation.close}
-              aria-label={collapsed ? locale.layout.navigation.open : locale.layout.navigation.close}
+            <button
+              type="button"
+              onClick={() => setMobileSidebarState((current) => ({ open: !current.open, path: currentPath }))}
+              className="flex h-9 w-9 items-center justify-center rounded-lg text-[var(--color-ink-muted)] transition-colors hover:bg-[var(--color-page-panel)] hover:text-[var(--color-ink-strong)] lg:hidden"
+              title={isMobileSidebarOpen ? locale.layout.navigation.close : locale.layout.navigation.open}
+              aria-expanded={isMobileSidebarOpen}
+              aria-label={isMobileSidebarOpen ? locale.layout.navigation.close : locale.layout.navigation.open}
             >
               {isMobileSidebarOpen ? <PanelLeftClose size={18} className="rtl:-scale-x-100" /> : <ChevronRight size={18} className="rtl:-scale-x-100" />}
             </button>
@@ -202,16 +203,16 @@ const MainLayout: React.FC = () => {
           searchFocusRequest={searchFocusRequest}
           onExpandSidebarSearch={handleExpandSidebarSearch}
         />
-        <div className="flex flex-1 flex-col">
+        <div className="flex min-w-0 flex-1 flex-col">
           <main className="flex-1">
             <ErrorBoundary resetKey={currentPath}>
               <Outlet />
             </ErrorBoundary>
           </main>
-          {/* The end padding from `md` up keeps the links clear of the floating mazhab button. */}
+          {/* The padding keeps the links clear of what floats over the end of the page: below `md` the back-to-top button and the picker's hint (under the links), from `md` the picker, from `xl` both buttons (beside them). */}
           <footer
             aria-label={locale.layout.footer.label}
-            className="print:hidden! flex flex-col items-start gap-x-6 gap-y-2 border-t border-[var(--color-border-soft)] min-h-[var(--layout-footer-height)] px-4 py-5 text-[13px] text-[var(--color-ink-muted)] sm:flex-row sm:items-center sm:justify-between sm:px-6 sm:py-3 md:pe-60"
+            className="print:hidden! flex flex-col items-start gap-x-6 gap-y-2 border-t border-[var(--color-border-soft)] min-h-[var(--layout-footer-height)] px-4 pt-5 pb-20 text-[13px] text-[var(--color-ink-muted)] sm:flex-row sm:items-center sm:justify-between sm:px-6 md:py-3 md:pe-60 xl:pe-76"
             data-testid="site-footer"
           >
             <span>{locale.brand.sidebarCaption}</span>

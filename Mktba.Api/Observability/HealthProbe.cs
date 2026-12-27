@@ -15,7 +15,7 @@ public static class HealthProbe
     public static Uri Target(string? httpPorts)
     {
         var port = (httpPorts ?? string.Empty)
-            .Split([';', ','], StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+            .Split(new[] { ';', ',' }, StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
             .Select(value => int.TryParse(value, out var parsed) ? parsed : 0)
             .FirstOrDefault(parsed => parsed > 0);
         return new Uri($"http://127.0.0.1:{(port > 0 ? port : 8080)}{HealthEndpoints.ReadyPath}");

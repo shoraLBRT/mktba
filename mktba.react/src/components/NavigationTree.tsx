@@ -20,13 +20,15 @@ type NavigationItemProps = NavigationRowActions & {
   index: number;
   siblingCount: number;
   activeArticleId?: number;
+  /** Before hydration of a large tree: the only sections whose children are rendered. */
+  openSections?: ReadonlySet<number>;
 };
 
-const NavigationItem: React.FC<NavigationItemProps> = ({ article, depth, parentId, index, siblingCount, activeArticleId, ...actions }) => {
+const NavigationItem: React.FC<NavigationItemProps> = ({ article, depth, parentId, index, siblingCount, activeArticleId, openSections, ...actions }) => {
   const rowRef = useRef<HTMLDivElement>(null);
   const hasChildren = (article.children?.length ?? 0) > 0;
   const collapsed = useSectionCollapsed(article.id);
-  const expanded = actions.forceExpanded || !collapsed;
+  const expanded = openSections ? openSections.has(article.id) : actions.forceExpanded || !collapsed;
   const isActive = article.id === activeArticleId;
 
   useEffect(() => {
@@ -62,6 +64,7 @@ const NavigationItem: React.FC<NavigationItemProps> = ({ article, depth, parentI
               index={childIndex}
               siblingCount={children.length}
               activeArticleId={activeArticleId}
+              openSections={openSections}
               {...actions}
             />
           ))}
@@ -138,7 +141,8 @@ const findArticleIdBySlug = (articles: NavigationArticleDto[] | undefined, slug:
 
 /**
  * The article hierarchy of the sidebar and of the admin tree. The server and the hydrating render
- * always produce nested lists with every link (crawlers, no hydration mismatch). After hydration a
+ * produce the same nested lists (crawlers, no hydration mismatch): every link of a small tree, the top
+ * level and the current article's branch of a large one. After hydration a
  * tree above `NAVIGATION_TREE_WINDOWING_THRESHOLD` articles switches to `WindowedNavigationList`,
  * which keeps only the rows in view in the DOM; a smaller tree stays nested.
  */
@@ -155,10 +159,8 @@ const NavigationTree: React.FC<NavigationTreeProps> = ({
 }) => {
   const location = useLocation();
   const hydrated = useHydrated();
-  const windowed = useMemo(
-    () => hydrated && hasMoreArticlesThan(navigationTree, NAVIGATION_TREE_WINDOWING_THRESHOLD),
-    [hydrated, navigationTree],
-  );
+  const large = useMemo(() => hasMoreArticlesThan(navigationTree, NAVIGATION_TREE_WINDOWING_THRESHOLD), [navigationTree]);
+  const windowed = hydrated && large;
 
   const activeArticleId = useMemo(() => {
     // An article's `/{slug}`, or an old `/article/{slug-or-id}` while it is being redirected.
@@ -180,6 +182,15 @@ const NavigationTree: React.FC<NavigationTreeProps> = ({
     expandSections(ancestors.map((ancestor) => ancestor.id));
   }, [activeArticleId, navigationTree]);
 
+  // The server HTML of a large tree holds the top level and the way to the current article with what is
+  // beside and under it: every link of thousands of articles would make each page megabytes long.
+  const openSections = useMemo(
+    () => (large && !windowed && activeArticleId !== undefined
+      ? new Set(findArticlePath(navigationTree, activeArticleId).map((article) => article.id))
+      : large && !windowed ? new Set<number>() : undefined),
+    [large, windowed, navigationTree, activeArticleId],
+  );
+
   const actions: NavigationRowActions = { showArticleEditActions, forceExpanded, onNavigate, onAddChild, onMove, onChangeParent, onRename, dragAndDrop };
 
   if (windowed) {
@@ -197,6 +208,7 @@ const NavigationTree: React.FC<NavigationTreeProps> = ({
           index={index}
           siblingCount={roots.length}
           activeArticleId={activeArticleId}
+          openSections={openSections}
           {...actions}
         />
       ))}

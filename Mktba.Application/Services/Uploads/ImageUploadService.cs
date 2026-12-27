@@ -54,7 +54,7 @@ public sealed class ImageUploadService
         }
 
         var maxSide = purpose == ImageUploadPurpose.Avatar ? AvatarMaxSide : ArticleImageMaxSide;
-        var image = ImageProcessor.Process(bytes, maxSide, _options.MaxPixels);
+        var image = await ImageProcessor.ProcessAsync(bytes, maxSide, _options.MaxPixels, cancellationToken);
 
         var name = StoredFileNames.Create(ImageProcessor.OutputExtension);
         await _storage.SaveAsync(name, image.Content, ImageProcessor.OutputContentType, cancellationToken);

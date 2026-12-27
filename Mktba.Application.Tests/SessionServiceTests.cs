@@ -75,10 +75,38 @@ public sealed class SessionServiceTests : IDisposable
     }
 
     [Fact]
+    public async Task GivenRefreshAnswersThatNeverArrived_WhenTheOldTokenComesBackAtOnce_ThenTheSessionGoesOnWithOneLiveToken()
+    {
+        var first = await _service.StartAsync(_user, Browser);
+        await _service.RefreshAsync(first.RefreshToken, Browser);
+        await _service.RefreshAsync(first.RefreshToken, Browser);
+
+        var received = await _service.RefreshAsync(first.RefreshToken, Browser);
+
+        received.IsSuccess.Should().BeTrue();
+        _context.RefreshSessions.Count(s => s.RevokedAtUtc == null).Should().Be(1);
+        (await _service.RefreshAsync(received.Value!.RefreshToken, Browser)).IsSuccess.Should().BeTrue();
+    }
+
+    [Fact]
+    public async Task GivenTheReplacementWasUsed_WhenTheOldTokenIsPresentedWithinTheWindow_ThenTheWholeSessionIsRevoked()
+    {
+        var first = await _service.StartAsync(_user, Browser);
+        var second = await _service.RefreshAsync(first.RefreshToken, Browser);
+        await _service.RefreshAsync(second.Value!.RefreshToken, Browser);
+
+        var reuse = await _service.RefreshAsync(first.RefreshToken, Browser);
+
+        reuse.IsSuccess.Should().BeFalse();
+        _context.RefreshSessions.Should().OnlyContain(s => s.RevokedAtUtc != null);
+    }
+
+    [Fact]
     public async Task GivenARotatedToken_WhenItIsPresentedAgain_ThenTheWholeSessionIsRevoked()
     {
         var first = await _service.StartAsync(_user, Browser);
         var second = await _service.RefreshAsync(first.RefreshToken, Browser);
+        _clock.Advance(TimeSpan.FromSeconds(30));
 
         var reuse = await _service.RefreshAsync(first.RefreshToken, Browser);
 

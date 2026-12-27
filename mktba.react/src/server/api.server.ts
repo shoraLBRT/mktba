@@ -47,6 +47,11 @@ const apiUnavailable = () =>
  * status; no answer or a 5xx throws a 503 `Response`.
  */
 const getJson = async <T>(path: string): Promise<T> => {
+  // No slug or query holds U+0000, and the API refuses the request itself: the page is not found.
+  if (path.includes('%00')) {
+    throw new ApiError(`GET ${path} names nothing`, 404);
+  }
+
   let response: Response;
   try {
     response = await fetch(`${apiBaseUrl()}${path}`, {
@@ -57,7 +62,8 @@ const getJson = async <T>(path: string): Promise<T> => {
     throw apiUnavailable();
   }
 
-  if (response.status >= 500) {
+  // 429: the API sheds load (the search has a queue of its own); the reader should come back, not see an error.
+  if (response.status >= 500 || response.status === 429) {
     throw apiUnavailable();
   }
 
@@ -68,10 +74,22 @@ const getJson = async <T>(path: string): Promise<T> => {
   return (await response.json()) as T;
 };
 
+const inFlight = new Map<string, Promise<unknown>>();
+
+/** {@link getJson} for what every page needs: pages rendered at the same moment share one request. */
+const getSharedJson = <T>(path: string): Promise<T> => {
+  const running = inFlight.get(path) as Promise<T> | undefined;
+  if (running) return running;
+
+  const request = getJson<T>(path).finally(() => inFlight.delete(path));
+  inFlight.set(path, request);
+  return request;
+};
+
 /** The API calls the server loaders make; anonymous, so they see published content only. */
 export const serverApi = {
   /** The reader's tree: only the language's articles (I-06, #110). */
-  getNavigationTree: (language: Language) => getJson<NavigationArticleDto[]>(`/navigationTree/tree?locale=${language}`),
+  getNavigationTree: (language: Language) => getSharedJson<NavigationArticleDto[]>(`/navigationTree/tree?locale=${language}`),
   getArticleContentById: (id: number) => getJson<ArticleContentDto>(`/articles/${id}/content`),
   getArticleVerification: (id: number) => getJson<ArticleVerificationDto>(`/articles/${id}/verification`),
   getArticleContentBySlug: (slug: string, language: Language) =>
@@ -95,6 +113,6 @@ export const serverApi = {
     getJson<TagPageDto>(
       `/tags/${encodeURIComponent(slug)}?${new URLSearchParams({ [TAG_PAGE_PARAM]: String(page), ...articleLocaleParams(language) }).toString()}`,
     ),
-  getSystemSchools: (language: Language) => getJson<SchoolDto[]>(`/schools/system${articleLocaleQuery(language)}`),
+  getSystemSchools: (language: Language) => getSharedJson<SchoolDto[]>(`/schools/system${articleLocaleQuery(language)}`),
   getSchoolsByArticleId: (articleId: number) => getJson<SchoolDto[]>(`/schools/article/${articleId}`),
 };

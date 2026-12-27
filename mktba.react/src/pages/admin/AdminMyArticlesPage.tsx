@@ -121,7 +121,7 @@ const MyArticleRow = ({ item }: { item: ArticleListItemDto }) => {
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="min-w-0 space-y-1">
           <p className="m-0 flex flex-wrap items-center gap-2 font-medium text-[var(--color-ink-strong)]">
-            {item.title}
+            <span className="min-w-0 max-w-full break-words">{item.title}</span>
             <ArticleStatusBadge status={item.status} compact />
           </p>
           <p className="m-0 text-xs text-[var(--color-ink-subtle)]">

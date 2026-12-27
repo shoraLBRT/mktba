@@ -114,6 +114,12 @@ public enum AuditAction
     /// is the returned revision's number, <see cref="AuditLogEntry.FromValue"/> the one readers stay on.
     /// </summary>
     ArticleEditReturned = 25,
+
+    /// <summary>
+    /// An admin deleted every article on the maintenance page, the trash included:
+    /// <see cref="AuditLogEntry.FromValue"/> is how many there were.
+    /// </summary>
+    ContentDeleted = 26,
 }
 
 /// <summary>

@@ -26,6 +26,19 @@
     box-sizing: border-box;
   }
 
+  /* One long word (a title, an address in a text) wraps instead of making the page wider than a phone. */
+  h1,
+  h2,
+  h3,
+  p,
+  li {
+    overflow-wrap: break-word;
+  }
+
+  h1 {
+    hyphens: auto;
+  }
+
   a {
     color: inherit;
     text-decoration: none;
@@ -124,6 +137,24 @@
   .article-markdown ol {
     margin: 0 0 12px;
     padding-inline-start: 20px;
+  }
+
+  /* The base reset takes the markers away; in a text they are what tells a list, and its steps, apart. */
+  .article-markdown ul {
+    list-style: disc;
+  }
+
+  .article-markdown ul ul {
+    list-style: circle;
+  }
+
+  .article-markdown ol {
+    list-style: decimal;
+  }
+
+  .article-markdown .contains-task-list {
+    list-style: none;
+    padding-inline-start: 0;
   }
 
   .article-markdown li {

@@ -62,7 +62,7 @@ public abstract class EndpointAuthorizationMatrixTests
         ["POST /invites/{id:int}/reissue"] = Policies.CanManageUsers,
 
         ["GET /navigationTree/tree"] = Public,
-        ["GET /articles/"] = Public,
+        ["GET /articles/"] = Policies.CanEditArticles,
         ["GET /articles/sitemap"] = Public,
         ["GET /articles/recent"] = Public,
         ["GET /articles/feed"] = Public,

@@ -299,3 +299,24 @@ describe('MarkdownContent footnote markers of sources (E-09)', () => {
     expect(html).not.toContain('<img');
   });
 });
+
+describe('MarkdownContent attributes', () => {
+  it("given links, images, headings and tables, when rendered, then none carries react-markdown's `node` as an attribute", () => {
+    const content = '## Раздел\n\n[якорь](#a) [внешняя](https://example.com) [статья](/salat) ![к](/files/a.webp)\n\n| a |\n|---|\n| b |';
+    const html = renderToString(
+      <MemoryRouter>
+        <MarkdownContent content={content} headingAnchors={[{ id: 'razdel', text: 'Раздел', linkLabel: 'Ссылка' }]} />
+      </MemoryRouter>,
+    );
+
+    expect(html).toContain('href="https://example.com"');
+    expect(html).not.toContain('[object Object]');
+  });
+
+  it('given a script address or raw HTML, when rendered, then neither reaches the page', () => {
+    const html = renderToString(<MarkdownContent content={'[x](javascript:alert(1)) <img src=x onerror=alert(1)>'} />);
+
+    expect(html).not.toContain('javascript:');
+    expect(html).not.toContain('<img');
+  });
+});

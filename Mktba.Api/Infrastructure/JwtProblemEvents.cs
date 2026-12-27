@@ -1,4 +1,5 @@
-﻿using System.Security.Claims;
+using Mktba.Api.Observability;
+using System.Security.Claims;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.Net.Http.Headers;
 using Mktba.Application.Exceptions;
@@ -71,10 +72,10 @@ internal sealed class JwtProblemEvents : JwtBearerEvents
             .CreateLogger<JwtProblemEvents>();
 
         logger.LogWarning(
-            "Unauthorized request. StatusCode: {StatusCode}, Method: {Method}, Path: {Path}, TraceId: {TraceId}, UserId: {UserId}, Failure: {Failure}",
+            "Unauthorized request. StatusCode: {StatusCode}, Method: {Method}, Route: {Route}, TraceId: {TraceId}, UserId: {UserId}, Failure: {Failure}",
             StatusCodes.Status401Unauthorized,
             context.Request.Method,
-            context.Request.Path,
+            RequestLoggingMiddleware.RouteOf(context.HttpContext),
             context.HttpContext.TraceIdentifier,
             context.HttpContext.User.FindFirst(ClaimTypes.NameIdentifier)?.Value,
             context.AuthenticateFailure?.GetType().Name
@@ -99,10 +100,10 @@ internal sealed class JwtProblemEvents : JwtBearerEvents
             .CreateLogger<JwtProblemEvents>();
 
         logger.LogWarning(
-            "Forbidden request. StatusCode: {StatusCode}, Method: {Method}, Path: {Path}, TraceId: {TraceId}, UserId: {UserId}",
+            "Forbidden request. StatusCode: {StatusCode}, Method: {Method}, Route: {Route}, TraceId: {TraceId}, UserId: {UserId}",
             StatusCodes.Status403Forbidden,
             context.Request.Method,
-            context.Request.Path,
+            RequestLoggingMiddleware.RouteOf(context.HttpContext),
             context.HttpContext.TraceIdentifier,
             context.HttpContext.User.FindFirst(ClaimTypes.NameIdentifier)?.Value);
 

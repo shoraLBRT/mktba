@@ -122,7 +122,7 @@ const ModerationItem: React.FC<{ t: Strings; item: CommentModerationItemDto; onC
 
   return (
     <li data-testid="moderation-item" data-comment-id={item.id}>
-      <Card className="space-y-2">
+      <Card className="space-y-2 p-4">
         <p className="flex flex-wrap items-baseline gap-x-2 text-sm">
           <span className="font-semibold text-[var(--color-ink-strong)]">{author}</span>
           {item.authorBanned ? (

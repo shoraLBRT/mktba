@@ -123,6 +123,24 @@ describe('HomePage', () => {
     expect(screen.queryByRole('region', { name: 'Популярные статьи' })).toBeNull();
   });
 
+  it('given the tree did not load, when rendered, then says so instead of claiming there are no sections', async () => {
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false, staleTime: Infinity } } });
+    await client.prefetchQuery({ queryKey: [APP_CONSTANTS.QUERY_KEYS.NAVIGATION_TREE, 'ru'], queryFn: () => Promise.reject(new Error('503')), retry: false });
+    client.setQueryData([APP_CONSTANTS.QUERY_KEYS.RECENT_ARTICLES, 'ru'], RECENT);
+    client.setQueryData([APP_CONSTANTS.QUERY_KEYS.POPULAR_ARTICLES, 'ru'], POPULAR);
+    render(
+      <QueryClientProvider client={client}>
+        <LocalizationProvider>
+          <MemoryRouter>
+            <HomePage />
+          </MemoryRouter>
+        </LocalizationProvider>
+      </QueryClientProvider>,
+    );
+
+    expect(region('Разделы').textContent).not.toContain('Разделов пока нет.');
+  });
+
   it('given a typed query, when the search form is submitted, then opens the results page for it', () => {
     renderHome();
     const form = screen.getByRole('search');

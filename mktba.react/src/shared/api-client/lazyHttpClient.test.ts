@@ -14,7 +14,7 @@ describe('lazyHttpClient (#321)', () => {
     await expect(Promise.all([client.get('/a'), client.post('/b', { x: 1 }, { timeout: 5 })])).resolves.toEqual([{ data: 1 }, { data: 2 }]);
 
     expect(load).toHaveBeenCalledTimes(1);
-    expect(get).toHaveBeenCalledWith('/a', undefined);
+    expect(get).toHaveBeenCalledWith('/a');
     expect(post).toHaveBeenCalledWith('/b', { x: 1 }, { timeout: 5 });
   });
 

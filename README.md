@@ -139,11 +139,14 @@ refresh-токен в cookie `mktba_refresh`. Фронтенд держит acce
 - **Развёртывание:** фронтенд и API должны быть *same-site* (например, `mktba.ru` и
   `api.mktba.ru`, или один хост с прокси `/api` → API — тогда `Auth__RefreshCookiePath=/api/auth`).
   Стенд (X-01) так и устроен: сайт `mktba.ru`, API `api.mktba.ru`, путь cookie по умолчанию.
-  CORS с credentials разрешает loopback-origin'ы (локальная разработка: Vite `:5173` и API `:5172` —
+  CORS с credentials разрешает loopback-origin'ы, кроме окружения `Production` (локальная разработка: Vite `:5173` и API `:5172` —
   разные origin, но один site) и точные origin'ы из `Cors:AllowedOrigins`
   (`Cors__AllowedOrigins__0=https://mktba.ru`; схема, хост и порт, без пути — иначе API не стартует).
   Токены, выданные до U-03 (без id сессии), больше не принимаются — после обновления всем нужно
   войти заново.
+- **Потерянный ответ:** если ответ на `POST /auth/refresh` не дошёл, старый токен ещё
+  `Auth:RefreshTokenReuseGraceSeconds` (30 с) обменивается на новый — пока его замену никто не
+  использовал. Любое другое повторное использование по-прежнему закрывает сессию.
 
 #### Профиль пользователя (U-07)
 
@@ -178,6 +181,12 @@ refresh-токен в cookie `mktba_refresh`. Фронтенд держит acce
 | `Ai` | `POST /admin/ai-style`, `POST /admin/ai-check` | id пользователя | 20 запросов / 3600 с |
 | `Feedback` | `POST /feedback` | IP клиента | 5 запросов / 600 с |
 | `AccountEmail` | `POST /auth/sign-up`, `POST /auth/password-reset`, `POST /auth/confirm-email/resend` | IP клиента | 5 запросов / 900 с |
+
+IPv6-посетитель считается по своей сети /64: провайдер выдаёт её одному абоненту целиком.
+
+Поиск (`GET /search`) ограничен иначе — числом одновременных запросов на весь сайт: `RateLimiting:Search`,
+`Concurrency` (8) выполняются, `Queue` (64) ждут, остальные сразу получают `429`; страница поиска тогда
+отвечает `503`. Так всплеск поисков не занимает все соединения с базой.
 
 `POST /auth/confirm-email` и `POST /auth/password-reset/confirm` входят в лимит `Auth`. Кроме того,
 одному аккаунту уходит не больше `Auth:AccountEmailsPerHour` (3) писем одного вида за 60 минут, кто бы
@@ -596,6 +605,10 @@ API не переиспользуется, чтобы тест не попал �
 - **TLS снимает Caddy.** API доверяет `X-Forwarded-For` / `X-Forwarded-Proto` только из сети
   `proxy` с фиксированной подсетью (`PROXY_SUBNET`, по умолчанию `172.30.63.0/24`), поэтому лимиты
   считаются по IP посетителя, а ссылки на загрузки — `https://<API_HOST>/files/...`.
+- **Размер запроса** Caddy ограничивает до API: 12 МБ, 52 МБ для `/scholar-application` (до пяти
+  документов), 21 МБ для `/admin/content/import`; сам API без явного лимита принимает 8 МБ.
+- **Память API:** сборщик мусора рабочей станции (`API_SERVER_GC=0`): под нагрузкой около 0,7 ГБ вместо
+  1,6 ГБ. На сервере с запасом памяти `API_SERVER_GC=1` даёт больше запросов в секунду.
 - **Staging = тот же файл с другим `.env`:** `COMPOSE_PROJECT_NAME=mktba-staging`,
   `SITE_HOST=staging.mktba.ru`, `API_HOST=api.staging.mktba.ru`, `ASPNETCORE_ENVIRONMENT=Staging`.
 

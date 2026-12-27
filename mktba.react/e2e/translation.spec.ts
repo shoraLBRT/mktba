@@ -23,7 +23,7 @@ test('an editor translates an article and the English lists and tree show the tr
   await expect(page.getByTestId('translations-panel')).toContainText('Новый перевод на');
   await expect(page.getByText('Текст оригинала.')).toBeVisible();
 
-  await page.getByRole('textbox', { name: 'Название статьи...' }).fill(englishTitle);
+  await page.getByRole('textbox', { name: 'Заголовок статьи' }).fill(englishTitle);
   await page.getByRole('textbox', { name: 'Введите текст параграфа...' }).fill('The translated text.');
   await page.getByRole('button', { name: 'Сохранить', exact: true }).click();
   await expect(page).toHaveURL(new RegExp(`/en/${englishSlug}$`));

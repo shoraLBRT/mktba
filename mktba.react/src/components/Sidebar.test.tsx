@@ -76,3 +76,40 @@ describe('Sidebar loading and empty states (R-14)', () => {
     expect(desktopTree().queryByRole('link', { name: /Искать/ })).toBeNull();
   });
 });
+
+describe('Sidebar focus and drawer', () => {
+  const page = (props: Partial<React.ComponentProps<typeof Sidebar>>) => (
+    <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
+      <MemoryRouter>
+        <LocalizationProvider>
+          <Sidebar collapsed={false} {...props} />
+        </LocalizationProvider>
+      </MemoryRouter>
+    </QueryClientProvider>
+  );
+
+  it('given a page just opened, when nobody asked for the search, then the focus is left alone', () => {
+    vi.useFakeTimers();
+    try {
+      fetchTree.mockReturnValue(new Promise(() => {}));
+      const { rerender } = render(page({}));
+      vi.advanceTimersByTime(1000);
+      expect(document.activeElement).toBe(document.body);
+
+      rerender(page({ searchFocusRequest: 1 }));
+      vi.advanceTimersByTime(1000);
+      expect(document.activeElement?.tagName).toBe('INPUT');
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('given the drawer was never opened, when rendered, then the tree is on the page once', () => {
+    fetchTree.mockReturnValue(new Promise(() => {}));
+    const { container, rerender } = render(page({}));
+    expect(container.querySelectorAll('nav')).toHaveLength(1);
+
+    rerender(page({ mobileOpen: true }));
+    expect(container.querySelectorAll('nav')).toHaveLength(2);
+  });
+});

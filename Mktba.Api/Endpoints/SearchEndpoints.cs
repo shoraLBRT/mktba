@@ -27,7 +27,8 @@ namespace Mktba.Api.Endpoints
                 + "default, kept within 1 to 50. verified=true keeps only the articles verified by scholars (V-08); "
                 + "each result says whether it is (isVerified).")
             .Produces<SearchResultsDto>()
-            .ProducesApiProblem(StatusCodes.Status400BadRequest);
+            .ProducesApiProblem(StatusCodes.Status400BadRequest, StatusCodes.Status429TooManyRequests)
+            .RequireRateLimiting(RateLimitingSetup.SearchPolicy);
 
             return builder;
         }

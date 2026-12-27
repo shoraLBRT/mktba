@@ -40,7 +40,7 @@ test('an author invited by an admin writes and submits an article but cannot pub
   await expect(author.getByRole('link', { name: 'Пользователи и приглашения' })).toHaveCount(0);
 
   await author.getByRole('button', { name: 'Добавить статью' }).click();
-  await author.getByRole('textbox', { name: 'Название статьи...' }).fill(title);
+  await author.getByRole('textbox', { name: 'Заголовок статьи' }).fill(title);
   await author.getByRole('textbox', { name: 'Введите текст параграфа...' }).fill('Абзац приглашённого автора.');
   await author.getByRole('button', { name: 'Сохранить', exact: true }).click();
   await expect(author).toHaveURL(new RegExp(`^[^/]+//[^/]+/${slug}$`));
