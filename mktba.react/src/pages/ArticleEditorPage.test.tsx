@@ -29,7 +29,6 @@ vi.mock('../services/adminService', () => ({
   deleteArticle: vi.fn(),
   getAiProviderSettings: vi.fn(),
   getArticleById: vi.fn(async () => ({ id: 7, title: 'Намаз', status: 'Draft', allowedTransitions: [] })),
-  styleMarkdownWithAi: vi.fn(),
 }));
 vi.mock('../services/Article/revisionService', () => ({
   getArticleRevision: vi.fn(),

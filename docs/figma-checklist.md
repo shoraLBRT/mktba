@@ -1,10 +1,10 @@
 # Чеклист расхождений: Figma-макет Kitabber.Lib → mktba MVP
 
-**Итерация 0 плана [wikiweaver-reflective-yeti](C:\Users\shora\.claude\plans\wikiweaver-reflective-yeti.md).** Цель — собрать единый чеклист расхождений между текущим UI WikiWeaver, Figma-макетом Kitabber.Lib и ТЗ mktba. Документ питает итерации 1 и 7 плана.
+Единый чеклист расхождений между текущим UI WikiWeaver, Figma-макетом Kitabber.Lib и ТЗ mktba.
 
 Источники:
 - Figma Make: [Дизайн сайта Kitabber](https://www.figma.com/make/gu2tzKpbocy39WKZVbpM8B/Дизайн-сайта-Kitabber?p=f&fullscreen=1) — в макете использовано legacy-название «Kitabber.Lib», визуал релевантен mktba.
-- Текущий UI — [WikiWeaver](C:\Users\shora\source\repos\WikiWeaver), ветка master.
+- Исходный UI — WikiWeaver, от которого сделан форк; что сделано с тех пор, отмечено в строках таблиц.
 
 Легенда:
 - 🟢 — уже соответствует (в коде или макете);
@@ -16,18 +16,18 @@
 
 ## 1. Глобальный layout / Header
 
-Соответствующий файл: [MainLayout.tsx](../wikiweaver.react/src/layouts/MainLayout.tsx)
+Соответствующий файл: [MainLayout.tsx](../mktba.react/src/layouts/MainLayout.tsx)
 
 | # | Элемент | Figma | WikiWeaver сейчас | Действие для mktba | Статус |
 |---|---|---|---|---|---|
-| 1.1 | Бренд в левом верхнем углу | «Kitabber.Lib» + «исламская энциклопедия» в футере сайдбара | «WikiWeaver» из `locale.brand.name` | Заменить на «mktba» и «исламская wiki / энциклопедия школ» в [brand.json](../wikiweaver.react/src/localization/locales/ru/brand.json) | 🟡 |
+| 1.1 | Бренд в левом верхнем углу | «Kitabber.Lib» + «исламская энциклопедия» в футере сайдбара | «WikiWeaver» из `locale.brand.name` | Заменить на «mktba» и «исламская wiki / энциклопедия школ» в [brand.json](../mktba.react/src/localization/locales/ru/brand.json) | 🟡 |
 | 1.2 | Кнопка свернуть сайдбар | Есть (стрелка `<` слева от home) | Есть — `PanelLeftClose/Open` | Совпадает | 🟢 |
 | 1.3 | Иконка Home в header | Есть | Есть | Совпадает | 🟢 |
 | 1.4 | Табы «Lib / Blog SOON / Q&A SOON» | 3 таба, подсветка активного, бейджи `SOON` на будущих | Табов нет — в шапке только бренд, свернуть сайдбар и Home | **Намеренно не показываем** (R-13, #48): Blog и Q&A — пока только идеи, а одинокий таб «Lib» ничего не переключает. Вернуть полосу табов, когда появится второй сервис | ⚪ (намеренно скрыто) |
 | 1.5 | Кнопка «?» (help) и «Share» | Есть в правом верхнем углу | Нет | MVP: не реализовывать, поместить в беклог | ⚪ |
 | 1.6 | Кнопка «Редактировать» для admin | Есть (правый верх) | Есть (кнопка Admin + «Add article») | Сохранить для роли Admin. В mktba кнопка видна только на странице статьи (не везде) — как в Figma | 🟡 |
 | 1.7 | Кнопка «Admin» в header | **Отсутствует** (намеренно скрыта) | Есть — `Shield` кнопка `/admin` | **Убрать** из header. Доступ к админке только по прямому URL `/admin/login` | 🔴 (по ТЗ) |
-| 1.8 | Переключатель языка `RU/EN` | Отсутствует (только ru) | Есть `ru/en` toggle | **Убрать** из header, выпилить `en/*.json`, `supportedLocales` свести к `['ru']` в [provider.tsx](../wikiweaver.react/src/localization/provider.tsx) | 🔴 (по ТЗ) |
+| 1.8 | Переключатель языка `RU/EN` | Отсутствует (только ru) | Есть `ru/en` toggle | **Убрать** из header, выпилить `en/*.json`, `supportedLocales` свести к `['ru']` в [provider.tsx](../mktba.react/src/localization/provider.tsx) | 🔴 (по ТЗ) |
 | 1.9 | LogOut-кнопка | Не видна в public-макете | Есть только для admin | Оставить, но перенесена в админку | 🟡 |
 | 1.10 | Поиск по сайту в шапке | Нет в макете (только фильтр дерева в сайдбаре, 2.1) | Не было | R-10 (#46): кнопка «Поиск» с подсказкой `Ctrl K`; она и `Ctrl+K` / `⌘K` (по физической клавише, работает и в русской раскладке; в многострочных редакторах сочетание не перехватывается) открывают диалог с полем запроса, Enter ведёт на `/search?q=…`. Esc, крестик и клик мимо закрывают диалог и возвращают фокус, Tab не выходит за его пределы | 🟢 |
 
@@ -35,7 +35,7 @@
 
 ## 2. Левый сайдбар — дерево навигации
 
-Соответствующий файл: [Sidebar.tsx](../wikiweaver.react/src/components/Sidebar.tsx), [NavigationTree.tsx](../wikiweaver.react/src/components/NavigationTree.tsx)
+Соответствующий файл: [Sidebar.tsx](../mktba.react/src/components/Sidebar.tsx), [NavigationTree.tsx](../mktba.react/src/components/NavigationTree.tsx)
 
 | # | Элемент | Figma | WikiWeaver сейчас | Действие для mktba | Статус |
 |---|---|---|---|---|---|
@@ -51,11 +51,11 @@
 
 ## 3. Страница статьи — центральный контент
 
-Соответствующий файл: [ArticlePage.tsx](../wikiweaver.react/src/pages/ArticlePage.tsx)
+Соответствующий файл: [ArticlePage.tsx](../mktba.react/src/pages/ArticlePage.tsx)
 
 ### 3.1 Инфобокс (infobox)
 
-Соответствующий файл: [ArticleInfoboxPanel.tsx](../wikiweaver.react/src/components/article/ArticleInfoboxPanel.tsx)
+Соответствующий файл: [ArticleInfoboxPanel.tsx](../mktba.react/src/components/article/ArticleInfoboxPanel.tsx)
 
 | # | Элемент | Figma | WikiWeaver сейчас | Действие для mktba | Статус |
 |---|---|---|---|---|---|
@@ -78,7 +78,7 @@
 
 ### 3.3 Параграфы и блок «мнение мазхаба» (критичное расхождение)
 
-Соответствующий файл: [VersionedParagraphBlock.tsx](../wikiweaver.react/src/components/article/VersionedParagraphBlock.tsx)
+Соответствующий файл: [VersionedParagraphBlock.tsx](../mktba.react/src/components/article/VersionedParagraphBlock.tsx)
 
 | # | Элемент | Figma | WikiWeaver сейчас | Действие для mktba | Статус |
 |---|---|---|---|---|---|
@@ -86,9 +86,9 @@
 | 3.3.2 | Нумерованные/маркированные списки, таблицы | Есть (таблица «Намаз/Начало/Конец/Ракаатов», буллеты в «Условиях») | Есть через `remark-gfm` | Совпадает | 🟢 |
 | 3.3.3 | Inline-блок альтернатив | «Мнение мазхаба: Ханафи» — голубой фон `bg-[#eff6fb]`, иконка GitBranch, заголовок `Мнение мазхаба: <school>`, нижний ряд вкладок с мазхабами справа | Зелёный фон `bg-[#f7fcf9]`, иконка `GitBranch`, label `Versioned block: set N`, стрелочный/нумерный переключатель | Перекрасить в голубой `#eff6fb`; label сделать `Мнение мазхаба: <Название школы>`; иконку заменить (Scale/BookOpen); переключатель — chip-таб с названиями школ (не номерами), активная вкладка выделена цветом. Сделано в S-02 (#4): блок подкрашивается цветом активного мазхаба (свой цвет у каждой из 4 школ, нейтральный — для общих мнений и кастомных школ), иконка BookOpen R-24 (#372): блок сверен с макетом — подпись с иконкой цвета школы крупнее, внизу справа «Мазхабы:» рядом с чипами, слева «Сравнить» | 🟢 |
 | 3.3.4 | Подсветка активного мазхаба | Активная вкладка — синяя заливка (например `Хан`) | Зелёная (brand-forest) | Сохранить синюю палитру как в Figma — акцент для мазхабов отличается от основного зелёного бренда. Сделано в S-02 (#4) с отступлением от макета: вместо одного синего — палитра на школу (`--color-mazhab-<slug>-*` в `theme.css`) R-24 (#372): у мнения нескольких школ вкладка — сцепленные чипы, каждый залит цветом своей школы | 🟢 |
-| 3.3.5 | Надпись «Мазхабы:» перед вкладками | Есть (серый caption) | Есть — `Versions:` | Обновить label в [editor.json](../wikiweaver.react/src/localization/locales/ru/editor.json) на «Мазхабы:» R-01 (#38): «Мазхабы:» перед вкладками, тот же текст — имя `tablist` | 🟢 |
+| 3.3.5 | Надпись «Мазхабы:» перед вкладками | Есть (серый caption) | Есть — `Versions:` | Обновить label в [editor.json](../mktba.react/src/localization/locales/ru/editor.json) на «Мазхабы:» R-01 (#38): «Мазхабы:» перед вкладками, тот же текст — имя `tablist` | 🟢 |
 | 3.3.6 | Сокращённые названия школ на вкладках | `Хан / Шаф / Мал / Ханб` | Только номера `1/2/3/4` или стрелки | Добавить короткое имя (`shortName` в `School` entity) и отображать в чипе R-01 (#38): вкладки подписаны именами школ («Ханафиты», «Маликиты, Захириты», «Общее мнение», «Все мазхабы») вместо сокращений; на узком экране ряд вкладок прокручивается внутри блока, отмечена вкладка мазхаба читателя R-24 (#372): на вкладках снова сокращения из макета (`shortName`), полные имена — в доступном имени вкладки и в подписи блока; «Общее мнение» и «Все мазхабы» — словами; ряд на узком экране переносится, а не прокручивается | 🟢 |
-| 3.3.7 | Режим `arrows` vs `numbers` в AdminPage | — | Переключалка в [AdminPage.tsx:390](../wikiweaver.react/src/pages/AdminPage.tsx) (секция displayMode) | Убрать — не применимо к mktba (школы всегда показываются именем). Секцию `displayMode` из админки снести или заменить на «Mazhab display settings» R-01 (#38): режим `arrows` и стрелки удалены, вкладки — единственный переключатель | 🟢 |
+| 3.3.7 | Режим `arrows` vs `numbers` в AdminPage | — | Переключалка в `AdminPage.tsx:390` (секция displayMode) | Убрать — не применимо к mktba (школы всегда показываются именем). Секцию `displayMode` из админки снести или заменить на «Mazhab display settings» R-01 (#38): режим `arrows` и стрелки удалены, вкладки — единственный переключатель | 🟢 |
 | 3.3.8 | Fallback если для выбранного мазхаба нет мнения | Показывается default, переключатель доступен | — | Реализовать согласно п.3 плана: fallback на `IsDefault=true` Opinion, переключатель показывает все доступные мнения R-01 (#38): показывается общее мнение с пометкой «У ханафитов отдельного мнения нет — показано общее» (для кастомной школы — «Для выбранного мазхаба…»), вкладки остаются | 🟢 |
 | 3.3.9 | Режим сравнения мнений (R-02, #137) | — (в макете нет) | — | Кнопка «Сравнить» в ряду вкладок блока: все мнения блока карточками рядом (две колонки, когда блок достаточно широк), на телефоне — друг под другом; повторное нажатие возвращает вкладки. Режим — на один блок, не запоминается | 🟢 |
 
@@ -96,15 +96,15 @@
 
 | # | Элемент | Figma | WikiWeaver сейчас | Действие для mktba | Статус |
 |---|---|---|---|---|---|
-| 3.4.1 | Секция «Источники» в конце статьи | Есть (нумерованный список) + пункт «Источники» в TOC | Нет | `remark-gfm` уже в [MarkdownContent.tsx](../wikiweaver.react/src/components/MarkdownContent.tsx) → footnotes `[^1]` и `[^1]: ...` поддерживаются автоматически. Нужно только подтвердить рендер в [preview](../wikiweaver.react/src/pages/add-article) и настроить стили (якоря, back-link, «footnotes»-section → подпись «Источники») | 🟡 |
+| 3.4.1 | Секция «Источники» в конце статьи | Есть (нумерованный список) + пункт «Источники» в TOC | Нет | `remark-gfm` уже в [MarkdownContent.tsx](../mktba.react/src/components/MarkdownContent.tsx) → footnotes `[^1]` и `[^1]: ...` поддерживаются автоматически. Нужно только подтвердить рендер в [preview](../mktba.react/src/pages/add-article) и настроить стили (якоря, back-link, «footnotes»-section → подпись «Источники») | 🟡 |
 | 3.4.2 | Автоматическая ссылка `[1]` → якорь | Есть (маркер источника inline) | Нет использования | E-09 (#145): текст мнения кончается маркерами `[n]` его источников (`rehypeSourceMarkers`), каждый — ссылка с доступным именем на `#source-{id}` в блоке «Источники»; оттуда ссылки ведут назад к абзацам (`#p-{id}`). Маркер ставится после текста мнения, а не внутри фразы R-24 (#372): в блоке мнений маркер — единственное упоминание источника, список под мнением убран | ✅ |
-| 3.4.3 | Кнопка «Вставить сноску» в редакторе | — | — | Добавить в [EditorBottomToolbar.tsx](../wikiweaver.react/src/pages/add-article/EditorBottomToolbar.tsx) — кнопка вставляет `[^N]` в текущую позицию и `[^N]: ` в конец параграфа | 🔴 |
+| 3.4.3 | Кнопка «Вставить сноску» в редакторе | — | — | Добавить в [EditorBottomToolbar.tsx](../mktba.react/src/pages/add-article/EditorBottomToolbar.tsx) — кнопка вставляет `[^N]` в текущую позицию и `[^N]: ` в конец параграфа | 🔴 |
 
 ---
 
 ## 4. Правый сайдбар — TOC / Метаинфо
 
-Соответствующий файл: [ArticleRightSidebar.tsx](../wikiweaver.react/src/components/article/ArticleRightSidebar.tsx)
+Соответствующий файл: [ArticleRightSidebar.tsx](../mktba.react/src/components/article/ArticleRightSidebar.tsx)
 
 | # | Элемент | Figma | WikiWeaver сейчас | Действие для mktba | Статус |
 |---|---|---|---|---|---|
@@ -146,13 +146,13 @@
 ## 6. Редактор статьи (Add/Edit)
 
 Соответствующие файлы:
-- [AddArticlePage.tsx](../wikiweaver.react/src/pages/AddArticlePage.tsx), [EditArticlePage.tsx](../wikiweaver.react/src/pages/EditArticlePage.tsx)
-- [DocumentBlockEditor.tsx](../wikiweaver.react/src/pages/add-article/DocumentBlockEditor.tsx)
-- [EditorHelpRail.tsx](../wikiweaver.react/src/pages/add-article/EditorHelpRail.tsx)
-- [EditorOutlineRail.tsx](../wikiweaver.react/src/pages/add-article/EditorOutlineRail.tsx)
-- [EditorBottomToolbar.tsx](../wikiweaver.react/src/pages/add-article/EditorBottomToolbar.tsx)
-- [EditorToolbar.tsx](../wikiweaver.react/src/pages/add-article/EditorToolbar.tsx)
-- [InfoboxEditor.tsx](../wikiweaver.react/src/pages/add-article/InfoboxEditor.tsx)
+- [ArticleEditorPage.tsx](../mktba.react/src/pages/ArticleEditorPage.tsx)
+- [DocumentBlockEditor.tsx](../mktba.react/src/pages/add-article/DocumentBlockEditor.tsx)
+- [EditorHelpRail.tsx](../mktba.react/src/pages/add-article/EditorHelpRail.tsx)
+- [EditorOutlineRail.tsx](../mktba.react/src/pages/add-article/EditorOutlineRail.tsx)
+- [EditorBottomToolbar.tsx](../mktba.react/src/pages/add-article/EditorBottomToolbar.tsx)
+- [EditorToolbar.tsx](../mktba.react/src/pages/add-article/EditorToolbar.tsx)
+- [InfoboxEditor.tsx](../mktba.react/src/pages/add-article/InfoboxEditor.tsx)
 
 **Экран редактора есть в Figma** (preview-route=`/edit`). Основные наблюдения из макета:
 
@@ -177,20 +177,20 @@
 |---|---|---|---|---|---|
 | 6.1 | Блок-редактор с «альтернативами» (`versioned block`) | `↕ Версионный параграф`, фиолетовая заливка, вкладки школ | `kind: 'versioned'`, `variants: [{localId, content, isDefault}]`, зелёно-cyan стили | Переименовать в «мнение» (Opinion). Каждый variant = один Opinion. Добавить поле `schoolIds: string[]`. Перекрасить в фиолетовый/лавандовый (`#f3f0fa`-ish) — чтобы визуально отличать edit-mode от reader-mode (синий). E-06 (#79): мнение — `AlternativeDraft` со `schoolIds`, вкладки подписаны школами; перекраска в лавандовый не сделана | 🟡 |
 | 6.2 | Выбор «default» среди вариантов | В Figma не показан явно (возможно, первая вкладка) | Радио-кнопка на variant | Оставить — это `Opinion.IsDefault` (fallback). Уточнить UX default-маркера (звёздочка на вкладке? отдельный флажок?) — предложу значок 🏷 или «(по умолчанию)» рядом с названием школы. E-06 (#79): звезда на вкладке мнения по умолчанию (и «, по умолчанию» в её имени), кнопка «По умолчанию» над текстом; мнение по умолчанию без школы называется «Общее мнение» | 🟢 |
-| 6.3 | Add/remove opinion | Кнопка `+ Мазхаб` сверху справа блока, иконка-корзина удаляет весь блок | Кнопки add/remove variant отдельно | Интегрировать: `+ Мазхаб` = добавить новое мнение + multi-select школы; каждая вкладка школы имеет `×` для отвязки школы от мнения (не удаления мнения как такового). Переименовать все строки add/remove version → opinion в [editor.json](../wikiweaver.react/src/localization/locales/ru/editor.json). E-06 (#79): «+ Мазхаб» над текстом — меню школ, у которых ещё нет мнения, и «Мнение без мазхаба»; выбор создаёт мнение этой школы. Удаление мнения — корзина над текстом, удаление блока — в шапке блока | 🟢 |
+| 6.3 | Add/remove opinion | Кнопка `+ Мазхаб` сверху справа блока, иконка-корзина удаляет весь блок | Кнопки add/remove variant отдельно | Интегрировать: `+ Мазхаб` = добавить новое мнение + multi-select школы; каждая вкладка школы имеет `×` для отвязки школы от мнения (не удаления мнения как такового). Переименовать все строки add/remove version → opinion в [editor.json](../mktba.react/src/localization/locales/ru/editor.json). E-06 (#79): «+ Мазхаб» над текстом — меню школ, у которых ещё нет мнения, и «Мнение без мазхаба»; выбор создаёт мнение этой школы. Удаление мнения — корзина над текстом, удаление блока — в шапке блока | 🟢 |
 | 6.4 | Multi-select школ на мнении | Вкладки с `×` на неактивных (отвязать школу от мнения) | Нет | В `DocumentBlockEditor.tsx` заменить номерные вкладки на chip-таб-группу школ, активная подсвечена синим, неактивные имеют `×`. При `×` — школа переходит в пул «свободных», её можно прикрепить к другому мнению кнопкой `+ Мазхаб`. E-06 (#79): вкладки — названия школ, школы мнения — переключатели под текстом; школа другого мнения обведена пунктиром, её выбор переносит школу сюда; под блоком — какие школы без своего мнения. `×` на вкладке не сделан: отвязка — тем же переключателем | 🟢 |
-| 6.5 | CRUD кастомных школ per-article | В Figma не видна явно (возможно в попапе от `+ Мазхаб`) | Нет | Нажатие `+ Мазхаб` открывает меню: 4 системные (Ханафи/Малики/Шафии/Ханбали) + существующие кастомные статьи + пункт `+ Создать кастомную школу` (имя + short name). Место в UI — dropdown/popover от кнопки, не отдельная секция в help-rail. Убрать идею секции в [EditorHelpRail.tsx](../wikiweaver.react/src/pages/add-article/EditorHelpRail.tsx) в пользу компактного меню | 🔴 |
-| 6.6 | Выход из редактора | Кнопка `К статье` в header-right | Отдельный route /edit с «Отмена» | Переименовать «Отмена/Cancel» на «К статье» (backToArticle) в [editor.json](../wikiweaver.react/src/localization/locales/ru/editor.json) + переместить визуально в header-right | 🟡 |
+| 6.5 | CRUD кастомных школ per-article | В Figma не видна явно (возможно в попапе от `+ Мазхаб`) | Нет | Нажатие `+ Мазхаб` открывает меню: 4 системные (Ханафи/Малики/Шафии/Ханбали) + существующие кастомные статьи + пункт `+ Создать кастомную школу` (имя + short name). Место в UI — dropdown/popover от кнопки, не отдельная секция в help-rail. Убрать идею секции в [EditorHelpRail.tsx](../mktba.react/src/pages/add-article/EditorHelpRail.tsx) в пользу компактного меню | 🔴 |
+| 6.6 | Выход из редактора | Кнопка `К статье` в header-right | Отдельный route /edit с «Отмена» | Переименовать «Отмена/Cancel» на «К статье» (backToArticle) в [editor.json](../mktba.react/src/localization/locales/ru/editor.json) + переместить визуально в header-right | 🟡 |
 | 6.7 | Превью параграфа (preview mode) | Кнопка `👁 Предпросмотр` в top-toolbar | Есть — `isPreview` flag | Переместить визуально в top-toolbar рядом с «Сохранить»; проверить, что inline-блоки мнений и footnotes рендерятся корректно | 🟡 |
 | 6.8 | Кнопка «Сохранить» | Солидная зелёная `💾 Сохранить` в top-toolbar справа | Есть в нижнем toolbar | Переместить в top-toolbar, применить акцентный зелёный `--color-brand-forest` | 🟡 |
-| 6.9 | Toolbar форматирования (H2/H3/B/I/link/list/quote/image) | Единая горизонтальная линейка над контентом | Есть в [EditorBottomToolbar.tsx](../wikiweaver.react/src/pages/add-article/EditorBottomToolbar.tsx) внизу | Перенести наверх, оставив один toolbar под контентом (где уже есть `Добавить параграф` / `Версионный параграф` кнопки — по Figma они наверху). В MVP можно оставить низ, но визуально сверстать компактнее | 🟡 |
-| 6.10 | Left rail — «СТРУКТУРА» | Узкая колонка с якорями секций + `+ Раздел` | Есть [EditorOutlineRail.tsx](../wikiweaver.react/src/pages/add-article/EditorOutlineRail.tsx) | Совпадает по функционалу. Проверить стили на этапе 7, привести заголовок к `СТРУКТУРА` (UPPERCASE caption). E-15 (#85): редактор без меню разделов админки, на всю ширину; «Структура» — левая колонка с `lg`, заголовок uppercase, клик прокручивает к блоку и ставит в него курсор. `+ Раздел` не сделан | 🟡 |
-| 6.11 | Left rail — inline «ИНФОБОКС» редактор | В левой колонке под «СТРУКТУРА» — форма с полями Арабское название / Тип / Категория / Количество | Есть [InfoboxEditor.tsx](../wikiweaver.react/src/pages/add-article/InfoboxEditor.tsx), но размещён inline в главном потоке | Перенести в левый rail (рядом с outline) как в Figma. Кастомные поля + фиксированная шапка (title/subtitle) остаются. Возможно дополнить «группами полей» (см. 3.1.3) — отложить решение до этапа 7 | 🔴 |
+| 6.9 | Toolbar форматирования (H2/H3/B/I/link/list/quote/image) | Единая горизонтальная линейка над контентом | Есть в [EditorBottomToolbar.tsx](../mktba.react/src/pages/add-article/EditorBottomToolbar.tsx) внизу | Перенести наверх, оставив один toolbar под контентом (где уже есть `Добавить параграф` / `Версионный параграф` кнопки — по Figma они наверху). В MVP можно оставить низ, но визуально сверстать компактнее | 🟡 |
+| 6.10 | Left rail — «СТРУКТУРА» | Узкая колонка с якорями секций + `+ Раздел` | Есть [EditorOutlineRail.tsx](../mktba.react/src/pages/add-article/EditorOutlineRail.tsx) | Совпадает по функционалу. Проверить стили на этапе 7, привести заголовок к `СТРУКТУРА` (UPPERCASE caption). E-15 (#85): редактор без меню разделов админки, на всю ширину; «Структура» — левая колонка с `lg`, заголовок uppercase, клик прокручивает к блоку и ставит в него курсор. `+ Раздел` не сделан | 🟡 |
+| 6.11 | Left rail — inline «ИНФОБОКС» редактор | В левой колонке под «СТРУКТУРА» — форма с полями Арабское название / Тип / Категория / Количество | Есть [InfoboxEditor.tsx](../mktba.react/src/pages/add-article/InfoboxEditor.tsx), но размещён inline в главном потоке | Перенести в левый rail (рядом с outline) как в Figma. Кастомные поля + фиксированная шапка (title/subtitle) остаются. Возможно дополнить «группами полей» (см. 3.1.3) — отложить решение до этапа 7 | 🔴 |
 | 6.12 | Вставка footnote в маркдаун | В toolbar Figma явной кнопки «сноска» не видно, но нужна по ТЗ | Нет | В новом top-toolbar добавить иконку-кнопку `Сноска` — вставляет `[^N]` + `[^N]: ` в конец параграфа. Подсчёт N от максимального уже использованного в текущем параграфе/статье | 🔴 |
 | 6.13 | Импорт markdown | Не видно в Figma (предположительно через отдельный модал) | Есть | Сохранить существующий модал импорта; проверить на этапе 4: импортер должен корректно разбирать footnotes и inline-блоки мнений (новый синтаксис TBD, напр. `::: mazhab hanafi,shafi :::`) | 🟡 |
 | 6.14 | AI-помощник | Не видно в Figma | Есть: ответ потоком, правки показываются диффом и применяются по выбору, отмена (E-17, #147) | Admin-only. Вид диалога выбран агентом, открыт для владельца в #147 | 🟢 |
 | 6.15 | Related links | Не видно в Figma-редакторе | Есть | Оставить в current location (нижний rail / help rail) — в MVP совпадает | 🟢 |
-| 6.16 | Hint/help-rail правый | В Figma отсутствует отдельная правая колонка в редакторе | Есть [EditorHelpRail.tsx](../wikiweaver.react/src/pages/add-article/EditorHelpRail.tsx) с подсказками по markdown | Переосмыслить на этапе 7: либо сжать до компактной панели-коллапса, либо полностью убрать в пользу inline-tooltips на toolbar-кнопках | 🟡 |
+| 6.16 | Hint/help-rail правый | В Figma отсутствует отдельная правая колонка в редакторе | Есть [EditorHelpRail.tsx](../mktba.react/src/pages/add-article/EditorHelpRail.tsx) с подсказками по markdown | Переосмыслить на этапе 7: либо сжать до компактной панели-коллапса, либо полностью убрать в пользу inline-tooltips на toolbar-кнопках | 🟡 |
 
 ---
 
@@ -215,7 +215,7 @@
 
 ## 8. Аутентификация — `/admin/login`
 
-Соответствующий файл: [AdminLoginPage.tsx](../wikiweaver.react/src/pages/AdminLoginPage.tsx)
+Соответствующий файл: [AdminLoginPage.tsx](../mktba.react/src/pages/AdminLoginPage.tsx)
 
 | # | Элемент | Figma | Сейчас | Действие для mktba | Статус |
 |---|---|---|---|---|---|
@@ -239,7 +239,7 @@
 
 | # | Элемент | Действие | Статус |
 |---|---|---|---|
-| 10.1 | Цветовая палитра | Figma использует зелёный `brand-forest` + отдельный синий акцент для inline-блоков мнений. Нужны токены `--color-mazhab-hanafi`, `--color-mazhab-shafi`, и т.д. в [index.css / theme](../wikiweaver.react/src/index.css). Сделано в S-02 (#4): `--color-mazhab-{hanafi,maliki,shafii,hanbali,neutral}-{bg,border,accent,accent-soft}` в [theme.css](../mktba.react/src/styles/theme.css); тёмной темы в приложении нет | 🟢 |
+| 10.1 | Цветовая палитра | Figma использует зелёный `brand-forest` + отдельный синий акцент для inline-блоков мнений. Нужны токены `--color-mazhab-hanafi`, `--color-mazhab-shafi`, и т.д. в [index.css / theme](../mktba.react/src/index.css). Сделано в S-02 (#4): `--color-mazhab-{hanafi,maliki,shafii,hanbali,neutral}-{bg,border,accent,accent-soft}` в [theme.css](../mktba.react/src/styles/theme.css); тёмной темы в приложении нет | 🟢 |
 | 10.2 | Шрифты | В Figma Inter/системный. Текущий WikiWeaver использует системный. Проверить визуально на этапе 7 | 🟡 |
 | 10.3 | Иконки мазхабов | В Figma есть намёк на 2-буквенные коды (`Хан`, `Шаф`). В сид-данных задаём `shortName` | 🔴 |
 | 10.4 | Responsive mobile | Figma показывает desktop. Sidebar уже адаптируется в WikiWeaver. Виджет мазхаба нужно проверить на мобилке — в sticky-footer или bottom-drawer. S-02 (#4): плавающий виджет 2×2 проверен на 375px — без горизонтального скролла, но кнопка-чип перекрывает нижний край текста статьи. R-03 (#39): виджет в шапке, текст статьи не перекрывает; на 375px панель и подсказка умещаются без горизонтального скролла. R-11 (#47): на телефоне (< 768px) выбор мазхаба — в нижней панели во всю ширину экрана, панель выбора открывается над ней; в шапке — бренд и поиск; оглавление — в раскрывающемся блоке; горизонтального скролла нет (e2e на 375px). R-23 (#371): от 768px — снова плавающая кнопка внизу справа; она не перекрывает «Наверх» и ссылки подвала (e2e на 768, 1024 и 1440px) | 🟢 |
@@ -254,37 +254,3 @@
 - Identity-сервис как отдельный компонент.
 - Cross-service integration с 2-м и 3-м продуктом.
 - Арабская локализация + RTL.
-
----
-
-## Итог: приоритизация для итерации 7 (UI cleanup + Figma alignment)
-
-Tier 1 (обязательно в MVP):
-- 1.1 — ребренд WikiWeaver → mktba везде
-- ~~1.4 — табы Lib/Blog/Q&A заготовка~~ — отменено: табы намеренно скрыты (R-13, #48)
-- 1.7 — скрыть admin-кнопку
-- 1.8 — убрать переключатель языка
-- 3.3.3–3.3.5 — перестилизовать VersionedParagraphBlock под Figma (голубой, chip-вкладки, «Мнение мазхаба: Х»)
-- 3.3.6 — отображать short names школ
-- 3.4.1–3.4.3 — footnotes + кнопка вставки в редакторе
-- 6.1 — перекрасить edit-mode versioned block в фиолетовый
-- 6.3–6.5 — `+ Мазхаб` button, вкладки школ с `×`, dropdown для системных/кастомных школ
-- 6.6–6.8 — перенести «К статье» / «Предпросмотр» / «Сохранить» в top-toolbar
-- 6.12 — кнопка вставки footnote в top-toolbar
-- 7.3 — удалить секцию displayMode из админки
-- 10.1 — добавить токены цветов школ
-
-Tier 2 (желательно, но можно отложить):
-- 3.1.3 — группы полей в инфобоксе
-- 3.3.7 — добавить arrows mode — удаление
-- 6.9 — единый top-toolbar форматирования (вместо нижнего)
-- 6.10–6.11 — перенести Инфобокс-редактор в левый rail под «СТРУКТУРА»
-- 6.16 — сжатие/удаление правого help-rail
-- 9.1 — главная страница: остались «Популярные»
-- 10.4 — responsive widget
-
-Tier 3 (точно в пост-MVP):
-- 1.5 — Help / Share
-- 4.3 — «ИНФОРМАЦИЯ» блок
-- 7.7 — управление системными школами в UI
-- Всё, что помечено ⚪

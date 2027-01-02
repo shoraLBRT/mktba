@@ -6,7 +6,6 @@
       "admin": "Admin panel"
     },
     "actions": {
-      "adminPanel": "Admin panel",
       "logout": "Sign out",
       "language": "Language"
     },
@@ -88,7 +87,6 @@
     "searchArticles": "Search the article texts for “{query}”"
   },
   "navigationTree": {
-    "editArticle": "Edit article",
     "collapseSection": "Collapse section",
     "expandSection": "Expand section",
     "childCount": "Subsections: {count}",

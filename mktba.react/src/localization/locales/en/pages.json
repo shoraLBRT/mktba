@@ -90,7 +90,6 @@
     "originalShown": "This article has not been translated into English yet. The original ({language}) is shown.",
     "openOriginal": "Open the original",
     "loadError": "Could not load the article",
-    "uiModeUpdated": "Paragraph display mode updated",
     "overview": "Overview",
     "publishedOn": "Published {date}",
     "updatedOn": "Updated {date}",
@@ -182,8 +181,7 @@
     "expand": "More",
     "collapse": "Less",
     "showDetails": "Show details",
-    "hideDetails": "Hide details",
-    "implementationNote": "Infobox fields are stored as ordered key-value facts of the article."
+    "hideDetails": "Hide details"
   },
   "adminLoginPage": {
     "registerTitle": "Sign up",

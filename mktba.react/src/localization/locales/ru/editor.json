@@ -123,8 +123,7 @@
       "defaultRequired": "Для каждого абзаца должна быть заполнена хотя бы одна версия по умолчанию",
       "importEmpty": "Не найдено абзацев для импорта",
       "infoboxFieldIncomplete": "В каждой строке инфобокса должны быть заполнены и название, и значение"
-    },
-    "aiStyleFailed": "AI-стилизация не выполнена"
+    }
   },
   "addArticleEditor": {
     "outlineTitle": "Структура",
@@ -144,8 +143,6 @@
     "characters": "Символов",
     "readingTime": "Время чтения",
     "readingTimeMinutes": "~{minutes} мин",
-    "infoboxTitle": "Инфобокс",
-    "infoboxDescription": "Добавьте компактный обзорный блок, который будет показываться рядом со статьей при чтении.",
     "metadata": {
       "summaryLabel": "Краткое описание",
       "summaryPlaceholder": "Краткое описание статьи...",
@@ -357,11 +354,9 @@
     },
     "markdown": {
       "insertText": "текст",
-      "headingSnippet": "Заголовок",
       "listSnippet": "Пункт",
       "quoteSnippet": "Цитата",
-      "linkSnippet": "ссылка",
-      "lineCount": "Строк Markdown"
+      "linkSnippet": "ссылка"
     },
     "sources": {
       "title": "Источники",

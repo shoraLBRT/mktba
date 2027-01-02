@@ -8,14 +8,6 @@ namespace Mktba.Infrastructure.Repositories
     {
         public ArticleRepository(MktbaDbContext context) : base(context) { }
 
-        public Task<List<Article>> GetAllWithHierarchyAsync(CancellationToken cancellationToken = default)
-            => _dbSet
-                .Include(article => article.ChildArticles)
-                .Include(article => article.Paragraphs)
-                .Include(article => article.InfoboxFields)
-                .Include(article => article.RelatedLinks)
-                .ToListAsync(cancellationToken);
-
         /// <summary>The articles <paramref name="viewer"/> may read, with their content rows and co-authors.</summary>
         public Task<List<Article>> GetAllWithParagraphsAsync(ArticleViewer viewer, CancellationToken cancellationToken = default)
             => _dbSet

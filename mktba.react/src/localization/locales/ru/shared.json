@@ -6,7 +6,6 @@
       "admin": "Панель администратора"
     },
     "actions": {
-      "adminPanel": "Админ панель",
       "logout": "Выйти",
       "language": "Язык"
     },
@@ -88,7 +87,6 @@
     "searchArticles": "Искать «{query}» в тексте статей"
   },
   "navigationTree": {
-    "editArticle": "Редактировать статью",
     "collapseSection": "Свернуть раздел",
     "expandSection": "Развернуть раздел",
     "childCount": "Подразделов: {count}",
