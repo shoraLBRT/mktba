@@ -39,8 +39,6 @@ jobs:
       - uses: actions/setup-dotnet@v4
         with:
           dotnet-version: 8.0.x
-      # The solution is named explicitly: docker-compose.dcproj at the root makes a bare
-      # `dotnet build` fail with MSB1011.
       - run: dotnet restore Mktba.sln
       - run: dotnet build Mktba.sln --no-restore --configuration Release
       - run: dotnet test Mktba.sln --no-build --configuration Release --verbosity minimal

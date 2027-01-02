@@ -3,8 +3,6 @@ import type {
   AdminCleanupResultDto,
   AiConnectionCheckResultDto,
   AiProviderSettingsDto,
-  AiStyleRequestDto,
-  AiStyleResponseDto,
   ArticleAuthorsDto,
   ArticleBulkResultDto,
   ArticleBulkStatusDto,
@@ -173,11 +171,6 @@ export const getAiProviderSettings = async (): Promise<AiProviderSettingsDto> =>
 
 export const updateAiProviderSettings = async (payload: UpdateAiProviderSettingsDto): Promise<AiProviderSettingsDto> => {
   const response = await apiClient.put<AiProviderSettingsDto>('/admin/ai-settings', payload);
-  return response.data;
-};
-
-export const styleMarkdownWithAi = async (payload: AiStyleRequestDto): Promise<AiStyleResponseDto> => {
-  const response = await apiClient.post<AiStyleResponseDto>('/admin/ai-style', payload, { timeout: 120_000 });
   return response.data;
 };
 

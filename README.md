@@ -43,7 +43,7 @@ mktba/
 ```bash
 docker compose up -d postgres    # поднять локальный PostgreSQL
 dotnet restore Mktba.sln
-dotnet build Mktba.sln           # без имени решения MSBuild падает (MSB1011: рядом docker-compose.dcproj)
+dotnet build Mktba.sln
 dotnet run --project Mktba.Api   # :5172, в Development при старте применяет миграции и 4 системные школы
 ```
 

@@ -45,7 +45,6 @@ export default defineConfig({
       'react-markdown',
       'mdast-util-gfm',
       'micromark-extension-gfm',
-      'rehype-sanitize',
       '@tiptap/core',
       '@tiptap/pm/state',
       '@tiptap/react',

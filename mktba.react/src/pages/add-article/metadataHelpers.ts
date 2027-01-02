@@ -56,14 +56,3 @@ export function parseTags(input: string): string[] {
     .map((t) => t.trim())
     .filter((t) => t.length > 0);
 }
-
-export function serializeTags(tags: string[]): string {
-  return tags.join(', ');
-}
-
-export function deduplicateTags(tags: string[]): string[] {
-  return [...new Set(tags.map((t) => t.toLowerCase()))].map((t) => {
-    const original = tags.find((tag) => tag.toLowerCase() === t);
-    return original ?? t;
-  });
-}

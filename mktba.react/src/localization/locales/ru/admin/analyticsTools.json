@@ -5,7 +5,6 @@
   "applyPeriod": "Показать",
   "periodInvalid": "Начало периода должно быть не позже конца.",
   "periodTooLong": "Период — не длиннее {maxDays} дн.",
-  "periodRange": "{from} — {to}",
   "comparedWith": "Сравнение с предыдущим периодом той же длины: {from} — {to}.",
   "changeUp": "+{percent}% к предыдущему ({previous})",
   "changeDown": "−{percent}% к предыдущему ({previous})",

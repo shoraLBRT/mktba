@@ -13,7 +13,7 @@ UI — только на русском. Целевой домен — `mktba.ru
 ### Backend (run from repo root)
 ```bash
 docker compose up -d postgres
-dotnet build Mktba.sln            # plain `dotnet build` fails with MSB1011 (docker-compose.dcproj)
+dotnet build Mktba.sln
 dotnet test Mktba.sln             # needs the compose `postgres` (or MKTBA_TEST_DB_CONNECTION): the PostgreSQL tests create and drop their own databases
 dotnet run --project Mktba.Api    # :5172, Development: connects to the compose `postgres` DB out of the box and migrates it
 dotnet run --project Mktba.Api -- --migrate   # apply migrations + system schools + review fingerprints of older revisions, and exit (the only way outside Development)
